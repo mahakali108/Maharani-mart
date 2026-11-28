@@ -7,7 +7,7 @@
  * status semantics (200 ok / 503 degraded / 500 error) while exposing no
  * internal error details.
  */
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({ createClient: vi.fn() }));
 vi.mock('@/lib/supabase/server', () => ({ createClient: mocks.createClient }));
@@ -25,6 +25,15 @@ function clientWithResult(result: { error: { message: string } | null }) {
 beforeEach(() => {
   vi.restoreAllMocks();
   vi.spyOn(console, 'error').mockImplementation(() => {});
+  // The endpoint now answers `database: 'not_configured'` (503) before it tries
+  // to build a client, so the reachable/unreachable branches below need a
+  // configured environment. The not-configured branch has its own test.
+  vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', 'https://example.supabase.co');
+  vi.stubEnv('NEXT_PUBLIC_SUPABASE_ANON_KEY', 'fake-anon');
+});
+
+afterEach(() => {
+  vi.unstubAllEnvs();
 });
 
 describe('GET /api/health', () => {
@@ -50,6 +59,19 @@ describe('GET /api/health', () => {
     expect(text).not.toContain('secret-ref');
     // the real reason still lands in the server log
     expect(console.error).toHaveBeenCalled();
+  });
+
+  it('returns 503 not_configured, naming the variables, when the environment is missing', async () => {
+    vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', '');
+    vi.stubEnv('NEXT_PUBLIC_SUPABASE_ANON_KEY', '');
+    const res = await GET();
+    expect(res.status).toBe(503);
+    const body = await res.json();
+    expect(body.status).toBe('degraded');
+    expect(body.database).toBe('not_configured');
+    expect(body.missing).toEqual(['NEXT_PUBLIC_SUPABASE_URL', 'NEXT_PUBLIC_SUPABASE_ANON_KEY']);
+    // A configuration problem must be reported without even constructing a client.
+    expect(mocks.createClient).not.toHaveBeenCalled();
   });
 
   it('returns 500 without leaking exception details when the client throws', async () => {

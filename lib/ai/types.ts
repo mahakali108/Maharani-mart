@@ -71,6 +71,26 @@ export interface AIToolContext {
   confirmed: boolean;
 }
 
+/**
+ * The validated input of one AI tool.
+ *
+ * Zod 4 changed the inference fallback for a bare `z.ZodTypeAny` from `any` to
+ * `unknown`, so `z.infer<TSchema>` on the default `AIToolDefinition` (the type
+ * every tool array is declared as) became `unknown`. That broke both halves of
+ * the contract: a handler written for its own schema (`({ budget }) => …`) was
+ * no longer assignable to the array element type, and handlers that relied on
+ * contextually inferred input (`async (input, context) => …`) lost their shape
+ * entirely.
+ *
+ * This alias preserves the Zod 3 behaviour exactly: an unbounded schema keeps
+ * the permissive `any` fallback (only reachable when a caller has not supplied
+ * a concrete schema), while every real schema still yields its exact parsed
+ * type. Handlers keep their true parameter types and the runtime value is always
+ * the output of that tool's own `inputSchema.safeParse(...)`.
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export type AIToolInput<TSchema extends z.ZodTypeAny> = unknown extends z.infer<TSchema> ? any : z.infer<TSchema>;
+
 export interface AIToolDefinition<TSchema extends z.ZodTypeAny = z.ZodTypeAny> {
   name: string;
   description: string;
@@ -79,7 +99,7 @@ export interface AIToolDefinition<TSchema extends z.ZodTypeAny = z.ZodTypeAny> {
   surfaces: AISurface[];
   inputSchema: TSchema;
   inputJsonSchema: Record<string, unknown>;
-  execute: (input: z.infer<TSchema>, context: AIToolContext) => Promise<AIToolResult>;
+  execute: (input: AIToolInput<TSchema>, context: AIToolContext) => Promise<AIToolResult>;
 }
 
 export interface ProviderTool {

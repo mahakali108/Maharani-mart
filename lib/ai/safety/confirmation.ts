@@ -10,7 +10,7 @@ const confirmationPayloadSchema = z.object({
   role: z.string(),
   surface: z.enum(['retailer', 'salesman', 'staff', 'admin']),
   tool: z.string().min(1).max(80),
-  args: z.record(z.unknown()),
+  args: z.record(z.string(), z.unknown()),
   expiresAt: z.number().int().positive(),
   nonce: z.string().min(8).max(80),
 });
