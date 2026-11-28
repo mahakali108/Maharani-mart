@@ -33,7 +33,7 @@ const schema = z.object({
   retailerId: z.string().uuid(),
   reason: z.string().trim().min(8, 'Enter a reason of at least 8 characters.').max(500),
   confirmation: z.literal('ACTIVATE', {
-    errorMap: () => ({ message: 'Type ACTIVATE to confirm.' }),
+    error: 'Type ACTIVATE to confirm.',
   }),
 });
 

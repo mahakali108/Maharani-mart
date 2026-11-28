@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { NextRequest } from 'next/server';
 
 /**
@@ -61,6 +61,16 @@ function setCookieNames(res: { cookies: { getAll(): CookieCall[] } }): string[] 
 describe('updateSession (middleware Supabase cookie handling)', () => {
   beforeEach(() => {
     refreshCalls.length = 0;
+    // updateSession now resolves its credentials through requireSupabaseEnv(),
+    // which names the missing variable instead of letting @supabase/ssr throw an
+    // opaque message. The credentials themselves are irrelevant here: the
+    // client factory is mocked above.
+    vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', 'https://example.supabase.co');
+    vi.stubEnv('NEXT_PUBLIC_SUPABASE_ANON_KEY', 'fake-anon');
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
   });
 
   it('returns every refreshed session chunk, not only the last one', async () => {

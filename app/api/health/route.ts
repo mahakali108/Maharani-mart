@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
+import { missingSupabaseEnv } from '@/lib/supabase/env';
 
 // Always evaluated per request — a health probe must never be prerendered.
 // (createClient reads cookies; without this, the build attempts a static
@@ -10,9 +11,27 @@ export const dynamic = 'force-dynamic';
  * Health check endpoint for uptime monitoring / Vercel deployment checks.
  * Verifies the app can reach Supabase, not just that Next.js is running.
  * GET /api/health
+ *
+ * Answers three distinct states, none of which leaks driver text:
+ *   200 { status: 'ok' }              — app up, database reachable
+ *   503 { status: 'degraded', database: 'unreachable' } — app up, database not
+ *   503 { status: 'degraded', database: 'not_configured', missing: [...] }
+ *       — the deployment has no Supabase settings. Without this branch
+ *         createClient() throws and the endpoint reports a generic 500, which
+ *         reads like an application bug rather than a missing environment
+ *         variable. Only the public variable NAMES are returned.
  */
 export async function GET() {
   const startedAt = Date.now();
+
+  const missing = missingSupabaseEnv();
+  if (missing.length > 0) {
+    console.error('[health] Supabase environment is incomplete:', missing.join(', '));
+    return NextResponse.json(
+      { status: 'degraded', database: 'not_configured', missing },
+      { status: 503 }
+    );
+  }
 
   try {
     const supabase = (await createClient());

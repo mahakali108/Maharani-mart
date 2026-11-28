@@ -2,6 +2,7 @@ import 'server-only';
 import { createServerClient, type CookieOptions } from '@supabase/ssr';
 import { cookies } from 'next/headers';
 import type { Database } from '@/types/database.types';
+import { requireSupabaseEnv } from '@/lib/supabase/env';
 
 /**
  * Server-side Supabase client for use in Server Components, Server
@@ -10,10 +11,13 @@ import type { Database } from '@/types/database.types';
  */
 export async function createClient() {
   const cookieStore = await cookies();
+  // Names the missing variables instead of letting @supabase/ssr throw an
+  // opaque "URL and Key are required" from inside the request.
+  const { url, anonKey } = requireSupabaseEnv();
 
   return createServerClient<Database>(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    url,
+    anonKey,
     {
       /**
        * Pin the implicit flow for server-side auth.
@@ -66,9 +70,16 @@ export async function createClient() {
  * accounts, etc.) that must bypass RLS deliberately and safely.
  */
 export function createServiceRoleClient() {
+  const { url } = requireSupabaseEnv();
+  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
+  if (!serviceRoleKey) {
+    // Server-only and deliberately explicit: a privileged operation must never
+    // silently fall back to the anon key, which would run it under RLS.
+    throw new Error('SUPABASE_SERVICE_ROLE_KEY is not configured; privileged operations are disabled.');
+  }
   return createServerClient<Database>(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!,
+    url,
+    serviceRoleKey,
     {
       cookies: {
         get() { return undefined; },

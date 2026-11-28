@@ -1,5 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { updateSession } from '@/lib/supabase/middleware';
+import { SupabaseConfigurationError } from '@/lib/supabase/env';
+import { configurationRequiredResponse } from '@/lib/supabase/configuration-required';
 import { homeForRole, isRetiredPath, isRetiredRole, isRoleAllowedForPath, isSupportedRole, type UserRole } from '@/lib/auth/roles';
 import type { RetailerStatusEnum } from '@/types/database.types';
 
@@ -67,7 +69,30 @@ export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
   // Public worker bootstrap and byte-pinned fallback must never depend on a session.
   if (['/offline.html', '/pwa-release.js', '/sw.js'].includes(pathname)) return NextResponse.next();
-  const { response, supabase, user } = await updateSession(request);
+
+  // A deployment without NEXT_PUBLIC_SUPABASE_URL / _ANON_KEY cannot resolve a
+  // session at all: createServerClient() throws, and because this function runs
+  // on every matched request that used to surface as a 500 on EVERY page, with a
+  // stack trace naming the Supabase client rather than the missing variable.
+  //
+  // The failure is caught where it happens rather than pre-checked, so this
+  // function keeps a single flow: only the configuration error is turned into
+  // the setup page, and any other error still propagates to Next's error
+  // handling instead of being disguised as a configuration problem.
+  //
+  // Machine-readable routes are excluded so they answer in their own format:
+  // /api/health reports `database: 'not_configured'` and the mobile API returns
+  // its sanitized JSON error. A human browsing the site gets the setup page.
+  let session: Awaited<ReturnType<typeof updateSession>>;
+  try {
+    session = await updateSession(request);
+  } catch (error) {
+    if (!(error instanceof SupabaseConfigurationError)) throw error;
+    console.error('[middleware] Supabase environment is incomplete:', error.missing.join(', '));
+    if (pathname === '/api/health' || pathname.startsWith('/api/mobile/')) return NextResponse.next();
+    return configurationRequiredResponse();
+  }
+  const { response, supabase, user } = session;
 
   // Retired seller/supplier paths no longer exist. Let them fall through to
   // Next's 404 instead of redirecting (a redirect would either loop through

@@ -1,6 +1,7 @@
 import { createServerClient, type CookieOptions } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 import type { Database } from '@/types/database.types';
+import { requireSupabaseEnv } from '@/lib/supabase/env';
 
 interface PendingCookie {
   name: string;
@@ -26,9 +27,13 @@ export async function updateSession(request: NextRequest) {
   const pending: PendingCookie[] = [];
   const responseRef: { current?: NextResponse } = {};
 
+  // Callers check hasSupabaseEnv() first (middleware.ts), so this only throws
+  // if a future caller skips that guard — and it names what is missing.
+  const { url, anonKey } = requireSupabaseEnv();
+
   const supabase = createServerClient<Database>(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    url,
+    anonKey,
     {
       cookies: {
         get(name: string) {
