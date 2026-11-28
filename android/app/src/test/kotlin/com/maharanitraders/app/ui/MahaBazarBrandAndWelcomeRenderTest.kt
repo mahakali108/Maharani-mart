@@ -127,7 +127,7 @@ class MahaBazarBrandAndWelcomeRenderTest {
       }
     }
 
-    compose.onNodeWithText("Maharani Store").assertIsDisplayed()
+    compose.onNodeWithText("shop@example.com").assertIsDisplayed()
     compose.onNodeWithTag(AccountScreenTags.PROFILE).performScrollToNode(hasTestTag(AccountScreenTags.APPEARANCE))
     compose.onNodeWithTag(AccountScreenTags.APPEARANCE).assertIsDisplayed()
     compose.onNodeWithText("हिन्दी").assertIsDisplayed().performClick()
