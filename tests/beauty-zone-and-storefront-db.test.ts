@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
-import type { PGlite } from '@electric-sql/pglite';
+import { PGlite } from '@electric-sql/pglite';
 import { as, createMigratedDb, createRetailer, createUser } from './helpers/pg-harness';
 import { isBeautyCategory, resolveBeautyCategoryIds } from '@/lib/retailer/beauty-zone';
 import { DEFAULT_HOME_SECTIONS, HOME_SECTION_KEYS } from '@/lib/storefront/experience';
@@ -30,6 +30,23 @@ describe('Beauty Zone taxonomy classifier', () => {
     expect(matched.has('cat-food')).toBe(false);
     expect(isBeautyCategory(categories[5]!)).toBe(false);
   });
+});
+
+describe('Migration 0112 preflight', () => {
+  it('fails before creating objects when baseline prerequisites are missing', async () => {
+    const db = new PGlite();
+    try {
+      await expect(db.exec(read('supabase/migrations/0112_maha_bazar_storefront_experience.sql')))
+        .rejects.toMatchObject({ code: '55000' });
+      await db.exec('rollback;');
+      const { rows } = await db.query<{ name: string | null }>(
+        `select to_regclass('public.storefront_home_sections')::text as name`,
+      );
+      expect(rows[0]?.name).toBeNull();
+    } finally {
+      await db.close();
+    }
+  }, 60_000);
 });
 
 describe('Super Admin Storefront Experience & 24-Module Governance (Migration 0112 + PGlite RLS/Audit)', () => {

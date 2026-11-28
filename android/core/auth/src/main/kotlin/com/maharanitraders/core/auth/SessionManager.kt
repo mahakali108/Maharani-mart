@@ -87,9 +87,9 @@ interface SessionController {
   /** Forget the session: revoke it server-side, then wipe local material. */
   suspend fun signOut()
 
-  /** Request a 6-digit email verification code from the real backend. */
+  /** Request an email verification code from the real backend. */
   suspend fun requestEmailOtp(email: String): AppResult<Int> =
-    AppResult.Failure(AppError.Unexpected(message = "Email OTP is unavailable right now."))
+    AppResult.Failure(AppError.Unexpected(debugTag = "email_otp_unavailable"))
 
   /** Verify a 6-digit email verification code and establish the session. */
   suspend fun signInWithEmailOtp(email: String, code: String): SessionState =

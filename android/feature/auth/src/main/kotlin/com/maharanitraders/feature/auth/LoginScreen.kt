@@ -65,7 +65,7 @@ object LoginTags {
  * Sign-in for Maha Bazar by Maharani.
  *
  * Supports Password sign-in (with Show/Hide password visibility toggle) AND
- * 6-digit Email OTP verification backed by the real Supabase authentication
+ * 6–8 digit Email OTP verification backed by the real Supabase authentication
  * endpoints.
  */
 @Composable
@@ -241,7 +241,7 @@ fun LoginScreen(
         Text(if (state.submitting) "Signing in…" else text.signIn)
       }
     } else {
-      // 6-digit Email OTP Flow
+      // 6–8 digit Email OTP Flow
       OutlinedTextField(
         value = state.otpEmail,
         onValueChange = onOtpEmailChange,

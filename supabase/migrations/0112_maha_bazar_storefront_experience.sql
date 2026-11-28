@@ -7,6 +7,17 @@
 
 begin;
 
+-- Statement #1: fail-fast preflight check so out-of-order execution never creates partial objects.
+do $$
+begin
+  if to_regclass('public.profiles') is null
+     or to_regclass('public.audit_logs') is null
+     or to_regprocedure('public.current_user_role()') is null then
+    raise exception '0112 preflight failed: prerequisite objects (public.profiles, public.audit_logs, public.current_user_role) are missing; apply migrations 0001..0111 first'
+      using errcode = '55000';
+  end if;
+end $$;
+
 create table if not exists public.storefront_home_sections (
   id uuid primary key default gen_random_uuid(),
   section_key text not null unique check (

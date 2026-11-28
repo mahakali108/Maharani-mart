@@ -130,4 +130,42 @@ describe('Mobile 6-digit Email OTP API (/api/mobile/v1/auth/otp/{request,verify}
     expect(json.data.accessToken).toBe('access-tok-1');
     expect(json.data.nextStep).toBe('app');
   });
+
+  it('also accepts 8-digit Supabase GoTrue OTP codes when mailer_otp_length=8', async () => {
+    verifyOtpMock.mockResolvedValueOnce({
+      data: {
+        session: {
+          access_token: 'access-tok-8',
+          refresh_token: 'refresh-tok-8',
+          expires_at: 1890000000,
+          token_type: 'bearer',
+        },
+        user: { id: 'user-uuid-8', email: 'shop@example.com' },
+      },
+      error: null,
+    });
+    evaluateAccountStateMock.mockResolvedValueOnce({
+      kind: 'allowed',
+      payload: {
+        accessToken: 'access-tok-8',
+        refreshToken: 'refresh-tok-8',
+        expiresAt: 1890000000,
+        tokenType: 'bearer',
+        nextStep: 'app',
+      },
+    });
+    const res = await verifyOtpPost(
+      makeJsonRequest(
+        'https://mahabazar.example/api/mobile/v1/auth/otp/verify',
+        { email: 'shop@example.com', token: '48291077' },
+        '198.51.100.16',
+      ),
+    );
+    expect(res.status).toBe(200);
+    expect(verifyOtpMock).toHaveBeenCalledWith({
+      email: 'shop@example.com',
+      token: '48291077',
+      type: 'email',
+    });
+  });
 });

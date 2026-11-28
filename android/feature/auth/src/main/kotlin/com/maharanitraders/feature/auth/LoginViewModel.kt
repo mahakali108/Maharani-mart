@@ -40,11 +40,11 @@ data class LoginUiState(
 ) {
   val canSubmit: Boolean get() = !submitting && identifier.isNotBlank() && password.isNotEmpty()
   val canRequestOtp: Boolean get() = !submitting && otpCooldownSeconds == 0 && otpEmail.contains("@")
-  val canVerifyOtp: Boolean get() = !submitting && otpEmail.contains("@") && otpCode.trim().length == 6
+  val canVerifyOtp: Boolean get() = !submitting && otpEmail.contains("@") && otpCode.trim().length in 6..8
 }
 
 /**
- * Sign-in via Password OR 6-digit Email OTP.
+ * Sign-in via Password OR 6–8 digit Email OTP.
  *
  * Never stores passwords or OTP codes beyond transient form state, never fakes
  * OTP codes, and routes exclusively from the server-verified session.
@@ -91,7 +91,7 @@ class LoginViewModel @Inject constructor(
   }
 
   fun onOtpCodeChange(value: String) {
-    val digitsOnly = value.filter { it.isDigit() }.take(6)
+    val digitsOnly = value.filter { it.isDigit() }.take(8)
     _state.update { it.copy(otpCode = digitsOnly, fieldErrors = it.fieldErrors - FIELD_OTP_CODE, formError = null) }
   }
 
@@ -114,7 +114,7 @@ class LoginViewModel @Inject constructor(
               submitting = false,
               otpSent = true,
               otpCooldownSeconds = cooldown,
-              infoMessage = "A 6-digit verification code has been sent to $email.",
+              infoMessage = "A verification code has been sent to $email.",
             )
           }
           startCooldown(cooldown)
@@ -131,8 +131,8 @@ class LoginViewModel @Inject constructor(
     val email = _state.value.otpEmail.trim()
     val code = _state.value.otpCode.trim()
     val emailError = AuthValidation.validateEmail(email)
-    val codeError = if (code.length != 6 || !code.all { it.isDigit() }) {
-      "Enter the 6-digit verification code."
+    val codeError = if (code.length !in 6..8 || !code.all { it.isDigit() }) {
+      "Enter the 6 to 8-digit verification code."
     } else {
       null
     }

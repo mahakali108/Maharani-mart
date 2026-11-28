@@ -160,7 +160,7 @@ class LoginViewModelTest {
     advanceUntilIdle()
     assertThat(viewModel.state.value.otpSent).isTrue()
 
-    viewModel.onOtpCodeChange("48a291099")
+    viewModel.onOtpCodeChange("48a2910")
     assertThat(viewModel.state.value.otpCode).isEqualTo("482910")
 
     viewModel.verifyEmailOtp()
@@ -168,6 +168,26 @@ class LoginViewModelTest {
     assertThat(session.signInCalls).containsExactly("shop@example.com" to "482910")
     assertThat(viewModel.state.value.signedIn).isTrue()
     assertThat(viewModel.state.value.otpCode).isEmpty()
+  }
+
+  @Test
+  fun `also verifies an 8-digit Email OTP when Supabase mailer_otp_length is 8`() = runTest(dispatcher) {
+    val session = FakeSession(result = SessionState.Authenticated(snapshot()))
+    val viewModel = LoginViewModel(session)
+
+    viewModel.onModeChange(LoginMode.EMAIL_OTP)
+    viewModel.onOtpEmailChange("shop@example.com")
+    viewModel.requestEmailOtp()
+    advanceUntilIdle()
+
+    viewModel.onOtpCodeChange("4829107799")
+    assertThat(viewModel.state.value.otpCode).isEqualTo("48291077")
+    assertThat(viewModel.state.value.canVerifyOtp).isTrue()
+
+    viewModel.verifyEmailOtp()
+    advanceUntilIdle()
+    assertThat(session.signInCalls).containsExactly("shop@example.com" to "48291077")
+    assertThat(viewModel.state.value.signedIn).isTrue()
   }
 
   private fun snapshot() = SessionSnapshot(

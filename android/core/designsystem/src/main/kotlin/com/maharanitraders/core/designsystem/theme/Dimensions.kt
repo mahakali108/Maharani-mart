@@ -39,6 +39,7 @@ object MaharaniDimens {
   val cardPadding = 10.dp
 
   // Corner radii (mirror MaterialTheme.shapes; exposed for Canvas-drawn art).
+  val radiusHero = 20.dp
   val radiusCard = 16.dp
   val radiusTile = 12.dp
   val radiusField = 26.dp

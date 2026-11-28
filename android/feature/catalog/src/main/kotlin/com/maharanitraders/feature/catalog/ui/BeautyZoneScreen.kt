@@ -75,6 +75,15 @@ private val BEAUTY_KEYWORDS = listOf(
   "body wash",
   "grooming",
   "personal care",
+  "ब्यूटी",
+  "सौंदर्य",
+  "कॉस्मेटिक",
+  "मेकअप",
+  "स्किन",
+  "त्वचा",
+  "शैम्पू",
+  "साबुन",
+  "पर्सनल केयर",
 )
 
 internal fun isBeautyCategoryName(name: String): Boolean {
@@ -87,9 +96,9 @@ internal fun filterBeautyProducts(
   beautyCategoryIds: Set<String>,
 ): List<CatalogProduct> = products.filter { product ->
   val catMatch = product.categoryId != null && product.categoryId in beautyCategoryIds
-  val catNameMatch = product.categoryName?.let(::isBeautyCategoryName) == true
   val prodNameMatch = isBeautyCategoryName(product.name)
-  catMatch || catNameMatch || prodNameMatch
+  val brandMatch = product.brandName?.let(::isBeautyCategoryName) == true
+  catMatch || prodNameMatch || brandMatch
 }
 
 /**
@@ -196,10 +205,10 @@ fun BeautyZoneScreen(
         val beautyCategoryIds = beautyCategories.mapTo(mutableSetOf()) { it.id }
 
         val combinedPool = buildList {
+          addAll(state.deals)
+          addAll(state.recent)
           if (home != null) {
-            addAll(home.offers)
-            addAll(home.newArrivals)
-            addAll(home.featured)
+            addAll(home.products)
           }
         }.distinctBy { it.id }
 
