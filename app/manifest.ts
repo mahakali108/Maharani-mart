@@ -27,8 +27,8 @@ export default function manifest(): MetadataRoute.Manifest {
     display: 'standalone',
     // Let installed tablets/phones rotate; the site layouts support both.
     orientation: 'any',
-    background_color: '#FFFBF4',
-    theme_color: '#5142B8',
+    background_color: '#FFF0F8',
+    theme_color: '#7900B8',
     categories: ['business', 'shopping', 'productivity'],
     icons: [
       {

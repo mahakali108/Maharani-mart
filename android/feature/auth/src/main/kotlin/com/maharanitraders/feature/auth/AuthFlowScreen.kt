@@ -91,6 +91,11 @@ fun AuthFlowScreen(
         forgotPasswordViewModel.primeEmail(loginState.identifier)
         step = AuthStep.FORGOT_PASSWORD
       },
+      onModeChange = loginViewModel::onModeChange,
+      onOtpEmailChange = loginViewModel::onOtpEmailChange,
+      onOtpCodeChange = loginViewModel::onOtpCodeChange,
+      onRequestOtp = loginViewModel::requestEmailOtp,
+      onVerifyOtp = loginViewModel::verifyEmailOtp,
       modifier = modifier,
     )
 

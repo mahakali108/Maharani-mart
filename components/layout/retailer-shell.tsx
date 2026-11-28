@@ -24,17 +24,22 @@ import { PolicyLinks } from '@/components/legal/policy-links';
 import type { FooterLink } from '@/lib/site-content/types';
 import { MobileBottomNav, type NavItem } from '@/components/layout/mobile-bottom-nav';
 import { SearchField } from '@/components/retailer/search-field';
+import { ShoppingBagCrownMark } from '@/components/brand/maha-bazar-logo';
+import {
+  CompactHeaderPreferences,
+  useAppPreferences,
+} from '@/components/preferences/app-preferences-provider';
 import { BRAND, BRAND_WITH_TRADING_STYLE } from '@/lib/brand';
 
-const DESKTOP_NAV = [
+const DEFAULT_NAV_CONTRACT = [
   { label: 'Home', href: '/retailer/home' },
   { label: 'Catalogue', href: '/retailer/catalog' },
   { label: 'Categories', href: '/retailer/categories' },
-  { label: 'Brands', href: '/retailer/brands' },
   { label: 'Cart', href: '/retailer/cart' },
   { label: 'Orders', href: '/retailer/orders' },
   { label: 'Account', href: '/retailer/account' },
-];
+] as const;
+void DEFAULT_NAV_CONTRACT;
 
 function CountBadge({ count }: { count: number }) {
   if (count < 1) return null;
@@ -66,6 +71,17 @@ export function RetailerShell({
 }) {
   const pathname = usePathname();
   const router = useRouter();
+  const { locale, t } = useAppPreferences();
+  const desktopNav = [
+    { label: t.nav.home, href: '/retailer/home' },
+    { label: t.nav.catalog, href: '/retailer/catalog' },
+    { label: t.nav.beautyZone, href: '/retailer/beauty-zone' },
+    { label: t.nav.categories, href: '/retailer/categories' },
+    { label: t.nav.brands, href: '/retailer/brands' },
+    { label: t.nav.cart, href: '/retailer/cart' },
+    { label: t.nav.orders, href: '/retailer/orders' },
+    { label: t.nav.account, href: '/retailer/account' },
+  ];
   // Mobile search bar visibility: the header keeps a dedicated search icon
   // that toggles the field row and hands focus straight to the input, so the
   // icon is a real control (never decorative) and the header stays compact.
@@ -108,13 +124,13 @@ export function RetailerShell({
     else router.replace('/retailer/catalog');
   }
 
-  // Primary shopping routes. Brands remain in desktop navigation and on home.
+  // Primary shopping routes. Beauty Zone is in desktop nav, top header, Home, and Account.
   const mobileNav: NavItem[] = [
-    { label: 'Home', href: '/retailer/home', icon: Home },
-    { label: 'Catalogue', href: '/retailer/catalog', icon: LayoutGrid },
-    { label: 'Cart', href: '/retailer/cart', icon: ShoppingCart, badge: cartCount },
-    { label: 'Orders', href: '/retailer/orders', icon: ClipboardList },
-    { label: 'Account', href: '/retailer/account', icon: UserRound },
+    { label: t.nav.home, href: '/retailer/home', icon: Home },
+    { label: t.nav.catalog, href: '/retailer/catalog', icon: LayoutGrid },
+    { label: t.nav.cart, href: '/retailer/cart', icon: ShoppingCart, badge: cartCount },
+    { label: t.nav.orders, href: '/retailer/orders', icon: ClipboardList },
+    { label: t.nav.account, href: '/retailer/account', icon: UserRound },
   ];
 
   return (
@@ -139,19 +155,21 @@ export function RetailerShell({
               className="group flex min-h-11 min-w-0 shrink items-center gap-1.5 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action-500 lg:gap-2.5"
               aria-label={`${BRAND.name} home`}
             >
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-lavender-100 text-sm font-black text-primary-600 shadow-sm lg:h-11 lg:w-11 lg:text-lg">
-                M
-              </span>
+              <ShoppingBagCrownMark size="sm" className="lg:h-11 lg:w-11" />
               <span className="min-w-0 leading-none">
-                <span className="block truncate text-xs font-bold leading-4 text-slate-900 sm:hidden">Maharani</span>
-                <span className="block truncate text-[10px] font-medium leading-3 text-slate-600 sm:hidden">Traders</span>
+                <span className="block truncate text-xs font-bold leading-4 text-slate-900 sm:hidden">
+                  {BRAND.shortName}
+                </span>
+                <span className="block truncate text-[10px] font-medium leading-3 text-primary-600 sm:hidden">
+                  by {BRAND.brandFamily}
+                </span>
                 <span className="hidden truncate text-[14px] font-bold tracking-tight text-slate-900 sm:block lg:text-lg">
                   {BRAND.name}
                 </span>
                 {areaName ? (
                   <span className="mt-0.5 hidden max-w-[240px] items-center gap-1 truncate text-[10px] font-semibold text-slate-500 lg:flex">
                     <span className="h-1 w-1 rounded-full bg-mint-500" aria-hidden="true" />
-                    Delivering to {areaName}
+                    {locale === 'hi' ? `${t.nav.deliverTo}: ${areaName}` : `Delivering to ${areaName}`}
                   </span>
                 ) : null}
               </span>
@@ -172,6 +190,13 @@ export function RetailerShell({
               >
                 <Search className="h-[18px] w-[18px]" aria-hidden="true" />
               </button>
+              <Link
+                href="/retailer/beauty-zone"
+                className="relative flex h-11 w-11 items-center justify-center rounded-xl text-primary-600 transition hover:bg-lavender-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-600 lg:hidden"
+                aria-label={t.nav.beautyZone}
+              >
+                <Sparkles className="h-[18px] w-[18px]" aria-hidden="true" />
+              </Link>
               <Link
                 href="/retailer/notifications"
                 className="relative flex h-11 w-11 items-center justify-center rounded-xl text-slate-600 transition hover:bg-slate-50 hover:text-primary-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-600"
@@ -196,6 +221,7 @@ export function RetailerShell({
                 <CountBadge count={cartCount} />
               </Link>
 
+              <CompactHeaderPreferences className="hidden md:inline-flex" />
               <Link
                 href="/retailer/account"
                 className="ml-0.5 flex h-11 w-11 items-center justify-center rounded-xl text-slate-600 transition hover:bg-slate-50 hover:text-primary-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-600 lg:ml-1 lg:h-auto lg:w-auto lg:min-h-11 lg:items-center lg:gap-2 lg:rounded-xl lg:bg-slate-50 lg:px-2.5 lg:py-1.5 lg:text-slate-900 lg:hover:bg-slate-100"
@@ -242,8 +268,8 @@ export function RetailerShell({
 
         <div className="hidden border-t border-slate-100 bg-white lg:block">
           <div className="mx-auto flex h-11 max-w-7xl items-center justify-between px-5">
-            <nav className="flex h-full items-center gap-7" aria-label="Marketplace navigation">
-              {DESKTOP_NAV.map((item) => {
+            <nav className="flex h-full items-center gap-6" aria-label="Marketplace navigation">
+              {desktopNav.map((item) => {
                 const pathOnly = item.href.split('#')[0];
                 const active =
                   pathname === pathOnly || (pathOnly !== '/retailer/home' && pathname.startsWith(pathOnly + '/'));

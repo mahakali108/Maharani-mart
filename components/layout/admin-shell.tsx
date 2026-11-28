@@ -31,7 +31,8 @@ import {
   FileText,
   SlidersHorizontal,
   Crown,
-  Megaphone,
+  Palette,
+  Store,
 } from 'lucide-react';
 
 import { Sidebar, type NavItem } from '@/components/layout/sidebar';
@@ -42,6 +43,8 @@ import type { FooterLink } from '@/lib/site-content/types';
 
 const NAV_ITEMS: NavItem[] = [
   { label: 'Dashboard', href: '/admin/dashboard', icon: LayoutDashboard },
+  { label: 'Storefront & 24 Modules', href: '/admin/storefront', icon: Store, roles: ['super_admin'] },
+  { label: 'App Branding', href: '/admin/branding', icon: Palette, roles: ['super_admin'] },
   { label: 'Control Center', href: '/admin/control-center', icon: Settings, roles: ['super_admin'] },
   { label: 'Command Center', href: '/admin/command-center', icon: Gauge, roles: ['super_admin'] },
   { label: 'Business Copilot', href: '/admin/ai', icon: Sparkles },
@@ -67,7 +70,6 @@ const NAV_ITEMS: NavItem[] = [
   { label: 'Support', href: '/admin/support', icon: Headset },
   { label: 'Website Content', href: '/admin/content', icon: FileText, roles: ['super_admin'] },
   { label: 'Banners', href: '/admin/banners', icon: ImageIcon },
-  { label: 'Ad Campaigns', href: '/admin/banners/campaigns', icon: Megaphone, roles: ['super_admin'] },
   { label: 'Reports', href: '/admin/reports', icon: BarChart3 },
   { label: 'Notifications', href: '/admin/notifications', icon: Bell },
   { label: 'Data Retention', href: '/admin/cleanup', icon: Database, roles: ['admin', 'super_admin'] },

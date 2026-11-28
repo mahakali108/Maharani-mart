@@ -1,7 +1,9 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- Window-level colours match the generated shared Maharani design tokens. -->
 <resources>
-  <color name="brand_violet">#5142B8</color>
-  <color name="window_background_light">#FFFBF4</color>
-  <color name="window_background_dark">#0B1427</color>
+    <color name="brand_magenta">#E6008D</color>
+    <color name="brand_violet">#7900B8</color>
+    <color name="brand_deep_purple">#4B126F</color>
+    <color name="brand_soft_pink">#FFF0F8</color>
+    <color name="brand_accent_gold">#FFD84D</color>
+    <color name="window_background_light">#FFF0F8</color>
+    <color name="window_background_dark">#160D20</color>
 </resources>

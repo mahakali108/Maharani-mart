@@ -186,5 +186,11 @@ class RegisterViewModelTest {
     }
 
     override suspend fun signOut() = Unit
+
+    override suspend fun requestEmailOtp(email: String): com.maharanitraders.core.common.AppResult<Int> =
+      com.maharanitraders.core.common.AppResult.Success(60)
+
+    override suspend fun signInWithEmailOtp(email: String, code: String): SessionState =
+      SessionState.SignedOut(SignOutReason.NEVER_SIGNED_IN)
   }
 }

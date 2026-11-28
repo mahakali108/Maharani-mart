@@ -1,28 +1,28 @@
 /* Generated from design/tokens.json. Do not edit by hand. */
 :root {
-  /* Primary interaction and Maharani identity. Use the deep core for buttons, selected navigation, links, and prices; reserve light stops for quiet selected surfaces. */
-  --palette-violet-50: #F7F5FF;
-  --palette-violet-50-rgb: 247 245 255;
-  --palette-violet-100: #EEEAFE;
-  --palette-violet-100-rgb: 238 234 254;
-  --palette-violet-200: #DCD5FF;
-  --palette-violet-200-rgb: 220 213 255;
-  --palette-violet-300: #C3B8FF;
-  --palette-violet-300-rgb: 195 184 255;
-  --palette-violet-400: #9988F2;
-  --palette-violet-400-rgb: 153 136 242;
-  --palette-violet-500: #6D5AD6;
-  --palette-violet-500-rgb: 109 90 214;
-  --palette-violet-600: #5142B8;
-  --palette-violet-600-rgb: 81 66 184;
-  --palette-violet-700: #403398;
-  --palette-violet-700-rgb: 64 51 152;
-  --palette-violet-800: #35277F;
-  --palette-violet-800-rgb: 53 39 127;
-  --palette-violet-900: #291F62;
-  --palette-violet-900-rgb: 41 31 98;
-  --palette-violet-950: #1B1544;
-  --palette-violet-950-rgb: 27 21 68;
+  /* Primary interaction and Maha Bazar Theme 8 Royal-to-Deep Purple identity. Use the deep core for buttons, selected navigation, links, and prices; reserve light stops for quiet selected surfaces and 900/950 for dark mode. */
+  --palette-violet-50: #FFF0F8;
+  --palette-violet-50-rgb: 255 240 248;
+  --palette-violet-100: #FCE4F3;
+  --palette-violet-100-rgb: 252 228 243;
+  --palette-violet-200: #F5C6E8;
+  --palette-violet-200-rgb: 245 198 232;
+  --palette-violet-300: #E59DF2;
+  --palette-violet-300-rgb: 229 157 242;
+  --palette-violet-400: #C35DE8;
+  --palette-violet-400-rgb: 195 93 232;
+  --palette-violet-500: #9B1FD4;
+  --palette-violet-500-rgb: 155 31 212;
+  --palette-violet-600: #7900B8;
+  --palette-violet-600-rgb: 121 0 184;
+  --palette-violet-700: #610894;
+  --palette-violet-700-rgb: 97 8 148;
+  --palette-violet-800: #4B126F;
+  --palette-violet-800-rgb: 75 18 111;
+  --palette-violet-900: #24152F;
+  --palette-violet-900-rgb: 36 21 47;
+  --palette-violet-950: #160D20;
+  --palette-violet-950-rgb: 22 13 32;
   /* Low-chroma supporting surfaces for selected rows, calm error notices, account shortcuts, and premium merchandising. Dark stops are reserved for contrast, not large decorative fills. */
   --palette-lavender-50: #FBFAFF;
   --palette-lavender-50-rgb: 251 250 255;
@@ -46,29 +46,29 @@
   --palette-lavender-900-rgb: 51 44 80;
   --palette-lavender-950: #201B34;
   --palette-lavender-950-rgb: 32 27 52;
-  /* High-contrast text, headings, operational data, and the dark application shell. The 500 stop is the preferred secondary-text colour on light surfaces. */
-  --palette-navy-50: #F5F7FB;
-  --palette-navy-50-rgb: 245 247 251;
-  --palette-navy-100: #E9EEF6;
-  --palette-navy-100-rgb: 233 238 246;
-  --palette-navy-200: #D1D9E7;
-  --palette-navy-200-rgb: 209 217 231;
-  --palette-navy-300: #ACB9CD;
-  --palette-navy-300-rgb: 172 185 205;
-  --palette-navy-400: #7B8BA5;
-  --palette-navy-400-rgb: 123 139 165;
-  --palette-navy-500: #596579;
-  --palette-navy-500-rgb: 89 101 121;
-  --palette-navy-600: #46536A;
-  --palette-navy-600-rgb: 70 83 106;
-  --palette-navy-700: #33415B;
-  --palette-navy-700-rgb: 51 65 91;
-  --palette-navy-800: #23304A;
-  --palette-navy-800-rgb: 35 48 74;
-  --palette-navy-900: #17233F;
-  --palette-navy-900-rgb: 23 35 63;
-  --palette-navy-950: #0B1427;
-  --palette-navy-950-rgb: 11 20 39;
+  /* High-contrast text, headings, operational data, and the Theme 8 dark application shell. The 500 stop is the preferred secondary-text colour on light surfaces. */
+  --palette-navy-50: #F8F4FC;
+  --palette-navy-50-rgb: 248 244 252;
+  --palette-navy-100: #EFE8F6;
+  --palette-navy-100-rgb: 239 232 246;
+  --palette-navy-200: #DCD1E8;
+  --palette-navy-200-rgb: 220 209 232;
+  --palette-navy-300: #B9A9CC;
+  --palette-navy-300-rgb: 185 169 204;
+  --palette-navy-400: #87779B;
+  --palette-navy-400-rgb: 135 119 155;
+  --palette-navy-500: #5E5270;
+  --palette-navy-500-rgb: 94 82 112;
+  --palette-navy-600: #4A3F5C;
+  --palette-navy-600-rgb: 74 63 92;
+  --palette-navy-700: #372C49;
+  --palette-navy-700-rgb: 55 44 73;
+  --palette-navy-800: #2B1E3B;
+  --palette-navy-800-rgb: 43 30 59;
+  --palette-navy-900: #24152F;
+  --palette-navy-900-rgb: 36 21 47;
+  --palette-navy-950: #160D20;
+  --palette-navy-950-rgb: 22 13 32;
   /* Cool, quiet interface neutrals for separators, table bands, disabled controls, and low-emphasis supporting content. */
   --palette-slate-50: #FCFBFE;
   --palette-slate-50-rgb: 252 251 254;
@@ -184,15 +184,15 @@
   --palette-peach-900-rgb: 88 52 31;
   --palette-peach-950: #342014;
   --palette-peach-950-rgb: 52 32 20;
-  /* Warnings, time-sensitive notices, and configured offers. Amber is distinct from the primary action family and should be accompanied by plain-language status text. */
+  /* Accent Gold (#FFD84D at 300), warnings, time-sensitive notices, and configured offers. Amber is distinct from the primary action family and should be accompanied by plain-language status text. */
   --palette-amber-50: #FFFBF0;
   --palette-amber-50-rgb: 255 251 240;
   --palette-amber-100: #FFF4D6;
   --palette-amber-100-rgb: 255 244 214;
-  --palette-amber-200: #FFE6A8;
-  --palette-amber-200-rgb: 255 230 168;
-  --palette-amber-300: #FFD36B;
-  --palette-amber-300-rgb: 255 211 107;
+  --palette-amber-200: #FFE89E;
+  --palette-amber-200-rgb: 255 232 158;
+  --palette-amber-300: #FFD84D;
+  --palette-amber-300-rgb: 255 216 77;
   --palette-amber-400: #F5B840;
   --palette-amber-400-rgb: 245 184 64;
   --palette-amber-500: #D99617;
@@ -230,17 +230,17 @@
   --palette-stone-900-rgb: 37 45 57;
   --palette-stone-950: #131A24;
   --palette-stone-950-rgb: 19 26 36;
-  /* Soft pastel-only accents for beauty/personal-care categories and occasional lifestyle surfaces. Every stop is a light background; never use this family for text, buttons, errors, or strong branding. */
+  /* Theme 8 soft pink (#FFF0F8) accents for beauty/personal-care categories and occasional lifestyle surfaces. Every stop is a light background; pair with high-contrast purple or dark plum text. */
   --palette-pastel-pink-50: #FFFAFD;
   --palette-pastel-pink-50-rgb: 255 250 253;
-  --palette-pastel-pink-100: #FDF2F8;
-  --palette-pastel-pink-100-rgb: 253 242 248;
-  --palette-pastel-pink-200: #F9E2EF;
-  --palette-pastel-pink-200-rgb: 249 226 239;
-  --palette-pastel-pink-300: #F0D5E5;
-  --palette-pastel-pink-300-rgb: 240 213 229;
-  --palette-pastel-pink-400: #E7D2E8;
-  --palette-pastel-pink-400-rgb: 231 210 232;
+  --palette-pastel-pink-100: #FFF0F8;
+  --palette-pastel-pink-100-rgb: 255 240 248;
+  --palette-pastel-pink-200: #FBE0F0;
+  --palette-pastel-pink-200-rgb: 251 224 240;
+  --palette-pastel-pink-300: #F3CFE6;
+  --palette-pastel-pink-300-rgb: 243 207 230;
+  --palette-pastel-pink-400: #E8C6DF;
+  --palette-pastel-pink-400-rgb: 232 198 223;
   /* Essential surface and overlay values used sparingly by the system. */
   --palette-foundation-white: #FFFFFF;
   --palette-foundation-white-rgb: 255 255 255;

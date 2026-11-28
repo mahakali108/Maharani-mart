@@ -181,6 +181,27 @@ export async function getSimilarProductCards(
   return cards.slice(0, limit);
 }
 
+export async function getMoreFromBrandCards(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  retailerId: string,
+  areaId: string | null,
+  product: { id: string; brand_id: string | null },
+  favoriteIds: Set<string>,
+  limit = 8
+): Promise<PricedCatalogCard[]> {
+  if (!product.brand_id) return [];
+  const { data } = await supabase
+    .from('products')
+    .select(PRODUCT_CARD_SELECT)
+    .eq('is_active', true)
+    .eq('brand_id', product.brand_id)
+    .neq('id', product.id)
+    .limit(12)
+    .returns<CatalogProductRow[]>();
+  const cards = await priceCatalogProducts(supabase, data ?? [], retailerId, areaId, favoriteIds);
+  return cards.slice(0, limit);
+}
+
 export function pickDiscoveryRails(cards: PricedCatalogCard[]) {
   const available = cards.filter((card) => card.defaultPackId && card.fromPrice !== null);
   const deals = [...available]

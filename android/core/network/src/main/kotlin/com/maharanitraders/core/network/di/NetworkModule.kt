@@ -4,6 +4,7 @@ import com.maharanitraders.core.network.ApiCallExecutor
 import com.maharanitraders.core.network.ApiErrorMapper
 import com.maharanitraders.core.network.AuthInterceptor
 import com.maharanitraders.core.network.MaharaniApi
+import com.maharanitraders.core.network.MobileOtpApi
 import com.maharanitraders.core.network.TokenProvider
 import com.maharanitraders.core.network.TokenRefreshCoordinator
 import dagger.Module
@@ -76,6 +77,10 @@ object NetworkModule {
   @Provides
   @Singleton
   fun provideMaharaniApi(retrofit: Retrofit): MaharaniApi = retrofit.create(MaharaniApi::class.java)
+
+  @Provides
+  @Singleton
+  fun provideMobileOtpApi(retrofit: Retrofit): MobileOtpApi = retrofit.create(MobileOtpApi::class.java)
 
   @Provides
   @Singleton

@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import type { LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { SERVICE_AREA_LABEL } from '@/lib/config/service-area';
+import { ShoppingBagCrownMark } from '@/components/brand/maha-bazar-logo';
 import { BRAND } from '@/lib/brand';
 
 export interface NavItem {
@@ -46,12 +47,10 @@ export function Sidebar({
         )}
       >
         <div className="flex min-h-[4rem] items-center gap-3 border-b border-white/10 px-5 pt-[env(safe-area-inset-top)] lg:pt-0">
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary-600 font-bold">
-            MT
-          </div>
-          <div>
-            <p className="text-sm font-semibold leading-tight">{BRAND.name}</p>
-            <p className="text-xs leading-tight text-ink-400">{brandLabel}</p>
+          <ShoppingBagCrownMark size="sm" inverse />
+          <div className="min-w-0">
+            <p className="truncate text-sm font-semibold leading-tight text-white">{BRAND.name}</p>
+            <p className="truncate text-xs leading-tight text-amber-300">{brandLabel}</p>
           </div>
         </div>
 

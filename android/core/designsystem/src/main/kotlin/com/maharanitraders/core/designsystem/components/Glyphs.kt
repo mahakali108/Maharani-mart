@@ -535,3 +535,64 @@ fun ChatGlyph(
     drawLine(tint, point(7.4f, 12.2f), point(13.6f, 12.2f), px(1.6f), cap = StrokeCap.Round)
   }
 }
+
+/**
+ * Official Maha Bazar by Maharani Logo Option 2: Shopping Bag with Maharani
+ * Gold Crown detail. Drawn on a 24x24 vector grid so it scales cleanly across
+ * splash, onboarding, auth, and top app bars with zero APK asset weight.
+ */
+@Composable
+fun ShoppingBagCrownGlyph(
+  modifier: Modifier = Modifier,
+  bagTint: Color = LocalContentColor.current,
+  crownTint: Color = Color(0xFFFFD84D),
+) {
+  Glyph("Maha Bazar by Maharani", modifier) {
+    // Arched bag handle
+    drawArc(
+      color = crownTint,
+      startAngle = 180f,
+      sweepAngle = 180f,
+      useCenter = false,
+      topLeft = point(8.4f, 3.2f),
+      size = Size(px(7.2f), px(6.8f)),
+      style = Stroke(px(2f), cap = StrokeCap.Round),
+    )
+    // Tapered shopping bag body
+    drawPath(
+      path = polygon(5.2f, 7.8f, 18.8f, 7.8f, 20.1f, 20.6f, 3.9f, 20.6f),
+      color = bagTint,
+      style = Stroke(px(1.8f), join = StrokeJoin.Round),
+    )
+    // Maharani 3-peak crown inside the bag
+    drawPath(
+      path = polygon(8.2f, 16.8f, 8.8f, 12.2f, 10.8f, 14.3f, 12f, 11.1f, 13.2f, 14.3f, 15.2f, 12.2f, 15.8f, 16.8f),
+      color = crownTint,
+    )
+    drawCircle(crownTint, radius = px(0.85f), center = point(12f, 9.8f))
+  }
+}
+
+/** Sparkle glyph for Beauty Zone and featured highlights. */
+@Composable
+fun SparkleGlyph(
+  modifier: Modifier = Modifier,
+  tint: Color = LocalContentColor.current,
+) {
+  Glyph("Beauty Zone", modifier) {
+    drawPath(
+      path = polygon(
+        12f, 2.8f,
+        14.1f, 9.9f,
+        21.2f, 12f,
+        14.1f, 14.1f,
+        12f, 21.2f,
+        9.9f, 14.1f,
+        2.8f, 12f,
+        9.9f, 9.9f,
+      ),
+      color = tint,
+    )
+  }
+}
+

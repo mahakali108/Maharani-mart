@@ -5,6 +5,7 @@ import com.maharanitraders.core.auth.RegistrationResult
 import com.maharanitraders.core.auth.SessionController
 import com.maharanitraders.core.auth.SessionState
 import com.maharanitraders.core.auth.SignOutReason
+import com.maharanitraders.core.common.AppResult
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
@@ -81,4 +82,10 @@ internal class FakeSessionController : SessionController {
 
   override suspend fun registerRetailer(request: RegistrationRequest): RegistrationResult =
     throw UnsupportedOperationException("the bootstrap test never registers a retailer")
+
+  override suspend fun requestEmailOtp(email: String): AppResult<Int> =
+    throw UnsupportedOperationException("the bootstrap test never requests an email OTP")
+
+  override suspend fun signInWithEmailOtp(email: String, code: String): SessionState =
+    throw UnsupportedOperationException("the bootstrap test never verifies an email OTP")
 }

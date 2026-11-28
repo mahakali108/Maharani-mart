@@ -18,9 +18,114 @@
 @layer base {
   :root {
     /* Previously injected by next/font via `variable: '--font-sans'`; now
-       defined directly so the Poppins switch stays a drop-in replacement. */
-    --font-sans: 'Poppins', ui-sans-serif, system-ui, -apple-system, 'Segoe UI',
-      Roboto, Arial, sans-serif;
+       defined directly with full Devanagari fallback so Hindi + English
+       typography stays sharp and offline-safe. */
+    --font-sans: 'Poppins', 'Noto Sans Devanagari', 'Kohinoor Devanagari',
+      'Mangal', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto,
+      Arial, sans-serif;
+  }
+  html[lang='hi'] {
+    line-height: 1.62;
+  }
+  html[lang='hi'] h1,
+  html[lang='hi'] h2,
+  html[lang='hi'] h3,
+  html[lang='hi'] .shop-heading {
+    line-height: 1.38;
+  }
+  html.dark {
+    color-scheme: dark;
+    /* Theme 8 Dark Mode token remapping: #160D20 background, #24152F surface,
+       #FFD84D gold accents, and >=7:1 / >=4.5:1 light text stops. */
+    --palette-ivory-50: var(--palette-violet-950);
+    --palette-ivory-50-rgb: var(--palette-violet-950-rgb);
+    --palette-ivory-100: var(--palette-violet-950);
+    --palette-ivory-100-rgb: var(--palette-violet-950-rgb);
+    --palette-ivory-200: var(--palette-violet-900);
+    --palette-ivory-200-rgb: var(--palette-violet-900-rgb);
+    --palette-slate-50: var(--palette-violet-950);
+    --palette-slate-50-rgb: var(--palette-violet-950-rgb);
+    --palette-slate-100: 44 27 58;
+    --palette-slate-100-rgb: 44 27 58;
+    --palette-slate-200-rgb: 66 43 86;
+    --palette-slate-300-rgb: 88 61 112;
+    --palette-slate-400-rgb: 164 144 186;
+    --palette-slate-500-rgb: 202 186 220;
+    --palette-slate-600-rgb: 218 205 233;
+    --palette-slate-700-rgb: 232 222 243;
+    --palette-slate-800-rgb: 242 236 249;
+    --palette-slate-900-rgb: 248 244 252;
+    --palette-slate-950-rgb: 252 249 255;
+    --palette-navy-500-rgb: 212 198 228;
+    --palette-navy-600-rgb: 224 212 238;
+    --palette-navy-700-rgb: 235 226 245;
+    --palette-navy-800-rgb: 243 237 250;
+    --palette-navy-900-rgb: 248 244 252;
+    --palette-navy-950-rgb: 252 249 255;
+    --palette-lavender-50: var(--palette-violet-900);
+    --palette-lavender-50-rgb: var(--palette-violet-900-rgb);
+    --palette-lavender-100-rgb: 54 32 72;
+    --palette-lavender-200-rgb: 74 45 98;
+    --palette-mint-50-rgb: var(--palette-mint-950-rgb);
+    --palette-mint-100-rgb: var(--palette-mint-900-rgb);
+    --palette-mint-700-rgb: var(--palette-mint-200-rgb);
+    --palette-mint-800-rgb: var(--palette-mint-200-rgb);
+    --palette-amber-50-rgb: var(--palette-amber-950-rgb);
+    --palette-amber-100-rgb: var(--palette-amber-900-rgb);
+    --palette-amber-700-rgb: var(--palette-amber-300-rgb);
+    --palette-amber-800-rgb: var(--palette-amber-300-rgb);
+    --palette-sky-50-rgb: var(--palette-sky-950-rgb);
+    --palette-sky-100-rgb: var(--palette-sky-900-rgb);
+    --palette-sky-700-rgb: var(--palette-sky-200-rgb);
+    --palette-sky-800-rgb: var(--palette-sky-200-rgb);
+    --palette-peach-50-rgb: var(--palette-peach-950-rgb);
+    --palette-peach-100-rgb: var(--palette-peach-900-rgb);
+    --palette-peach-700-rgb: var(--palette-peach-200-rgb);
+    --palette-peach-800-rgb: var(--palette-peach-200-rgb);
+    --palette-pastel-pink-100: var(--palette-violet-900);
+    --palette-pastel-pink-100-rgb: var(--palette-violet-900-rgb);
+    --marketing-berry-50-rgb: var(--palette-violet-900-rgb);
+    --marketing-berry-100-rgb: 54 32 72;
+    --marketing-berry-200-rgb: 82 48 108;
+    --marketing-berry-800-rgb: 249 198 229;
+    --marketing-ink-900-rgb: 248 244 252;
+    --marketing-ink-600-rgb: 218 205 233;
+    --color-surface-page: var(--palette-violet-950);
+    --color-surface-page-rgb: var(--palette-violet-950-rgb);
+    --color-surface-card: var(--palette-violet-900);
+    --color-surface-card-rgb: var(--palette-violet-900-rgb);
+    --color-surface-subtle: var(--palette-violet-900);
+    --color-surface-subtle-rgb: var(--palette-violet-900-rgb);
+    --color-text-primary: var(--palette-navy-50);
+    --color-text-primary-rgb: var(--palette-navy-50-rgb);
+    --color-text-secondary: var(--palette-navy-200);
+    --color-text-secondary-rgb: var(--palette-navy-200-rgb);
+    --color-focus-outline: var(--palette-amber-300);
+  }
+  html.dark .bg-white {
+    background-color: var(--palette-violet-900);
+  }
+  html.dark .bg-white\/95 {
+    background-color: rgb(var(--palette-violet-900-rgb) / 0.95);
+  }
+  html.dark .bg-white\/90 {
+    background-color: rgb(var(--palette-violet-900-rgb) / 0.9);
+  }
+  html.dark .bg-white\/80 {
+    background-color: rgb(var(--palette-violet-900-rgb) / 0.8);
+  }
+  html.dark .text-primary-600,
+  html.dark .text-primary-700,
+  html.dark .text-action-600,
+  html.dark .text-action-700 {
+    color: var(--palette-violet-300);
+  }
+  html.dark input:not([type='checkbox']):not([type='radio']),
+  html.dark select,
+  html.dark textarea {
+    background-color: rgb(var(--palette-violet-950-rgb) / 0.85);
+    color: var(--palette-navy-50);
+    border-color: rgb(88 61 112);
   }
   html {
     -webkit-text-size-adjust: 100%;
@@ -171,7 +276,43 @@
   .shop-panel { @apply rounded-2xl border border-slate-200 bg-white shadow-card; }
   .shop-intro { @apply rounded-2xl border border-slate-200 bg-lavender-50 p-5 sm:p-7; }
   .shop-eyebrow { @apply text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-600; }
-  .auth-surface { background: radial-gradient(ellipse at top left, var(--palette-lavender-100), transparent 55%), var(--palette-ivory-50); }
+  .auth-surface {
+    background:
+      radial-gradient(ellipse at top left, rgb(var(--marketing-berry-100-rgb) / 0.7), transparent 52%),
+      radial-gradient(ellipse at bottom right, rgb(var(--palette-lavender-100-rgb) / 0.65), transparent 55%),
+      var(--palette-ivory-50);
+  }
+  /* Approved Theme 8 Pink + Purple Gradient utilities (#E6008D -> #7900B8 -> #4B126F).
+     Solid fallback #7900B8 ensures >=8.38:1 WCAG contrast for white text at all times. */
+  .bg-brand-gradient {
+    background-color: var(--palette-violet-600);
+    background-image: linear-gradient(
+      135deg,
+      var(--marketing-magenta) 0%,
+      var(--palette-violet-600) 55%,
+      var(--palette-violet-800) 100%
+    );
+  }
+  .bg-beauty-gradient {
+    background-color: var(--palette-violet-800);
+    background-image: linear-gradient(
+      128deg,
+      var(--marketing-magenta) 0%,
+      var(--palette-violet-600) 48%,
+      var(--palette-violet-800) 100%
+    );
+  }
+  .text-brand-gradient {
+    background-image: linear-gradient(
+      135deg,
+      var(--marketing-magenta) 0%,
+      var(--palette-violet-600) 60%,
+      var(--palette-violet-800) 100%
+    );
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
   /* A calm five-colour rotation; the first four mobile shortcuts are distinct. */
   .discovery-tile:nth-child(5n+1) { --aisle-color: var(--palette-pastel-pink-100); }
   .discovery-tile:nth-child(5n+2) { --aisle-color: var(--palette-mint-100); }

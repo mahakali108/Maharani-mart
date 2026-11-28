@@ -89,6 +89,7 @@ import com.maharanitraders.core.model.SessionSnapshot
 import com.maharanitraders.core.model.UserRole
 import com.maharanitraders.feature.catalog.CatalogTab
 import com.maharanitraders.feature.catalog.ProductDetailViewModel
+import com.maharanitraders.feature.catalog.ui.BeautyZoneScreen
 import com.maharanitraders.feature.catalog.ui.CatalogScreen
 import com.maharanitraders.feature.orders.ui.AddressBookScreen
 import com.maharanitraders.feature.orders.ui.BuyAgainScreen
@@ -558,6 +559,25 @@ private fun RoutedShell(
           AddressBookScreen()
         }
 
+        // Dedicated Theme 8 Pink + Purple Beauty Zone collection surface.
+        composable(MaharaniRoutes.BEAUTY_ZONE) {
+          val quickAdd = quickAddCartHandle(enabled = canUseRetailerCommerce)
+          BeautyZoneScreen(
+            onOpenProduct = { productId ->
+              navController.navigate(MaharaniRoutes.productDetail(productId))
+            },
+            onOpenCatalogCategory = { categoryId ->
+              openCatalog(CatalogRequest(categoryId = categoryId))
+            },
+            onOpenBrand = { brandId, brandName ->
+              openCatalog(CatalogRequest(brandId = brandId, brandLabel = brandName))
+            },
+            onBrowseAllCatalog = { openCatalog(CatalogRequest()) },
+            onQuickAddToCart = quickAdd?.add,
+            quickAddPackId = quickAdd?.pendingPackId,
+          )
+        }
+
         // Policies & information, and one page. Both read PUBLISHED managed
         // content from the server, so the app never ships policy text and an
         // unpublished page can only ever answer "not available right now" —
@@ -646,6 +666,10 @@ private fun RoutedShell(
               cartError = cartState.cartError,
               cartNeedsRefresh = cartState.cartNeedsRefresh,
               onRefreshCart = cartViewModel::refreshCart,
+              onBuyNow = { packId, qty ->
+                cartViewModel.addCartLine(packId, qty)
+                navController.navigate(MaharaniRoutes.CART) { launchSingleTop = true }
+              },
             )
           } else {
             ProductDetailScreen(
@@ -1032,6 +1056,7 @@ private fun DestinationSurface(
         // rather than landing on a dead route.
         onOpenOffers = { if (MaharaniRoutes.SCHEMES in availableRoutes) onOpenDestination(MaharaniRoutes.SCHEMES) },
         onOpenDeals = { onOpenCatalog(CatalogRequest(offersOnly = true)) },
+        onOpenBeautyZone = { onOpenDestination(MaharaniRoutes.BEAUTY_ZONE) },
         dashboard = dashboard,
         onRetryDashboard = dashboardViewModel::load,
         cartLineCount = cartLineCount,

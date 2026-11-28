@@ -37,6 +37,7 @@ object MaharaniRoutes {
   const val HOME = "home"
   const val CATALOG = "catalog"
   const val CATEGORIES = "categories"
+  const val BEAUTY_ZONE = "catalog/beauty_zone"
   const val ACCOUNT = "account"
   /**
    * Product detail, parameterised by product OR pack id.

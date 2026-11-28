@@ -1,7 +1,9 @@
 'use client';
 
+import { useState } from 'react';
 import { useFormState } from 'react-dom';
 import Link from 'next/link';
+import { Eye, EyeOff } from 'lucide-react';
 import { registerRetailerAction, type FormState } from '@/lib/auth/actions';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -9,6 +11,7 @@ import { ServiceAreaSelect } from '@/components/areas/service-area-select';
 import type { ServiceAreaOption } from '@/lib/areas/district';
 import { SubmitButton } from '@/components/ui/submit-button';
 import { ResendConfirmationForm } from '@/components/auth/resend-confirmation-form';
+import { useAppPreferences } from '@/components/preferences/app-preferences-provider';
 
 const initialState: FormState = null;
 
@@ -16,6 +19,8 @@ type Area = ServiceAreaOption;
 
 export function RegisterRetailerForm({ areas, areasUnavailable = false }: { areas: Area[]; areasUnavailable?: boolean }) {
   const [state, formAction] = useFormState(registerRetailerAction, initialState);
+  const [showPassword, setShowPassword] = useState(false);
+  const { t } = useAppPreferences();
 
   return (
     <form action={formAction} className="space-y-5">
@@ -76,9 +81,27 @@ export function RegisterRetailerForm({ areas, areasUnavailable = false }: { area
           ) : null}
         </div>
 
-        <div>
+        <div className="sm:col-span-2">
           <Label htmlFor="password">Password</Label>
-          <Input id="password" name="password" type="password" minLength={8} placeholder="At least 8 characters" required />
+          <div className="relative">
+            <Input
+              id="password"
+              name="password"
+              type={showPassword ? 'text' : 'password'}
+              minLength={8}
+              placeholder="At least 8 characters"
+              className="pr-11"
+              required
+            />
+            <button
+              type="button"
+              onClick={() => setShowPassword((v) => !v)}
+              aria-label={showPassword ? t.auth.hidePassword : t.auth.showPassword}
+              className="absolute right-1.5 top-1/2 inline-flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg text-ink-500 hover:text-primary-600"
+            >
+              {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+            </button>
+          </div>
           {state?.fieldErrors?.password ? (
             <p className="mt-1 text-xs text-primary-600">{state.fieldErrors.password}</p>
           ) : null}
@@ -92,6 +115,25 @@ export function RegisterRetailerForm({ areas, areasUnavailable = false }: { area
           <p className="mt-1 text-xs text-primary-600">{state.fieldErrors.address}</p>
         ) : null}
       </div>
+
+      <label
+        htmlFor="acceptTerms"
+        className="flex min-h-11 cursor-pointer items-start gap-3 rounded-xl border border-slate-200 bg-ivory-50 p-3 text-xs leading-relaxed text-slate-700"
+      >
+        <input
+          id="acceptTerms"
+          name="acceptTerms"
+          type="checkbox"
+          required
+          className="mt-0.5 h-4 w-4 shrink-0 rounded border-slate-400 text-primary-600 focus:ring-primary-600"
+        />
+        <span>
+          {t.auth.acceptTermsLabel}{' '}
+          <Link href="/legal" className="font-semibold text-primary-600 underline hover:text-primary-700">
+            Policies
+          </Link>
+        </span>
+      </label>
 
       <SubmitButton pendingLabel="Creating account…" disabled={areasUnavailable || areas.length === 0} className="mt-2">
         Register shop

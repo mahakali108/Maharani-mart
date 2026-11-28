@@ -20,8 +20,8 @@ describe('PWA manifest (app/manifest.ts)', () => {
     expect(m.start_url).toBe('/');
     expect(m.scope).toBe('/');
     expect(m.orientation).toBe('any'); // installed PWA must allow landscape/tablet use
-    expect(m.theme_color).toBe('#5142B8');
-    expect(m.background_color).toBe('#FFFBF4');
+    expect(m.theme_color).toBe('#7900B8');
+    expect(m.background_color).toBe('#FFF0F8');
     expect(Array.isArray(m.categories)).toBe(true);
     expect(m.categories).toContain('business');
   });

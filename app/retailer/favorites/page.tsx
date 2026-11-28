@@ -3,6 +3,7 @@ import { BellPlus, ChevronRight, Heart } from 'lucide-react';
 import { createClient } from '@/lib/supabase/server';
 import { requireUser } from '@/lib/auth/session';
 import { ProductCard } from '@/components/retailer/product-card';
+import { WishlistCardActions } from '@/components/retailer/wishlist-card-actions';
 import { loadFavoriteIds, loadProductsByIds, priceCatalogProducts } from '@/lib/retailer/catalog';
 import { StockAlertButton } from '@/components/retailer/product-feedback';
 import { BRAND } from '@/lib/brand';
@@ -83,7 +84,15 @@ export default async function FavoritesPage() {
       ) : (
         <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 xl:grid-cols-5">
           {cards.map((card) => (
-            <ProductCard key={card.id} {...card} />
+            <div key={card.id} className="flex flex-col">
+              <ProductCard {...card} />
+              <WishlistCardActions
+                productId={card.id}
+                packId={card.defaultPackId ?? null}
+                moq={card.moq ?? 1}
+                canOrder={card.availability !== 'out_of_stock' && card.fromPrice !== null}
+              />
+            </div>
           ))}
         </div>
       )}

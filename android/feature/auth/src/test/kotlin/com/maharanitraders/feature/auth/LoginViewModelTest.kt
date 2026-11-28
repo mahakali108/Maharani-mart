@@ -147,6 +147,29 @@ class LoginViewModelTest {
     assertThat(viewModel.state.value.fieldErrors).containsKey(LoginViewModel.FIELD_PASSWORD)
   }
 
+  @Test
+  fun `requests and verifies a 6-digit Email OTP through the real session controller`() = runTest(dispatcher) {
+    val session = FakeSession(result = SessionState.Authenticated(snapshot()))
+    val viewModel = LoginViewModel(session)
+
+    viewModel.onIdentifierChange("shop@example.com")
+    viewModel.onModeChange(LoginMode.EMAIL_OTP)
+    assertThat(viewModel.state.value.otpEmail).isEqualTo("shop@example.com")
+
+    viewModel.requestEmailOtp()
+    advanceUntilIdle()
+    assertThat(viewModel.state.value.otpSent).isTrue()
+
+    viewModel.onOtpCodeChange("48a291099")
+    assertThat(viewModel.state.value.otpCode).isEqualTo("482910")
+
+    viewModel.verifyEmailOtp()
+    advanceUntilIdle()
+    assertThat(session.signInCalls).containsExactly("shop@example.com" to "482910")
+    assertThat(viewModel.state.value.signedIn).isTrue()
+    assertThat(viewModel.state.value.otpCode).isEmpty()
+  }
+
   private fun snapshot() = SessionSnapshot(
     user = SessionUser(
       id = "user-1",
@@ -191,6 +214,15 @@ class LoginViewModelTest {
 
     override suspend fun signOut() {
       _state.value = SessionState.SignedOut(SignOutReason.SIGNED_OUT)
+    }
+
+    override suspend fun requestEmailOtp(email: String): com.maharanitraders.core.common.AppResult<Int> =
+      com.maharanitraders.core.common.AppResult.Success(60)
+
+    override suspend fun signInWithEmailOtp(email: String, code: String): SessionState {
+      signInCalls += email to code
+      _state.value = result
+      return result
     }
   }
 }

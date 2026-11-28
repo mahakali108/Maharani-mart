@@ -12,8 +12,12 @@ import com.maharanitraders.core.common.TimeSource
 import com.maharanitraders.core.common.map
 import com.maharanitraders.core.model.SessionTokens
 import com.maharanitraders.core.network.ApiCallExecutor
+import com.maharanitraders.core.network.DisabledMobileOtpApi
 import com.maharanitraders.core.network.MaharaniApi
+import com.maharanitraders.core.network.MobileOtpApi
 import com.maharanitraders.core.network.dto.AuthSessionDto
+import com.maharanitraders.core.network.dto.EmailOtpRequestDto
+import com.maharanitraders.core.network.dto.EmailOtpVerifyDto
 import com.maharanitraders.core.network.dto.LoginRequestDto
 import com.maharanitraders.core.network.dto.PasswordResetRequestDto
 import com.maharanitraders.core.network.dto.PasswordUpdateRequestDto
@@ -75,10 +79,24 @@ class AuthRepository @Inject constructor(
   private val api: MaharaniApi,
   private val executor: ApiCallExecutor,
   private val timeSource: TimeSource,
+  private val otpApi: MobileOtpApi = DisabledMobileOtpApi,
 ) {
 
   suspend fun login(identifier: String, password: String): AppResult<AuthSession> =
     executor.executeEnvelope { api.login(LoginRequestDto(identifier = identifier, password = password)) }
+      .map { dto ->
+        AuthSession(
+          tokens = tokensOf(dto.accessToken, dto.refreshToken, dto.expiresAt),
+          nextStep = AuthNextStep.fromWire(dto.nextStep),
+        )
+      }
+
+  suspend fun requestEmailOtp(email: String): AppResult<Int> =
+    executor.executeEnvelope { otpApi.requestEmailOtp(EmailOtpRequestDto(email = email)) }
+      .map { dto -> dto.cooldownSeconds }
+
+  suspend fun verifyEmailOtp(email: String, code: String): AppResult<AuthSession> =
+    executor.executeEnvelope { otpApi.verifyEmailOtp(EmailOtpVerifyDto(email = email, token = code)) }
       .map { dto ->
         AuthSession(
           tokens = tokensOf(dto.accessToken, dto.refreshToken, dto.expiresAt),
