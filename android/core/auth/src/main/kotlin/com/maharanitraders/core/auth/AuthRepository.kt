@@ -109,7 +109,7 @@ class AuthRepository @Inject constructor(
 
   /** A 404 from an older backend is not a bad code or an offline device. */
   private fun <T> otpFailureForMissingEndpoint(result: AppResult<T>): AppResult<T> =
-    if (result is AppResult.Failure && result.error is AppError.Api && result.error.code == ApiErrorCode.NOT_FOUND) {
+    if (result is AppResult.Failure && (result.error as? AppError.Api)?.code == ApiErrorCode.NOT_FOUND) {
       AppResult.Failure(AppError.Api(ApiErrorCode.NOT_FOUND, "Email code sign-in is unavailable on this server. Please use password sign-in or contact support."))
     } else {
       result
