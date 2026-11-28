@@ -107,13 +107,20 @@ class AuthRepository @Inject constructor(
         )
       }
 
-  /** A 404 from an older backend is not a bad code or an offline device. */
-  private fun <T> otpFailureForMissingEndpoint(result: AppResult<T>): AppResult<T> =
-    if (result is AppResult.Failure && (result.error as? AppError.Api)?.code == ApiErrorCode.NOT_FOUND) {
-      AppResult.Failure(AppError.Api(ApiErrorCode.NOT_FOUND, "Email code sign-in is unavailable on this server. Please use password sign-in or contact support."))
-    } else {
-      result
+  /** Keep a useful structured server message; explain a generic missing route. */
+  private fun <T> otpFailureForMissingEndpoint(result: AppResult<T>): AppResult<T> {
+    val error = (result as? AppResult.Failure)?.error as? AppError.Api ?: return result
+    if (error.code != ApiErrorCode.NOT_FOUND) return result
+    val generic = error.message.trim().let {
+      it.equals("Not found", ignoreCase = true) ||
+        it.equals("Not found.", ignoreCase = true) ||
+        it == "Something went wrong. Please try again."
     }
+    return if (generic) {
+      AppResult.Failure(AppError.Api(ApiErrorCode.NOT_FOUND,
+        "This app needs a server update for email codes. Please sign in with your password or contact support."))
+    } else result
+  }
 
   /**
    * Refresh tokens.

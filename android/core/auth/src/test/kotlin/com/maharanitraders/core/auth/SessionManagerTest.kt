@@ -292,9 +292,22 @@ class SessionManagerTest {
     }
     val session = manager(FakeMaharaniApi(), FakeTokenStore(), otpApi = otp)
     val result = session.requestEmailOtp("shop@example.com") as com.maharanitraders.core.common.AppResult.Failure
-    assertTrue(result.error.message.contains("unavailable on this server"))
+    assertTrue(result.error.message.contains("needs a server update"))
     val state = session.signInWithEmailOtp("shop@example.com", "001234") as SessionState.Unavailable
-    assertTrue(state.message.contains("unavailable on this server"))
+    assertTrue(state.message.contains("needs a server update"))
+  }
+
+  @Test
+  fun `specific OTP server errors are not overwritten`() = runTest(dispatcher) {
+    val otp = object : MobileOtpApi {
+      override suspend fun requestEmailOtp(body: EmailOtpRequestDto): ApiEnvelope<EmailOtpSentDto> =
+        throw httpError(404, "not_found", "Please contact your administrator about email sign-in.")
+      override suspend fun verifyEmailOtp(body: EmailOtpVerifyDto): ApiEnvelope<AuthSessionDto> =
+        throw httpError(404, "not_found", "Please contact your administrator about email sign-in.")
+    }
+    val session = manager(FakeMaharaniApi(), FakeTokenStore(), otpApi = otp)
+    val result = session.requestEmailOtp("shop@example.com") as com.maharanitraders.core.common.AppResult.Failure
+    assertEquals("Please contact your administrator about email sign-in.", result.error.message)
   }
 
   @Test

@@ -51,6 +51,24 @@ class MobileOtpApiTest {
   }
 
   @Test
+  fun `request endpoint preserves rate limit and server error messages`() = runTest {
+    MockWebServer().use { server ->
+      val api = api(server)
+      val executor = ApiCallExecutor(ApiErrorMapper(json), Dispatchers.IO)
+      for ((status, code) in listOf(429 to ApiErrorCode.RATE_LIMITED, 503 to ApiErrorCode.DATABASE_UNAVAILABLE)) {
+        server.enqueue(MockResponse().setResponseCode(status).setHeader("Content-Type", "application/json")
+          .setBody("""{"error":{"code":"${code.wireValue}","message":"Please retry safely."}}"""))
+        val result = executor.executeEnvelope(replayOnTokenFailure = false) {
+          api.requestEmailOtp(EmailOtpRequestDto("shop@example.com"))
+        } as AppResult.Failure
+        assertEquals(code, (result.error as AppError.Api).code)
+        assertEquals("Please retry safely.", result.error.message)
+        assertEquals("/api/mobile/v1/auth/otp/request", server.takeRequest().path)
+      }
+    }
+  }
+
+  @Test
   fun `http errors are mapped without exposing raw provider bodies`() = runTest {
     MockWebServer().use { server ->
       val api = api(server)
