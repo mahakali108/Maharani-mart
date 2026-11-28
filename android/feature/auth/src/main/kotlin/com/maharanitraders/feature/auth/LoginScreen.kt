@@ -136,12 +136,14 @@ fun LoginScreen(
     ) {
       FilterChip(
         selected = state.mode == LoginMode.PASSWORD,
+        enabled = !state.submitting,
         onClick = { onModeChange(LoginMode.PASSWORD) },
         label = { Text(text.loginWithPassword) },
         modifier = Modifier.testTag(LoginTags.MODE_PASSWORD),
       )
       FilterChip(
         selected = state.mode == LoginMode.EMAIL_OTP,
+        enabled = !state.submitting,
         onClick = { onModeChange(LoginMode.EMAIL_OTP) },
         label = { Text(text.loginWithEmailOtp) },
         modifier = Modifier.testTag(LoginTags.MODE_EMAIL_OTP),
@@ -244,6 +246,7 @@ fun LoginScreen(
       // 6–8 digit Email OTP Flow
       OutlinedTextField(
         value = state.otpEmail,
+        enabled = !state.submitting,
         onValueChange = onOtpEmailChange,
         label = { Text(text.emailLabel) },
         singleLine = true,
@@ -263,6 +266,7 @@ fun LoginScreen(
       if (state.otpSent) {
         OutlinedTextField(
           value = state.otpCode,
+          enabled = !state.submitting,
           onValueChange = onOtpCodeChange,
           label = { Text(text.otpCodeLabel) },
           singleLine = true,

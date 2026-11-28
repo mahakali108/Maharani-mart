@@ -10,6 +10,11 @@ import com.maharanitraders.core.network.TokenRefreshCoordinator
 import com.maharanitraders.core.network.ApiCallExecutor
 import com.maharanitraders.core.network.ApiErrorMapper
 import com.maharanitraders.core.network.MaharaniApi
+import com.maharanitraders.core.network.MobileOtpApi
+import com.maharanitraders.core.network.DisabledMobileOtpApi
+import com.maharanitraders.core.network.dto.EmailOtpRequestDto
+import com.maharanitraders.core.network.dto.EmailOtpSentDto
+import com.maharanitraders.core.network.dto.EmailOtpVerifyDto
 import com.maharanitraders.core.network.dto.AccessDto
 import com.maharanitraders.core.network.dto.AckDto
 import com.maharanitraders.core.network.dto.ApiEnvelope
@@ -106,6 +111,7 @@ class SessionManagerTest {
     holder: ActiveTokenHolder = ActiveTokenHolder(),
     /** The account-scoped caches the session layer must clear when a session ends. */
     sessionScopedStores: Set<SessionScopedStore> = emptySet(),
+    otpApi: MobileOtpApi = DisabledMobileOtpApi,
   ): SessionManager {
     val executor = ApiCallExecutor(ApiErrorMapper(Json { ignoreUnknownKeys = true }), dispatcher)
     val timeSource = FakeTimeSource(now)
@@ -118,7 +124,7 @@ class SessionManagerTest {
       // Phase C gave SessionManager an AuthRepository so that sign-out can revoke
       // the refresh token server-side. This test is about the session lifecycle, so
       // the repository is wired to the same fakes and never exercised here.
-      authRepository = AuthRepository(api = api, executor = executor, timeSource = timeSource),
+      authRepository = AuthRepository(api = api, executor = executor, timeSource = timeSource, otpApi = otpApi),
       appPreferences = preferences,
       // The same holder the interceptor reads: `session.accessToken()` and the
       // Authorization header can never disagree, which is what the token tests
@@ -246,6 +252,49 @@ class SessionManagerTest {
     // retry, and the next launch still has something to retry with.
     assertEquals("refresh-token-1", store.stored?.refreshToken)
     assertNull(session.accessToken())
+  }
+
+  @Test
+  fun `OTP verification persists verified session and sign out clears account material`() = runTest(dispatcher) {
+    var captured: EmailOtpVerifyDto? = null
+    val otp = object : MobileOtpApi {
+      override suspend fun requestEmailOtp(body: EmailOtpRequestDto): ApiEnvelope<EmailOtpSentDto> =
+        ApiEnvelope(EmailOtpSentDto(cooldownSeconds = 60))
+      override suspend fun verifyEmailOtp(body: EmailOtpVerifyDto): ApiEnvelope<AuthSessionDto> {
+        captured = body
+        return ApiEnvelope(AuthSessionDto(accessToken = "otp-access", refreshToken = "otp-refresh", expiresAt = 2_000_000))
+      }
+    }
+    val holder = ActiveTokenHolder()
+    val api = FakeMaharaniApi(holder).apply { nextResult = { ApiEnvelope(sessionDto()) } }
+    val store = FakeTokenStore()
+    val session = manager(api, store, holder = holder, otpApi = otp)
+
+    val state = session.signInWithEmailOtp("shop@example.com", "00123456")
+    assertEquals(EmailOtpVerifyDto("shop@example.com", "00123456"), captured)
+    assertTrue(state is SessionState.Authenticated)
+    assertEquals("/retailer/home", (state as SessionState.Authenticated).snapshot.navigation.homeRoute)
+    assertEquals("otp-access", store.stored?.accessToken)
+    assertEquals("otp-refresh", store.stored?.refreshToken)
+    assertEquals("otp-access", api.tokenDuringSessionCall)
+    session.signOut()
+    assertNull(store.stored)
+    assertNull(session.accessToken())
+  }
+
+  @Test
+  fun `missing OTP endpoint is an actionable failure instead of a generic error`() = runTest(dispatcher) {
+    val otp = object : MobileOtpApi {
+      override suspend fun requestEmailOtp(body: EmailOtpRequestDto): ApiEnvelope<EmailOtpSentDto> =
+        throw httpError(404, "not_found", "Not found")
+      override suspend fun verifyEmailOtp(body: EmailOtpVerifyDto): ApiEnvelope<AuthSessionDto> =
+        throw httpError(404, "not_found", "Not found")
+    }
+    val session = manager(FakeMaharaniApi(), FakeTokenStore(), otpApi = otp)
+    val result = session.requestEmailOtp("shop@example.com") as com.maharanitraders.core.common.AppResult.Failure
+    assertTrue(result.error.message.contains("unavailable on this server"))
+    val state = session.signInWithEmailOtp("shop@example.com", "001234") as SessionState.Unavailable
+    assertTrue(state.message.contains("unavailable on this server"))
   }
 
   @Test

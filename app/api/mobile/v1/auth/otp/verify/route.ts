@@ -42,6 +42,16 @@ export async function POST(request: Request): Promise<Response> {
       type: 'email',
     });
 
+    if (error?.status === 429) {
+      return jsonError('rate_limited', 'Too many verification attempts. Please wait and try again.', { status: 429, requestId });
+    }
+    if (error && (!error.status || error.status >= 500)) {
+      logServerError('auth.otp.verify', requestId, new Error(`Provider verification unavailable (status ${error.status ?? 'unknown'}).`));
+      return mobileFailureResponse(
+        { code: 'database_unavailable', status: 503, message: 'Verification is temporarily unavailable. Please try again.' },
+        requestId,
+      );
+    }
     if (error || !data?.session || !data.user) {
       return jsonError(
         'invalid_credentials',
@@ -61,8 +71,8 @@ export async function POST(request: Request): Promise<Response> {
     }
 
     return jsonOk(state.payload, { requestId });
-  } catch (cause) {
-    logServerError('auth.otp.verify', requestId, cause);
+  } catch {
+    logServerError('auth.otp.verify', requestId, new Error('Verification request failed.'));
     return mobileFailureResponse(
       {
         code: 'database_unavailable',

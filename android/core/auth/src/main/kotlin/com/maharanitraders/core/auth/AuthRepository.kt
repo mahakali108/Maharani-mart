@@ -10,6 +10,7 @@ import com.maharanitraders.core.common.TimeSource
 // wherever the receiver's own import does not already bring them: without this
 // line every `.map { }` below is `Unresolved reference 'map'`.
 import com.maharanitraders.core.common.map
+import com.maharanitraders.core.model.ApiErrorCode
 import com.maharanitraders.core.model.SessionTokens
 import com.maharanitraders.core.network.ApiCallExecutor
 import com.maharanitraders.core.network.DisabledMobileOtpApi
@@ -92,17 +93,27 @@ class AuthRepository @Inject constructor(
       }
 
   suspend fun requestEmailOtp(email: String): AppResult<Int> =
-    executor.executeEnvelope { otpApi.requestEmailOtp(EmailOtpRequestDto(email = email)) }
-      .map { dto -> dto.cooldownSeconds }
+    otpFailureForMissingEndpoint(executor.executeEnvelope(replayOnTokenFailure = false) {
+      otpApi.requestEmailOtp(EmailOtpRequestDto(email = email))
+    }).map { dto -> dto.cooldownSeconds }
 
   suspend fun verifyEmailOtp(email: String, code: String): AppResult<AuthSession> =
-    executor.executeEnvelope { otpApi.verifyEmailOtp(EmailOtpVerifyDto(email = email, token = code)) }
-      .map { dto ->
+    otpFailureForMissingEndpoint(executor.executeEnvelope(replayOnTokenFailure = false) {
+      otpApi.verifyEmailOtp(EmailOtpVerifyDto(email = email, token = code))
+    }).map { dto ->
         AuthSession(
           tokens = tokensOf(dto.accessToken, dto.refreshToken, dto.expiresAt),
           nextStep = AuthNextStep.fromWire(dto.nextStep),
         )
       }
+
+  /** A 404 from an older backend is not a bad code or an offline device. */
+  private fun <T> otpFailureForMissingEndpoint(result: AppResult<T>): AppResult<T> =
+    if (result is AppResult.Failure && result.error is AppError.Api && result.error.code == ApiErrorCode.NOT_FOUND) {
+      AppResult.Failure(AppError.Api(ApiErrorCode.NOT_FOUND, "Email code sign-in is unavailable on this server. Please use password sign-in or contact support."))
+    } else {
+      result
+    }
 
   /**
    * Refresh tokens.

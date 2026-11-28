@@ -46,7 +46,7 @@ export async function POST(request: Request): Promise<Response> {
       }
       // Do not enumerate whether an email exists; unknown accounts appear identical to sent.
       if (!msg.includes('signups not allowed') && !msg.includes('user not found')) {
-        logServerError('auth.otp.request', requestId, error);
+        logServerError('auth.otp.request', requestId, new Error(`Provider request unavailable (status ${error.status ?? 'unknown'}).`));
         return mobileFailureResponse(
           {
             code: 'database_unavailable',
@@ -66,8 +66,8 @@ export async function POST(request: Request): Promise<Response> {
       },
       { requestId },
     );
-  } catch (cause) {
-    logServerError('auth.otp.request', requestId, cause);
+  } catch {
+    logServerError('auth.otp.request', requestId, new Error('OTP request failed.'));
     return mobileFailureResponse(
       {
         code: 'database_unavailable',

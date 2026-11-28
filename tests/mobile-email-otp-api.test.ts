@@ -98,6 +98,17 @@ describe('Mobile 6–8 digit Email OTP API (/api/mobile/v1/auth/otp/{request,ver
     expect(json.error.code).toBe('invalid_credentials');
   });
 
+  it.each([429, 500, 503])('does not misreport provider %s as an invalid OTP', async (status) => {
+    verifyOtpMock.mockResolvedValueOnce({ data: { session: null, user: null }, error: { status, message: 'provider failure' } });
+    const res = await verifyOtpPost(makeJsonRequest(
+      'https://mahabazar.example/api/mobile/v1/auth/otp/verify',
+      { email: 'shop@example.com', token: '001234' }, `198.51.100.${status === 429 ? 20 : status === 500 ? 21 : 22}`,
+    ));
+    expect(res.status).toBe(status === 429 ? 429 : 503);
+    const json = await res.json();
+    expect(json.error.code).toBe(status === 429 ? 'rate_limited' : 'database_unavailable');
+  });
+
   it('returns server-verified session tokens when Supabase verifies a valid 6-digit email OTP', async () => {
     verifyOtpMock.mockResolvedValueOnce({
       data: {

@@ -5,7 +5,9 @@ import androidx.lifecycle.viewModelScope
 import com.maharanitraders.core.auth.SessionController
 import com.maharanitraders.core.auth.SessionState
 import com.maharanitraders.core.auth.SignOutReason
+import com.maharanitraders.core.common.AppError
 import com.maharanitraders.core.common.AppResult
+import com.maharanitraders.core.model.ApiErrorCode
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.Job
@@ -59,6 +61,7 @@ class LoginViewModel @Inject constructor(
   private var cooldownJob: Job? = null
 
   fun onModeChange(mode: LoginMode) {
+    if (_state.value.submitting) return
     _state.update {
       val primedEmail = if (mode == LoginMode.EMAIL_OTP && it.otpEmail.isBlank() && it.identifier.contains("@")) {
         it.identifier.trim()
@@ -78,6 +81,7 @@ class LoginViewModel @Inject constructor(
   }
 
   fun onOtpEmailChange(value: String) {
+    if (_state.value.submitting) return
     _state.update {
       it.copy(
         otpEmail = value,
@@ -91,6 +95,7 @@ class LoginViewModel @Inject constructor(
   }
 
   fun onOtpCodeChange(value: String) {
+    if (_state.value.submitting) return
     val digitsOnly = value.filter { it in '0'..'9' }.take(8)
     _state.update { it.copy(otpCode = digitsOnly, fieldErrors = it.fieldErrors - FIELD_OTP_CODE, formError = null) }
   }
@@ -114,13 +119,17 @@ class LoginViewModel @Inject constructor(
               submitting = false,
               otpSent = true,
               otpCooldownSeconds = cooldown,
-              infoMessage = "A verification code has been sent to $email.",
+              infoMessage = "If an account matches this email, a verification code may arrive shortly.",
             )
           }
           startCooldown(cooldown)
         }
         is AppResult.Failure -> {
-          _state.update { it.copy(submitting = false, formError = res.error.message) }
+          val limited = (res.error as? AppError.Api)?.code == ApiErrorCode.RATE_LIMITED
+          _state.update {
+            it.copy(submitting = false, formError = res.error.message, otpCooldownSeconds = if (limited) 60 else it.otpCooldownSeconds)
+          }
+          if (limited) startCooldown(60)
         }
       }
     }
