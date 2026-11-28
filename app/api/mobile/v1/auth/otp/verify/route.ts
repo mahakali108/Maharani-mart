@@ -45,7 +45,7 @@ export async function POST(request: Request): Promise<Response> {
     if (error || !data?.session || !data.user) {
       return jsonError(
         'invalid_credentials',
-        'Invalid or expired 6-digit verification code. Please check your inbox or request a new code.',
+        'Invalid or expired verification code. Please check your inbox or request a new code.',
         { status: 401, requestId },
       );
     }

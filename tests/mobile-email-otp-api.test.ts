@@ -35,7 +35,7 @@ function makeJsonRequest(url: string, body: unknown, ip = '203.0.113.42'): Reque
   });
 }
 
-describe('Mobile 6-digit Email OTP API (/api/mobile/v1/auth/otp/{request,verify})', () => {
+describe('Mobile 6–8 digit Email OTP API (/api/mobile/v1/auth/otp/{request,verify})', () => {
   beforeEach(() => {
     signInWithOtpMock.mockReset();
     verifyOtpMock.mockReset();
@@ -80,7 +80,7 @@ describe('Mobile 6-digit Email OTP API (/api/mobile/v1/auth/otp/{request,verify}
     expect(json.error.code).toBe('rate_limited');
   });
 
-  it('rejects non-6-digit or invalid/expired OTP codes with zero fake OTP bypass', async () => {
+  it('rejects short or invalid/expired OTP codes with zero fake OTP bypass', async () => {
     const badFormat = await verifyOtpPost(
       makeJsonRequest('https://mahabazar.example/api/mobile/v1/auth/otp/verify', { email: 'shop@example.com', token: '123' }, '198.51.100.13'),
     );
@@ -157,14 +157,14 @@ describe('Mobile 6-digit Email OTP API (/api/mobile/v1/auth/otp/{request,verify}
     const res = await verifyOtpPost(
       makeJsonRequest(
         'https://mahabazar.example/api/mobile/v1/auth/otp/verify',
-        { email: 'shop@example.com', token: '48291077' },
+        { email: 'shop@example.com', token: '00123456' },
         '198.51.100.16',
       ),
     );
     expect(res.status).toBe(200);
     expect(verifyOtpMock).toHaveBeenCalledWith({
       email: 'shop@example.com',
-      token: '48291077',
+      token: '00123456',
       type: 'email',
     });
   });

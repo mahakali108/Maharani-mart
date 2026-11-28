@@ -62,7 +62,7 @@ export async function POST(request: Request): Promise<Response> {
       {
         sent: true,
         cooldownSeconds: 60,
-        message: 'If an active account matches this email, a 6-digit code has been sent.',
+        message: 'If an active account matches this email, a verification code has been sent.',
       },
       { requestId },
     );

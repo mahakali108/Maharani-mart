@@ -269,6 +269,20 @@ jobs:
           echo "$BADGING" | grep -F "package: name='$EXPECTED_PKG' versionCode='$EXPECTED_CODE' versionName='$EXPECTED_NAME'"
           echo "APK identity: PASS ($EXPECTED_PKG versionCode=$EXPECTED_CODE versionName=$EXPECTED_NAME)"
 
+          # Inspect the actual APK, rather than inferring ABI support from Gradle.
+          APK_ABIS=$(python3 - "$APK_PATH" <<'PY'
+          import sys, zipfile
+          with zipfile.ZipFile(sys.argv[1]) as apk:
+              abis = sorted({name.split('/')[1] for name in apk.namelist()
+                             if name.startswith('lib/') and name.endswith('.so') and len(name.split('/')) >= 3})
+          print(', '.join(abis) if abis else 'none (no packaged native libraries)')
+          PY
+          )
+          echo "Packaged native ABIs: $APK_ABIS"
+          APK_SHA256=$(sha256sum "$APK_PATH" | cut -d' ' -f1)
+          echo "APK SHA-256: $APK_SHA256"
+          echo "::notice title=debug APK ABI and digest::Packaged native ABIs: $APK_ABIS; SHA-256: $APK_SHA256"
+
           # Signing status of the DEBUG APK: Gradle's throwaway debug keystore
           # only. The certificate digest printed here is public information —
           # apksigner prints digests, never keys.
@@ -283,6 +297,9 @@ jobs:
             echo "| Artifact | Package | versionCode | versionName | Signing |"
             echo "|---|---|---|---|---|"
             echo "| app-debug.apk | \`$EXPECTED_PKG\` | $EXPECTED_CODE | \`$EXPECTED_NAME\` | Android debug keystore (throwaway, runner-local) |"
+            echo ""
+            echo "Packaged native ABIs: $APK_ABIS"
+            echo "SHA-256: $(sha256sum "$APK_PATH" | cut -d' ' -f1)"
           } >> /tmp/apk-identity.md
 
       # The version is read back OUT OF THE BUILT ARTIFACT and compared with

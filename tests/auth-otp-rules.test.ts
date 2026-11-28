@@ -8,6 +8,7 @@ import {
   isOtpRateLimitError,
   maskEmail,
   normalizeOtpCode,
+  normalizeSupportedOtpCode,
   otpCooldownRemaining,
   otpErrorMessage,
   otpSentMessage,
@@ -30,6 +31,13 @@ describe('OTP code normalisation', () => {
   it('honours the project code length', () => {
     expect(normalizeOtpCode('12345678', 8)).toBe('12345678');
     expect(normalizeOtpCode('12345678', 6)).toBeNull();
+  });
+
+  it('accepts the supported provider lengths without losing leading zeroes', () => {
+    expect(normalizeSupportedOtpCode('001234')).toBe('001234');
+    expect(normalizeSupportedOtpCode('0012 3456')).toBe('00123456');
+    expect(normalizeSupportedOtpCode('12345')).toBeNull();
+    expect(normalizeSupportedOtpCode('123456789')).toBeNull();
   });
 
   it('rejects partial, over-long and non-numeric input', () => {

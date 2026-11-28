@@ -108,7 +108,7 @@ describe('email OTP — step 2 (code)', () => {
     const input = inputs[0] as HTMLInputElement;
     expect(input.getAttribute('autocomplete')).toBe('one-time-code');
     expect(input.getAttribute('inputmode')).toBe('numeric');
-    expect(input.getAttribute('maxlength')).toBe('6');
+    expect(input.getAttribute('maxlength')).toBe('8');
   });
 
   it('keeps the decorative boxes out of the accessibility tree', () => {
@@ -122,6 +122,20 @@ describe('email OTP — step 2 (code)', () => {
     const input = screen.getByLabelText(/sign-in code/i) as HTMLInputElement;
     fireEvent.change(input, { target: { value: '123 456' } });
     expect(input.value).toBe('123456');
+  });
+
+  it('preserves all eight digits including leading zeroes', () => {
+    render(<EmailOtpForm />);
+    const input = screen.getByLabelText(/sign-in code/i) as HTMLInputElement;
+    fireEvent.change(input, { target: { value: '00123456' } });
+    expect(input.value).toBe('00123456');
+  });
+
+  it('pastes a spaced eight-digit code without truncating it', () => {
+    render(<EmailOtpForm />);
+    const input = screen.getByLabelText(/sign-in code/i) as HTMLInputElement;
+    fireEvent.paste(input, { clipboardData: { getData: () => '0012 3456' } });
+    expect(input.value).toBe('00123456');
   });
 
   it('discards non-digits', () => {
@@ -139,13 +153,13 @@ describe('email OTP — step 2 (code)', () => {
 
   it('offers a single verify action', () => {
     render(<EmailOtpForm />);
-    expect(screen.getByRole('button', { name: /verify 6-digit code/i })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /verify code/i })).toBeTruthy();
   });
 
   it('states the expiry and the never-share rule', () => {
     render(<EmailOtpForm />);
-    expect(screen.getByText(/code expires in 60 minutes/i)).toBeTruthy();
-    expect(screen.getByText(/never share it/i)).toBeTruthy();
+    expect(screen.getByText(/codes expire/i)).toBeTruthy();
+    expect(screen.getByText(/never share yours/i)).toBeTruthy();
   });
 
   it('lets the user switch to a different email without losing the flow', () => {
