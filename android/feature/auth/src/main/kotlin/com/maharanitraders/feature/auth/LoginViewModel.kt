@@ -91,14 +91,14 @@ class LoginViewModel @Inject constructor(
   }
 
   fun onOtpCodeChange(value: String) {
-    val digitsOnly = value.filter { it.isDigit() }.take(8)
+    val digitsOnly = value.filter { it in '0'..'9' }.take(8)
     _state.update { it.copy(otpCode = digitsOnly, fieldErrors = it.fieldErrors - FIELD_OTP_CODE, formError = null) }
   }
 
   fun requestEmailOtp() {
     if (_state.value.submitting || _state.value.otpCooldownSeconds > 0) return
     val email = _state.value.otpEmail.trim()
-    val emailError = AuthValidation.validateEmail(email)
+    val emailError = AuthValidation.validateRegistrationEmail(email)
     if (emailError != null) {
       _state.update { it.copy(fieldErrors = mapOf(FIELD_OTP_EMAIL to emailError)) }
       return
@@ -130,8 +130,8 @@ class LoginViewModel @Inject constructor(
     if (_state.value.submitting) return
     val email = _state.value.otpEmail.trim()
     val code = _state.value.otpCode.trim()
-    val emailError = AuthValidation.validateEmail(email)
-    val codeError = if (code.length !in 6..8 || !code.all { it.isDigit() }) {
+    val emailError = AuthValidation.validateRegistrationEmail(email)
+    val codeError = if (code.length !in 6..8 || !code.all { it in '0'..'9' }) {
       "Enter the 6 to 8-digit verification code."
     } else {
       null
