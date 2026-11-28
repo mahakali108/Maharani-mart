@@ -30,6 +30,7 @@ import { getRetailerWalletSummary } from '@/lib/retailer/wallet';
 import { coinBalancePaise } from '@/lib/coins/math';
 import { formatInr, paiseToRupees } from '@/lib/retailer/format';
 import { computeProfileCompletion } from '@/lib/retailer/profile-completion';
+import { AccountPreferencesPanel } from '@/components/retailer/account-preferences-panel';
 import { KeyRound, MapPinned, NotebookText, PieChart, Settings2, Folders } from 'lucide-react';
 
 interface RetailerAccountRow {
@@ -64,8 +65,11 @@ const ACCOUNT_LINKS = [
   { href: '/retailer/notifications', label: 'Notifications', body: 'Order and account updates', icon: Bell, tone: 'bg-violet-50 text-violet-700' },
   { href: '/retailer/schemes', label: 'Schemes & offers', body: 'Current retailer savings and offers', icon: BadgePercent, tone: 'bg-peach-50 text-peach-700' },
   { href: '/retailer/ai', label: 'Ask Maharani AI', body: 'Smart products, orders, coins and reorders', icon: Sparkles, tone: 'bg-sky-50 text-sky-700' },
+  { href: '/retailer/beauty-zone', label: 'Beauty Zone', body: 'Cosmetics, makeup, skincare & personal care collection', icon: Sparkles, tone: 'bg-lavender-50 text-primary-700' },
   { href: '/retailer/support', label: 'Support tickets', body: 'Raise an issue and track every reply', icon: MessageCircle, tone: 'bg-mint-50 text-mint-700' },
   { href: '/retailer/help', label: 'Help centre', body: 'FAQs and distributor support', icon: CircleHelp, tone: 'bg-sky-50 text-sky-700' },
+  { href: '/about', label: 'About Maha Bazar', body: 'Ajay General (proprietorship), trading as Maharani Traders', icon: ShoppingBag, tone: 'bg-primary-50 text-primary-700' },
+  { href: '/legal', label: 'Legal & policies', body: 'Published terms, privacy, returns and disclosures', icon: Scale, tone: 'bg-slate-100 text-slate-700' },
 ];
 
 export default async function RetailerAccountPage() {
@@ -127,6 +131,8 @@ export default async function RetailerAccountPage() {
         <ChevronRight className="h-3 w-3" />
         <span className="text-slate-800">Account</span>
       </div>
+
+      <AccountPreferencesPanel />
 
       <section className="relative overflow-hidden rounded-2xl border border-slate-200 bg-lavender-50 p-5 shadow-sm sm:p-7">
         <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">

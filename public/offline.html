@@ -1,143 +1,173 @@
 <!doctype html>
-<!--
-  BROWSER PWA offline fallback for Maha Bazar by Maharani.
-
-  This is intentionally SEPARATE from Capacitor's www/offline.html. The Android
-  app's WebView shows www/offline.html (Capacitor server.errorPath) when the
-  remote production URL cannot load. This file is the offline screen shown by
-  the service worker (public/sw.js) when a BROWSER navigation fails because the
-  device is offline.
-
-  It deliberately does NOT fake any app functionality: no cached products,
-  prices, cart, orders, stock, or user data. It only tells the user the
-  connection is down and offers a Retry.
--->
 <html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta
       name="viewport"
-      content="viewport-fit=cover, width=device-width, initial-scale=1"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
     />
-    <title>Maha Bazar by Maharani</title>
+    <meta name="theme-color" content="#7900B8" />
+    <title>Offline — Maha Bazar by Maharani</title>
     <style>
       :root {
-        color-scheme: light;
-        --ivory: #FFFBF4;
-        --white: #FFFFFF;
-        --violet: #5142B8;
-        --violet-deep: #403398;
-        --navy: #17233F;
-        --secondary: #596579;
+        color-scheme: light dark;
+        --bg: #FAF8FC;
+        --card: #FFFFFF;
         --border: #E8E5F0;
+        --text: #24152F;
+        --muted: #4A3F5C;
+        --violet: #7900B8;
+        --royal: #7900B8;
+        --deep: #4B126F;
+        --magenta: #E6008D;
+        --soft-pink: #FFF0F8;
+        --gold: #FFD84D;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #160D20;
+          --card: #24152F;
+          --border: #422B56;
+          --text: #F8F4FC;
+          --muted: #D8CAE8;
+          --soft-pink: #2D1A3B;
+        }
       }
       * {
-        margin: 0;
-        padding: 0;
         box-sizing: border-box;
       }
+      html,
       body {
-        font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-        background: var(--ivory);
-        color: var(--navy);
-        min-height: 100vh;
+        margin: 0;
+        padding: 0;
+        min-height: 100%;
+        background: var(--bg);
+        color: var(--text);
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+          'Noto Sans Devanagari', sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      main {
+        min-height: 100dvh;
         display: flex;
         align-items: center;
         justify-content: center;
-        padding: 24px;
-        text-align: center;
+        padding: 24px 16px;
       }
-      .wrap {
+      .card {
+        width: 100%;
         max-width: 420px;
-        padding: 32px 24px;
+        background: var(--card);
         border: 1px solid var(--border);
-        border-radius: 28px;
-        background: var(--white);
-        box-shadow: 0 12px 40px -20px rgba(81, 66, 184, 0.22);
+        border-radius: 22px;
+        padding: 28px 24px;
+        text-align: center;
+        box-shadow: 0 14px 36px -16px rgba(36, 21, 47, 0.25);
       }
       .mark {
-        width: 72px;
-        height: 72px;
-        margin: 0 auto 20px;
-        border-radius: 22px;
-        background: var(--violet);
-        color: var(--white);
+        width: 60px;
+        height: 60px;
+        margin: 0 auto 16px;
+        border-radius: 16px;
+        background-color: var(--royal);
+        background-image: linear-gradient(135deg, var(--magenta) 0%, var(--royal) 55%, var(--deep) 100%);
         display: flex;
         align-items: center;
         justify-content: center;
-        font-size: 28px;
-        font-weight: 800;
-        letter-spacing: 0.5px;
+      }
+      .eyebrow {
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--muted);
+        margin: 0 0 6px;
       }
       h1 {
-        font-size: 20px;
-        font-weight: 700;
-        margin-bottom: 8px;
+        font-size: 21px;
+        line-height: 1.3;
+        margin: 0 0 8px;
       }
-      p.brand {
-        font-size: 13px;
-        font-weight: 600;
-        color: var(--violet);
-        margin-bottom: 24px;
-        letter-spacing: 0.3px;
-      }
-      p.msg {
-        font-size: 14.5px;
+      .sub {
+        font-size: 14px;
         line-height: 1.55;
-        color: var(--secondary);
-        margin-bottom: 28px;
+        color: var(--muted);
+        margin: 0 0 20px;
       }
-      button {
-        appearance: none;
-        border: 0;
-        cursor: pointer;
-        background: var(--violet);
-        color: var(--white);
-        font-size: 15px;
-        font-weight: 600;
-        padding: 13px 40px;
+      .actions {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      button,
+      a.btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 46px;
+        padding: 0 18px;
         border-radius: 12px;
-        width: 100%;
+        font-size: 14px;
+        font-weight: 600;
+        text-decoration: none;
+        cursor: pointer;
+        border: 1px solid transparent;
       }
-      button:focus-visible {
-        outline: 3px solid #9988F2;
-        outline-offset: 3px;
+      .btn-primary {
+        background-color: var(--royal);
+        background-image: linear-gradient(135deg, var(--magenta) 0%, var(--royal) 55%, var(--deep) 100%);
+        color: #FFFFFF;
       }
-      button:active {
-        background: var(--violet-deep);
+      .btn-secondary {
+        background: var(--soft-pink);
+        color: var(--text);
+        border-color: var(--border);
       }
-      .status {
-        margin-top: 14px;
-        font-size: 12.5px;
-        color: var(--secondary);
-        min-height: 18px;
+      .meta {
+        margin-top: 18px;
+        font-size: 12px;
+        color: var(--muted);
       }
     </style>
   </head>
   <body>
-    <div class="wrap">
-      <div class="mark" aria-hidden="true">MT</div>
-      <h1>Maha Bazar by Maharani is offline.</h1>
-      <p class="brand">Maha Bazar by Maharani</p>
-      <p class="msg">
-        You need an internet connection to use Maha Bazar by Maharani. Please check
-        your connection and try again.
-      </p>
-      <button id="retry" type="button">Retry</button>
-      <div class="status" id="status" role="status"></div>
-    </div>
+    <main>
+      <section class="card" aria-labelledby="offline-title">
+        <div class="mark" aria-hidden="true">
+          <svg width="34" height="34" viewBox="0 0 64 64" fill="none">
+            <path d="M24 23V19.5C24 15.08 27.58 11.5 32 11.5C36.42 11.5 40 15.08 40 19.5V23" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round"/>
+            <path d="M18 23.5C18 21.84 19.34 20.5 21 20.5H43C44.66 20.5 46 21.84 46 23.5L48.2 47.4C48.38 49.35 46.84 51 44.88 51H19.12C17.16 51 15.62 49.35 15.8 47.4L18 23.5Z" fill="#FFFFFF"/>
+            <path d="M23 42.5L24.8 32.6L29.2 36.4L32 30L34.8 36.4L39.2 32.6L41 42.5H23Z" fill="#FFD84D" stroke="#4B126F" stroke-width="1.8" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <p class="eyebrow">Maha Bazar by Maharani · Shop Smart. Live Better.</p>
+        <h1 id="offline-title">Maha Bazar by Maharani is offline.</h1>
+        <p class="sub">
+          Live catalogue prices, stock availability, and order placement need an
+          active connection. Reconnect and tap retry to continue.
+          <br />
+          <span lang="hi">इंटरनेट कनेक्शन उपलब्ध नहीं है। लाइव कीमतें और स्टॉक देखने के लिए पुनः कनेक्ट करें।</span>
+        </p>
+        <div class="actions">
+          <button type="button" class="btn-primary" onclick="window.location.reload()">
+            Try again · पुनः प्रयास करें
+          </button>
+          <a href="/" class="btn btn-secondary">Go to Home · होम पर जाएँ</a>
+        </div>
+        <p id="cache-meta" class="meta" aria-live="polite"></p>
+      </section>
+    </main>
     <script>
-      var statusEl = document.getElementById('status');
-      function retry() {
-        statusEl.textContent = 'Reconnecting…';
-        window.location.reload();
-      }
-      document.getElementById('retry').addEventListener('click', retry);
-      // Auto-retry once the OS reports connectivity is back.
-      window.addEventListener('online', retry);
-      if (!navigator.onLine) {
-        statusEl.textContent = 'Waiting for network…';
-      }
+      (function () {
+        var el = document.getElementById('cache-meta');
+        if (!el || !('caches' in window)) return;
+        caches.keys().then(function (names) {
+          var shell = names.filter(function (n) { return n.indexOf('maharani-static-') === 0; })[0];
+          if (shell) {
+            el.textContent = 'Offline shell cached at ' + shell.replace('maharani-static-', '');
+          }
+        }).catch(function () {});
+      })();
     </script>
   </body>
 </html>

@@ -1,12 +1,26 @@
-# Maharani Traders visual system
+# Maha Bazar by Maharani — Theme 8 visual system
 
-This document describes the shared design tokens in [`design/tokens.json`](../design/tokens.json). That JSON file is the canonical source. Run `node scripts/generate-design-tokens.mjs` after changing it to regenerate the web custom properties and Android Compose palette. The parity test verifies that both generated outputs still match the registry.
+This document describes the shared design tokens in [`design/tokens.json`](../design/tokens.json) and [`design/marketing-tokens.json`](../design/marketing-tokens.json). Run `node scripts/generate-design-tokens.mjs` and `node scripts/generate-marketing-tokens.mjs` after changing them to regenerate the web custom properties and Android Compose palette. The parity test verifies that generated outputs match the registries.
 
-## Visual language
+## Visual language (Approved Theme 8 — Pink + Purple Gradient)
 
-The storefront and native app use a warm ivory canvas, crisp white cards, navy typography, and premium violet actions. Lavender supports selection and account tools; mint marks positive/in-stock states; sky is reserved for informational and delivery context; peach and amber support real, configured offers and warnings. Soft pastel pink is limited to light beauty/personal-care merchandising surfaces. The admin experience shares these tokens, with its neutral data table and status labels taking priority over decoration.
+Maha Bazar by Maharani ("Shop Smart. Live Better.") uses **Theme 8 (Pink + Purple Gradient)**:
+- Primary Magenta / Pink: `#E6008D`
+- Royal Purple: `#7900B8`
+- Deep Purple: `#4B126F`
+- Soft Pink Surface: `#FFF0F8`
+- White Surface: `#FFFFFF`
+- Dark Background: `#160D20`
+- Dark Surface: `#24152F`
+- Accent Gold: `#FFD84D`
 
-Do not use red, wine, crimson, maroon, or saturated pink as UI branding, action, price, error, or status colours. Errors use a neutral lavender/slate surface and a readable navy label/icon; warnings use amber. Status meaning must also be written in text or conveyed by an icon, never colour alone. Destructive admin controls use neutral styling and explicit confirmation.
+Neutral ivory and crisp white surfaces remain the default page and card canvas in Light Mode (`#160D20` background and `#24152F` card surface in Dark Mode) so the storefront stays balanced, clean, modern, and trustworthy rather than excessively pink. Crimson, scarlet, and red alert hues remain prohibited across code and raster assets.
+
+## Theme modes and bilingual typography
+
+- **Theme modes**: `Light`, `Dark`, and `System Default` are supported across Web PWA, Desktop, and Native Android with persistent user preference storage and WCAG-compliant contrast in both Light and Dark palettes.
+- **Languages**: Full `English` (`en`) and `हिन्दी` (`hi`) localisation is supported with Devanagari-safe line heights (`1.62` body, `1.38` headings) and offline-safe system/self-hosted font stacks.
+- **Brand mark**: Shopping Bag Option 2 — clean modern shopping bag icon with a 3-point Accent Gold (`#FFD84D`) Maharani crown emblem on the Pink-to-Purple gradient tile.
 
 ## Palette families
 

@@ -12,19 +12,17 @@
  *     custom one-time-code table in our schema; adding one would mean storing
  *     secrets in plaintext and reimplementing expiry and throttling.
  *   - Expiry is owned by the Supabase Auth project (`mailer_otp_exp`). The UI
- *     only *displays* it, and reads it from env so the label can never drift
- *     from a code change.
+ *     does not guess or display a configured expiry duration.
  *   - The resend cooldown here is a UX guard; the authoritative limiter is
  *     GoTrue's `rate_limit_email_sent` / `rate_limit_otp`. A cookie can be
  *     cleared by the client, so this must never be the only defence.
  */
 
-/** How many digits the form renders by default and accepts as canonical. */
+/** Legacy exact-length helper default; the sign-in flow accepts the supported range. */
 export const OTP_DEFAULT_CODE_LENGTH = 6;
 
-/** GoTrue supports 6–10; the product spec fixes 6 and the guide asks the
- *  owner to set `mailer_otp_length = 6`. 8 is tolerated so the form still
- *  works on a project that has not been switched over yet. */
+/** Supported application range. The provider chooses the exact length; codes
+ * outside this range require an application change before enabling them. */
 export const OTP_MIN_CODE_LENGTH = 6;
 export const OTP_MAX_CODE_LENGTH = 8;
 
@@ -35,7 +33,7 @@ export const OTP_RESEND_COOLDOWN_SECONDS = 60;
  *  Defence-in-depth only: GoTrue's `rate_limit_verify` is authoritative. */
 export const OTP_MAX_VERIFY_ATTEMPTS = 5;
 
-/** Live Supabase default is 3600s (60 min); the guide recommends 600s. */
+/** Legacy formatting default, not evidence of the production Auth setting. */
 export const OTP_DEFAULT_EXPIRY_MINUTES = 60;
 
 /**
@@ -81,6 +79,14 @@ export function normalizeOtpCode(raw: unknown, length: number = resolveOtpCodeLe
   if (!/^[0-9]+$/.test(digits)) return null;
   if (digits.length !== length) return null;
   return digits;
+}
+
+/** Accept the provider-configured code length without assuming its value.
+ * Supabase is authoritative for the exact token and expiry. */
+export function normalizeSupportedOtpCode(raw: unknown): string | null {
+  if (typeof raw !== 'string') return null;
+  const digits = raw.replace(/[\s\u00a0\u2010-\u2015-]/g, '');
+  return /^[0-9]{6,8}$/.test(digits) ? digits : null;
 }
 
 /** `rajesh.kumar@gmail.com` → `r***@gmail.com`. Used only for display. */

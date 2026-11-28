@@ -1,6 +1,8 @@
 package com.maharanitraders.app.ui
 
 import android.app.Application
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -300,32 +302,17 @@ class PremiumSurfaceRenderTest {
     assertThat(compose.onAllNodesWithTag(HomeOfferTags.OFFER_CARD).fetchSemanticsNodes())
       .hasSize(2)
 
-    // The Deals rail is present, and the discovery grid and the two directory
-    // rails are still where they were: the promotional surfaces are additions to
-    // the hierarchy, not replacements for it. At 360dp the lower rails can be
-    // below the initial viewport in Robolectric, so existence proves they were
-    // composed.
-    compose.onNodeWithTag(HomeOfferTags.DEALS_ROW).assertExists()
-    compose.onNodeWithTag(HomeScreenTags.CATEGORY_ROW).assertExists()
-    compose.onNodeWithTag(HomeScreenTags.BRAND_ROW).assertExists()
-    compose.onNodeWithTag(HomeScreenTags.PRODUCT_GRID).assertExists()
-
-    // The RAILS are asserted to sit inside the window; their CARDS are not, on
-    // purpose. A rail is a horizontal scroller, so the last card legitimately
-    // continues past the viewport — that is what makes it a rail. Asserting a card
-    // inside the window would either fail on a correct layout or force the rail to
-    // stop scrolling, and both are worse than the assertion is worth.
-    assertInsideRoot(
-      HomeOfferTags.TICKER,
-      HomeOfferTags.OFFER_RAIL,
-      HomeOfferTags.DEALS_ROW,
-      HomeScreenTags.CATEGORY_ROW,
-      HomeScreenTags.BRAND_ROW,
-    )
-    // The ticker and the campaign cards are tappable, so they are controls: 48dp
-    // minimum, measured after layout.
+    // The lazy grid only composes nearby items. Verify the initial controls
+    // before scrolling, then visit each rail and check its horizontal bounds.
+    assertInsideRoot(HomeOfferTags.TICKER, HomeOfferTags.OFFER_RAIL)
     assertTouchTarget(HomeOfferTags.TICKER)
     assertTouchTarget(HomeOfferTags.OFFER_CARD)
+    listOf(HomeOfferTags.DEALS_ROW, HomeScreenTags.CATEGORY_ROW, HomeScreenTags.BRAND_ROW).forEach { tag ->
+      compose.onNodeWithTag(HomeScreenTags.PRODUCT_GRID).performScrollToNode(hasTestTag(tag))
+      compose.onNodeWithTag(tag).assertExists()
+      assertInsideRoot(tag)
+    }
+
   }
 
   @Test

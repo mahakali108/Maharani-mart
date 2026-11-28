@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
+import { ShoppingBagCrownMark } from '@/components/brand/maha-bazar-logo';
+import { useAppPreferences } from '@/components/preferences/app-preferences-provider';
 import { BRAND } from '@/lib/brand';
 
 /**
@@ -92,6 +94,7 @@ export default function InstallPrompt() {
 
   // Derived, not stored: shown only while a genuine install event is held, the
   // user has not dismissed it, and the current screen is not an auth screen.
+  const { locale } = useAppPreferences();
   const onAuth = AUTH_PATHS.some((p) => pathname === p || pathname.startsWith(p + '/'));
   const visible = deferred !== null && !dismissed && !onAuth;
 
@@ -131,10 +134,13 @@ export default function InstallPrompt() {
         fontFamily: 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
       }}
     >
+      <ShoppingBagCrownMark size="sm" />
       <div style={{ flex: '1 1 180px', minWidth: 0 }}>
         <div style={{ fontWeight: 700, fontSize: 14 }}>{BRAND.name}</div>
         <div style={{ fontSize: 12.5, color: 'var(--color-text-secondary)', lineHeight: 1.4 }}>
-          Install the app for a faster, app-like experience.
+          {locale === 'hi'
+            ? 'तेज़ और ऐप-जैसे अनुभव के लिए Maha Bazar इंस्टॉल करें।'
+            : 'Install the app for a faster, app-like experience.'}
         </div>
       </div>
       <button

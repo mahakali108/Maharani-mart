@@ -3,6 +3,8 @@
 import { Bell, Menu } from 'lucide-react';
 import { logoutAction } from '@/lib/auth/actions';
 import { ROLE_LABELS, type UserRole } from '@/lib/auth/roles';
+import { ShoppingBagCrownMark } from '@/components/brand/maha-bazar-logo';
+import { CompactHeaderPreferences } from '@/components/preferences/app-preferences-provider';
 import { BRAND } from '@/lib/brand';
 
 export function Topbar({
@@ -35,12 +37,14 @@ export function Topbar({
         ) : null}
         {/* Compact brand on phones so the drawer-driven consoles still feel
             like an app; hidden on desktop where the sidebar shows it. */}
+        <ShoppingBagCrownMark size="xs" className="lg:hidden" />
         <span className="truncate text-sm font-bold tracking-tight text-ink-900 lg:hidden">
-          {BRAND.name}
+          {BRAND.shortName}
         </span>
       </div>
 
       <div className="flex min-w-0 shrink-0 items-center gap-1 sm:gap-2">
+        <CompactHeaderPreferences />
         <button
           className="relative flex h-11 w-11 items-center justify-center rounded-xl text-ink-500 transition hover:bg-ink-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-300"
           aria-label="Notifications"

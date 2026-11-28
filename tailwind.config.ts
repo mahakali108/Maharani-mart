@@ -24,6 +24,7 @@ function marketingScale(name: string): Record<string, string> {
 
 const marketing = {
   berry: marketingScale('berry'),
+  gold: marketingScale('gold'),
   ink: marketingScale('ink'),
   leaf: marketingScale('leaf'),
   paper: marketingScale('paper'),

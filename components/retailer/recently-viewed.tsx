@@ -40,9 +40,9 @@ export function RecentlyViewedRail({ excludeId }: { excludeId?: string }) {
       const ids = (Array.isArray(parsed) ? parsed.filter((item): item is string => typeof item === 'string') : [])
         .filter((id) => id !== excludeId)
         .slice(0, 12);
-      if (ids.length === 0) return;
+      if (ids.length === 0 || typeof loadPricedProductsAction !== 'function') return;
       void loadPricedProductsAction(ids).then((cards) => {
-        if (!cancelled) setProducts(cards);
+        if (!cancelled && Array.isArray(cards)) setProducts(cards);
       });
     } catch {
       // Ignore.

@@ -37,7 +37,7 @@ import { ProductRail } from '@/components/retailer/product-rail';
 import { RecentlyViewedRail, RecentlyViewedTracker } from '@/components/retailer/recently-viewed';
 import { loadCatalogAvailability, loadFavoriteIds } from '@/lib/retailer/catalog';
 import { calcDiscountPercent, calcSavings, formatInr } from '@/lib/retailer/format';
-import { getCoPurchasedCards, getSimilarProductCards } from '@/lib/retailer/personalization';
+import { getCoPurchasedCards, getMoreFromBrandCards, getSimilarProductCards } from '@/lib/retailer/personalization';
 import { ProductIssueReport, StockAlertButton } from '@/components/retailer/product-feedback';
 import { isOutOfStock } from '@/lib/retailer/availability';
 import { formatIndiaDate } from '@/lib/datetime/india';
@@ -184,7 +184,7 @@ export default async function ProductDetailPage({ params: paramsPromise }: { par
 
   if (!product) notFound();
 
-  const [{ data: schemeRows }, override, similar, together] = await Promise.all([
+  const [{ data: schemeRows }, override, similar, moreFromBrand, together] = await Promise.all([
     supabase
       .from('price_lists')
       .select('id, schemes ( name, description, ends_at, is_festival, is_active )')
@@ -199,6 +199,13 @@ export default async function ProductDetailPage({ params: paramsPromise }: { par
       user.id,
       retailer?.area_id ?? null,
       { id: product.id, category_id: product.category_id, brand_id: product.brand_id },
+      favoriteIds
+    ),
+    getMoreFromBrandCards(
+      supabase,
+      user.id,
+      retailer?.area_id ?? null,
+      { id: product.id, brand_id: product.brand_id },
       favoriteIds
     ),
     getCoPurchasedCards(supabase, user.id, retailer?.area_id ?? null, product.id, favoriteIds),
@@ -812,6 +819,14 @@ export default async function ProductDetailPage({ params: paramsPromise }: { par
           href={product.categories ? `/retailer/catalog?category=${product.categories.id}` : '/retailer/catalog'}
           products={similar}
         />
+        {moreFromBrand.length > 0 ? (
+          <ProductRail
+            eyebrow={product.brands?.name ?? 'Same brand'}
+            title="More from this brand"
+            href={product.brand_id ? `/retailer/brands/${product.brand_id}` : '/retailer/brands'}
+            products={moreFromBrand}
+          />
+        ) : null}
         <RecentlyViewedRail excludeId={product.id} />
       </section>
 

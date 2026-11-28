@@ -66,8 +66,11 @@ import com.maharanitraders.core.designsystem.components.QuickActionTile
 import com.maharanitraders.core.designsystem.components.RefreshGlyph
 import com.maharanitraders.core.designsystem.components.SectionHeader
 import com.maharanitraders.core.designsystem.components.SortGlyph
+import com.maharanitraders.core.designsystem.components.SparkleGlyph
+import com.maharanitraders.core.designsystem.i18n.MaharaniText
 import com.maharanitraders.core.designsystem.theme.AccentTone
 import com.maharanitraders.core.designsystem.theme.MaharaniDimens
+import com.maharanitraders.core.designsystem.theme.MaharaniPalette
 import com.maharanitraders.core.designsystem.theme.MaharaniThemeTokens
 import com.maharanitraders.core.model.CatalogBrand
 import com.maharanitraders.core.model.CatalogCategory
@@ -173,6 +176,8 @@ fun RetailerHomeScreen(
   onOpenOffers: () -> Unit = {},
   /** Open the catalogue filtered to the server's own offers. */
   onOpenDeals: () -> Unit = {},
+  /** Open the dedicated Beauty Zone collection screen. */
+  onOpenBeautyZone: () -> Unit = {},
   /** The shortcuts to draw. Empty (the default) draws no shortcut grid at all. */
   quickActions: List<HomeQuickAction> = emptyList(),
   /** Resolve an admin banner link to a rooted app route — see [homeBannerTarget]. */
@@ -214,6 +219,7 @@ fun RetailerHomeScreen(
     onOpenDestination = onOpenDestination,
     onOpenOffers = onOpenOffers,
     onOpenDeals = onOpenDeals,
+    onOpenBeautyZone = onOpenBeautyZone,
     quickActions = quickActions,
     onOpenBanner = onOpenBanner,
     dashboard = dashboard,
@@ -257,6 +263,7 @@ fun HomeContent(
    * rail continued, never a different idea of what a deal is.
    */
   onOpenDeals: () -> Unit = {},
+  onOpenBeautyZone: () -> Unit = {},
   /** Pin the ticker on its first line — rendered tests pass false. */
   tickerAutoAdvance: Boolean = true,
   quickActions: List<HomeQuickAction> = emptyList(),
@@ -358,6 +365,11 @@ fun HomeContent(
             } else {
               WelcomePanel()
             }
+          }
+
+          // Dedicated Theme 8 Pink + Purple Beauty Zone spotlight card
+          item(span = full) {
+            BeautyZoneHomeSpotlight(onClick = onOpenBeautyZone)
           }
 
           // Shortcuts first: the fastest way to a repeat order. The list is
@@ -1084,3 +1096,57 @@ private fun RecentlyViewedRail(
     }
   }
 }
+
+@Composable
+private fun BeautyZoneHomeSpotlight(
+  onClick: () -> Unit,
+  modifier: Modifier = Modifier,
+) {
+  val text = MaharaniText.current
+  Surface(
+    onClick = onClick,
+    shape = RoundedCornerShape(MaharaniDimens.radiusCard),
+    modifier = modifier.fillMaxWidth(),
+  ) {
+    Row(
+      modifier = Modifier
+        .background(
+          Brush.horizontalGradient(
+            colors = listOf(
+              Color(0xFFE6008D),
+              MaharaniPalette.ActionPrimary,
+              MaharaniPalette.Violet800,
+            ),
+          ),
+        )
+        .padding(horizontal = 16.dp, vertical = 14.dp),
+      verticalAlignment = Alignment.CenterVertically,
+      horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+      SparkleGlyph(
+        modifier = Modifier.size(22.dp),
+        tint = MaharaniPalette.Amber300,
+      )
+      Column(modifier = Modifier.weight(1f)) {
+        Text(
+          text = text.beautyZoneTitle,
+          style = MaterialTheme.typography.titleSmall,
+          fontWeight = FontWeight.Bold,
+          color = MaharaniPalette.FoundationWhite,
+        )
+        Text(
+          text = text.beautyZoneSubtitle,
+          style = MaterialTheme.typography.labelSmall,
+          color = MaharaniPalette.FoundationWhite.copy(alpha = 0.90f),
+        )
+      }
+      Text(
+        text = text.exploreBeautyZone,
+        style = MaterialTheme.typography.labelMedium,
+        fontWeight = FontWeight.Bold,
+        color = MaharaniPalette.Amber300,
+      )
+    }
+  }
+}
+

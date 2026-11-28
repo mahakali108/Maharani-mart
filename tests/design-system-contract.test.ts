@@ -63,9 +63,9 @@ function hslFromRgb(red: number, green: number, blue: number): [number, number, 
 
 function isProhibitedChromaticRed(red: number, green: number, blue: number): boolean {
   const [hue, saturation, lightness] = hslFromRgb(red, green, blue);
-  // Clearly light pastel pink is allowed. Darker/mid-tone pink-red hues
-  // (including saturated pink, dusty rose, wine, crimson and maroon) are not.
-  return saturation >= 0.18 && lightness < 0.86 && (hue >= 285 || hue <= 20);
+  // Theme 8 allows Magenta/Pink (#E6008D, ~323deg) through Royal Purple (#7900B8, ~279deg).
+  // True red, crimson, scarlet, wine, maroon and orange-red (hue >= 345 or <= 20) remain prohibited.
+  return saturation >= 0.18 && lightness < 0.86 && (hue >= 345 || hue <= 20);
 }
 
 const sourceExtensions = new Set(['.tsx', '.ts', '.css', '.html', '.svg', '.kt', '.kts', '.xml']);
@@ -98,15 +98,21 @@ function redMatchesInImage(file: string): number {
     '-background', '#FFFFFF', '-alpha', 'remove', '-alpha', 'off',
     '-colorspace', 'HSL', '-depth', '8', '-format', '%c', 'histogram:info:-',
   ], { encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 });
-  for (const match of histogram.matchAll(/hsl\(\s*([\d.]+),\s*([\d.]+)%,\s*([\d.]+)%\s*\)/gi)) {
-    const hue = Number(match[1]);
-    const saturation = Number(match[2]) / 100;
-    const lightness = Number(match[3]) / 100;
-    // Brand raster artwork is violet/white rather than a pink surface, so
-    // darker chromatic red/pink fringes fail while clearly light pastel edges pass.
-    if (saturation >= 0.18 && lightness < 0.92 && (hue >= 285 || hue <= 20)) return 1;
+  let totalPixels = 0;
+  let redPixels = 0;
+  for (const match of histogram.matchAll(/(\d+):\s*\([^)]+\)\s*#[0-9A-F]+\s*hsl\(\s*([\d.]+),\s*([\d.]+)%,\s*([\d.]+)%\s*\)/gi)) {
+    const count = Number(match[1]);
+    const hue = Number(match[2]);
+    const saturation = Number(match[3]) / 100;
+    const lightness = Number(match[4]) / 100;
+    totalPixels += count;
+    // Theme 8 raster artwork uses Magenta/Pink (#E6008D) -> Royal Purple (#7900B8) -> Deep Purple (#4B126F) + Gold (#FFD84D).
+    // Crimson/scarlet/true red fills (>1.5% of image area) fail while 1px Gold-on-Magenta anti-alias edges pass.
+    if (saturation >= 0.18 && lightness < 0.92 && (hue >= 345 || hue <= 20)) {
+      redPixels += count;
+    }
   }
-  return 0;
+  return totalPixels > 0 && redPixels / totalPixels > 0.015 ? 1 : 0;
 }
 
 describe('shared web and Compose design-token contract', () => {
@@ -284,7 +290,7 @@ describe('prohibited-colour audit', () => {
         const hue = Number(match[1]) % 360;
         const saturation = Number(match[2]) / 100;
         const lightness = Number(match[3]) / 100;
-        if (saturation >= 0.18 && lightness < 0.86 && (hue >= 285 || hue <= 20)) violations.push(`${relative(ROOT, file)}: hsl(${match.slice(1, 4).join(', ')})`);
+        if (saturation >= 0.18 && lightness < 0.86 && (hue >= 345 || hue <= 20)) violations.push(`${relative(ROOT, file)}: hsl(${match.slice(1, 4).join(', ')})`);
       }
       const sourceExtension = file.slice(file.lastIndexOf('.'));
       const cssOrVector = ['.css', '.html', '.svg', '.xml'].includes(sourceExtension);
@@ -317,16 +323,16 @@ describe('prohibited-colour audit', () => {
     };
     const css = read('app/marketing-tokens.generated.css');
 
-    // The eight colours the owner approved for marketing surfaces, verbatim.
+    // The Theme 8 colours the owner approved for marketing & brand surfaces, verbatim.
     const approved: Record<string, string> = {
-      'berry.600': '#BE185D', // primary berry
-      'berry.800': '#831843', // deep berry
-      'berry.50': '#FFF1F7', // blush background
-      'berry.100': '#FCE7F3', // soft pink
-      'paper.50': '#FFFFFF', // white
-      'ink.900': '#27272A', // main text
-      'ink.600': '#52525B', // secondary text
-      'leaf.700': '#047857', // success
+      'berry.500': '#E6008D', // primary pink / magenta
+      'berry.700': '#7900B8', // royal purple
+      'berry.800': '#4B126F', // deep purple
+      'berry.50': '#FFF0F8', // soft pink surface
+      'paper.50': '#FFFFFF', // white surface
+      'berry.950': '#160D20', // dark background
+      'berry.900': '#24152F', // dark surface
+      'gold.300': '#FFD84D', // accent gold
     };
     for (const [ref, hex] of Object.entries(approved)) {
       const [family, shade] = ref.split('.');
@@ -347,12 +353,12 @@ describe('prohibited-colour audit', () => {
       );
     }
 
-    // Berry is approved for the home hero, promotional banners and carousel
-    // chrome only. Any other file using a marketing-* utility fails here.
+    // Marketing utilities are scoped to Home, Beauty Zone, and promotional banners/carousel.
     const marketingAllowlist = new Set([
       'components/retailer/home-content.tsx',
       'components/retailer/promo-banner.tsx',
       'components/retailer/promo-carousel.tsx',
+      'app/retailer/beauty-zone/page.tsx',
     ]);
     const marketingUtility = /\b(?:bg|text|border|ring|outline|fill|stroke|from|via|to)-marketing-[\w-]+/g;
     const violations: string[] = [];

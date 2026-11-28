@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <defs>
+    <linearGradient id="mbBadge" x1="36" y1="36" x2="476" y2="476" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#E6008D"/>
+      <stop offset="54%" stop-color="#7900B8"/>
+      <stop offset="100%" stop-color="#4B126F"/>
+    </linearGradient>
+    <linearGradient id="mbCrown" x1="176" y1="224" x2="336" y2="352" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFE89E"/>
+      <stop offset="60%" stop-color="#FFD84D"/>
+      <stop offset="100%" stop-color="#F5B840"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="116" fill="url(#mbBadge)"/>
+  <rect x="12" y="12" width="488" height="488" rx="104" stroke="#FFFFFF" stroke-opacity="0.2" stroke-width="8"/>
+  <path d="M192 186V156C192 120.65 220.65 92 256 92C291.35 92 320 120.65 320 156V186" stroke="#FFFFFF" stroke-width="28" stroke-linecap="round"/>
+  <path d="M142 190C142 176.75 152.75 166 166 166H346C359.25 166 370 176.75 370 190L388 380C389.4 395.5 377.2 409 361.6 409H150.4C134.8 409 122.6 395.5 124 380L142 190Z" fill="#FFFFFF"/>
+  <circle cx="192" cy="198" r="13" fill="#7900B8"/>
+  <circle cx="320" cy="198" r="13" fill="#7900B8"/>
+  <path d="M180 340L195 258L233 291L256 238L279 291L317 258L332 340H180Z" fill="url(#mbCrown)" stroke="#4B126F" stroke-width="11" stroke-linejoin="round"/>
+  <rect x="180" y="350" width="152" height="20" rx="10" fill="#7900B8"/>
+  <circle cx="256" cy="224" r="13" fill="#FFD84D"/>
+  <circle cx="193" cy="245" r="10.5" fill="#E6008D"/>
+  <circle cx="319" cy="245" r="10.5" fill="#E6008D"/>
+</svg>

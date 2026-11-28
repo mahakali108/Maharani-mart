@@ -245,6 +245,12 @@ describe('OTP verify — native verification and server-side role', () => {
     expect(redirectCalls).toEqual(['/staff/dashboard']);
   });
 
+  it.each(['001234', '00123456'])('passes the complete supported code %s to Supabase', async (token) => {
+    seedPendingOtp();
+    await expect(verifyEmailOtpAction(null, form({ token }))).rejects.toThrow('NEXT_REDIRECT');
+    expect(authMock.verifyOtp).toHaveBeenCalledWith({ email: 'admin@maharanitraders.in', token, type: 'email' });
+  });
+
   it('ignores an email or role supplied by the browser', async () => {
     seedPendingOtp('retailer@maharanitraders.in');
     profileRow.current = { role: 'retailer', is_active: true };
@@ -302,6 +308,17 @@ describe('OTP verify — bounded attempts', () => {
     });
     await verifyEmailOtpAction(null, form({ token: '000000' }));
     expect(cookieJar.get(OTP_ATTEMPTS_COOKIE)).toBe('1');
+  });
+
+  it('counts provider length rejections as failed attempts without claiming a configuration fault', async () => {
+    seedPendingOtp();
+    authMock.verifyOtp.mockResolvedValueOnce({
+      data: { user: null },
+      error: { status: 400, message: 'Token has invalid length' },
+    });
+    const state = await verifyEmailOtpAction(null, form({ token: '000000' }));
+    expect(cookieJar.get(OTP_ATTEMPTS_COOKIE)).toBe('1');
+    expect(state?.error).not.toMatch(/not configured correctly/i);
   });
 
   it('locks the form after the maximum attempts', async () => {

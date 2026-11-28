@@ -13,8 +13,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -28,9 +31,11 @@ import androidx.compose.ui.unit.dp
 import com.maharanitraders.app.BuildConfig
 import com.maharanitraders.app.navigation.MaharaniCatalog
 import com.maharanitraders.app.navigation.MaharaniRoutes
+import com.maharanitraders.core.datastore.AppPreferences
 import com.maharanitraders.core.designsystem.IsoDateDisplay
 import com.maharanitraders.core.designsystem.components.ChevronRightGlyph
 import com.maharanitraders.core.designsystem.components.SectionHeader
+import com.maharanitraders.core.designsystem.i18n.MaharaniText
 import com.maharanitraders.core.designsystem.labels.label
 import com.maharanitraders.core.designsystem.theme.MaharaniDimens
 import com.maharanitraders.core.model.SessionSnapshot
@@ -49,6 +54,7 @@ object AccountScreenTags {
   const val SECURITY = "account_security"
   const val HELP = "account_help"
   const val POLICIES = "account_policies"
+  const val APPEARANCE = "account_appearance"
 }
 
 /**
@@ -85,6 +91,8 @@ fun AccountScreen(
     verticalArrangement = Arrangement.spacedBy(MaharaniDimens.spaceMd),
   ) {
     item { ProfileCard(snapshot = snapshot) }
+
+    item { AppearanceSettingsCard() }
 
     if (snapshot.retailer != null) {
       item { ShopCard(snapshot = snapshot) }
@@ -165,7 +173,7 @@ fun AccountScreen(
 
     item {
       Text(
-        text = "Maharani Traders for Android · version ${BuildConfig.VERSION_NAME}",
+        text = "Maha Bazar by Maharani · version ${BuildConfig.VERSION_NAME}",
         style = MaterialTheme.typography.labelSmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.padding(bottom = MaharaniDimens.spaceMd),
@@ -211,6 +219,11 @@ private fun AccountShortcutGroups(
     verticalArrangement = Arrangement.spacedBy(MaharaniDimens.spaceMd),
   ) {
     AccountGroup(title = "My shopping", subtitle = "Order, reorder and restock") {
+      ShortcutRow(
+        label = "Beauty Zone",
+        detail = "Cosmetics, makeup, skincare and personal care picks",
+        onClick = { onOpenDestination(MaharaniRoutes.BEAUTY_ZONE) },
+      )
       if (allowed(MaharaniRoutes.ORDERS)) {
         ShortcutRow("My orders", "Track, reorder and download invoices", onOpenOrders)
       }
@@ -557,3 +570,48 @@ private fun initialsOf(name: String): String {
   val initials = parts.mapNotNull { it.firstOrNull()?.uppercaseChar() }.take(2).joinToString("")
   return initials.ifEmpty { name.take(2).uppercase() }
 }
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun AppearanceSettingsCard(modifier: Modifier = Modifier) {
+  val text = MaharaniText.current
+  val prefs = MaharaniText.uiPreferences
+  AccountCard(modifier = modifier.testTag(AccountScreenTags.APPEARANCE)) {
+    Column(verticalArrangement = Arrangement.spacedBy(MaharaniDimens.spaceSm)) {
+      SectionHeader(
+        title = text.settingsAppearanceTitle,
+        subtitle = text.settingsAppearanceBody,
+      )
+      Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FilterChip(
+          selected = prefs.languageCode != AppPreferences.LANG_HI,
+          onClick = { prefs.onLanguageChange(AppPreferences.LANG_EN) },
+          label = { Text("English") },
+        )
+        FilterChip(
+          selected = prefs.languageCode == AppPreferences.LANG_HI,
+          onClick = { prefs.onLanguageChange(AppPreferences.LANG_HI) },
+          label = { Text("हिन्दी") },
+        )
+      }
+      FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FilterChip(
+          selected = prefs.themeMode == AppPreferences.THEME_LIGHT,
+          onClick = { prefs.onThemeModeChange(AppPreferences.THEME_LIGHT) },
+          label = { Text(text.themeLight) },
+        )
+        FilterChip(
+          selected = prefs.themeMode == AppPreferences.THEME_DARK,
+          onClick = { prefs.onThemeModeChange(AppPreferences.THEME_DARK) },
+          label = { Text(text.themeDark) },
+        )
+        FilterChip(
+          selected = prefs.themeMode == AppPreferences.THEME_SYSTEM,
+          onClick = { prefs.onThemeModeChange(AppPreferences.THEME_SYSTEM) },
+          label = { Text(text.themeSystem) },
+        )
+      }
+    }
+  }
+}
+

@@ -3,16 +3,15 @@ import { Analytics } from '@vercel/analytics/next';
 import './globals.css';
 import ServiceWorkerRegister from '@/components/pwa/ServiceWorkerRegister';
 import InstallPrompt from '@/components/pwa/InstallPrompt';
+import { AppPreferencesProvider } from '@/components/preferences/app-preferences-provider';
 import { BRAND } from '@/lib/brand';
-
-// Poppins is self-hosted via @fontsource (imported in globals.css) and the
-// `--font-sans` variable is defined there too — so this layout no longer
-// needs next/font/google, which requires network access at build time.
+import { getServerLocale, getServerThemeMode } from '@/lib/i18n/server';
+import { THEME_INIT_SCRIPT } from '@/lib/preferences/theme';
 
 export const metadata: Metadata = {
   title: `${BRAND.name} — ${BRAND.tagline}`,
   description:
-    `${BRAND.name} is a wholesale ordering PWA for approved retailers, trading as ${BRAND.tradingStyle}. Browse the catalogue and place orders at configured serviceable addresses.`,
+    `${BRAND.name} (${BRAND.tagline}) is the official shopping and wholesale ordering app for cosmetics, personal care, home care, and everyday non-food essentials, trading as ${BRAND.tradingStyle}.`,
   applicationName: BRAND.name,
   manifest: '/manifest.webmanifest',
   appleWebApp: {
@@ -32,18 +31,31 @@ export const viewport: Viewport = {
   // Browser PWA: respect pinch zoom and text magnification for accessibility.
   // Keep safe-area padding for mobile browser chrome/notches.
   viewportFit: 'cover',
-  themeColor: '#5142B8',
+  themeColor: '#7900B8',
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const [initialLocale, initialThemeMode] = await Promise.all([
+    getServerLocale(),
+    getServerThemeMode(),
+  ]);
+
   return (
-    <html lang="en">
+    <html lang={initialLocale} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      </head>
       <body className="font-sans">
-        <ServiceWorkerRegister />
-        {children}
-        <Analytics />
-        {/* PWA: browser-only service worker and optional install prompt. */}
-        <InstallPrompt />
+        <AppPreferencesProvider
+          initialLocale={initialLocale}
+          initialThemeMode={initialThemeMode}
+        >
+          <ServiceWorkerRegister />
+          {children}
+          <Analytics />
+          {/* PWA: browser-only service worker and optional install prompt. */}
+          <InstallPrompt />
+        </AppPreferencesProvider>
       </body>
     </html>
   );

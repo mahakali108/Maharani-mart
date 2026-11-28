@@ -1,28 +1,36 @@
 {
   "schemaVersion": 1,
-  "scope": "retailer-marketing-surfaces-only",
-  "description": "Berry palette for the retailer storefront's marketing surfaces only (home hero, promotional banners and their carousel chrome). These tokens are intentionally NOT part of design/tokens.json: the shared platform registry bans saturated pink/red branding, and the owner approved berry for marketing surfaces alone. The generated CSS is exempted, by exact filename, from the prohibited-colour audit; tests assert parity with this file and restrict marketing-* utilities to the allowlisted components.",
+  "scope": "theme-8-pink-purple-gradient",
+  "description": "Owner-approved Theme 8 (Pink + Purple Gradient) palette for Maha Bazar by Maharani marketing, hero, splash, logo, and Beauty Zone surfaces (#E6008D, #7900B8, #4B126F, #FFF0F8, #FFFFFF, #160D20, #24152F, #FFD84D). Neutral white/ivory surfaces remain the default card and workspace canvas so screens stay clean, balanced, and readable.",
   "families": {
     "berry": {
-      "description": "Berry brand accent for storefront marketing. 600 is the action stop; 800 is for headings on pale berry surfaces.",
+      "description": "Theme 8 Magenta-Pink to Deep-Purple scale. 500 is the exact Owner Primary Magenta (#E6008D); 600 (#C40078) provides >=5.2:1 WCAG AA solid text/CTA contrast; 700 (#7900B8) is Royal Purple; 800 (#4B126F) is Deep Purple; 900 (#24152F) is Dark Surface; 950 (#160D20) is Dark Background.",
       "tokens": {
-        "50": "#FFF1F7",
-        "100": "#FCE7F3",
-        "200": "#FBCFE8",
-        "400": "#F472B6",
-        "600": "#BE185D",
-        "700": "#9D174D",
-        "800": "#831843",
-        "900": "#701A3E",
-        "950": "#4C0D26"
+        "50": "#FFF0F8",
+        "100": "#FCE4F3",
+        "200": "#F9C6E5",
+        "400": "#F04DB0",
+        "500": "#E6008D",
+        "600": "#C40078",
+        "700": "#7900B8",
+        "800": "#4B126F",
+        "900": "#24152F",
+        "950": "#160D20"
+      }
+    },
+    "gold": {
+      "description": "Theme 8 Accent Gold (#FFD84D) for crown emblem, premium Beauty Zone highlights, and dark-surface badges.",
+      "tokens": {
+        "300": "#FFD84D",
+        "700": "#8A5A05"
       }
     },
     "ink": {
-      "description": "Neutral text stops used on marketing surfaces so body copy stays readable against pale berry.",
+      "description": "Neutral text stops used on marketing surfaces so body copy stays readable against pale pink (#FFF0F8) and white.",
       "tokens": {
-        "100": "#F4F4F5",
-        "600": "#52525B",
-        "900": "#27272A"
+        "100": "#F8F4FC",
+        "600": "#4A3F5C",
+        "900": "#24152F"
       }
     },
     "leaf": {
@@ -33,20 +41,23 @@
       }
     },
     "paper": {
-      "description": "Pure white for text on a berry action fill and for marketing cards.",
+      "description": "Pure white (#FFFFFF) for text on saturated gradient/purple fills and for balanced cards.",
       "tokens": {
         "50": "#FFFFFF"
       }
     }
   },
   "semantic": {
-    "surface": { "ref": "berry.50", "description": "Marketing page band / hero surface." },
-    "surface-accent": { "ref": "berry.100", "description": "Secondary berry surface, badges and quiet highlights." },
-    "border": { "ref": "berry.100", "description": "Hairline border on marketing surfaces." },
-    "heading": { "ref": "berry.800", "description": "Marketing headings on pale berry or white." },
-    "action": { "ref": "berry.600", "description": "Primary marketing call to action." },
-    "action-hover": { "ref": "berry.700", "description": "Hover/pressed marketing call to action." },
-    "on-action": { "ref": "paper.50", "description": "Label on a marketing action fill." },
+    "surface": { "ref": "berry.50", "description": "Soft Pink (#FFF0F8) marketing band / Beauty Zone hero surface." },
+    "surface-accent": { "ref": "berry.100", "description": "Secondary soft-pink surface, badges and quiet highlights." },
+    "border": { "ref": "berry.200", "description": "Hairline border on marketing and Beauty Zone surfaces." },
+    "heading": { "ref": "berry.800", "description": "Deep Purple (#4B126F) headings on soft pink or white." },
+    "magenta": { "ref": "berry.500", "description": "Primary Magenta / Pink (#E6008D) gradient stop and emblem accent." },
+    "royal": { "ref": "berry.700", "description": "Royal Purple (#7900B8) primary gradient midpoint and solid action." },
+    "gold": { "ref": "gold.300", "description": "Accent Gold (#FFD84D) crown & highlight accent." },
+    "action": { "ref": "berry.600", "description": "Accessible magenta call-to-action stop (>=5.2:1 on white and #FFF0F8)." },
+    "action-hover": { "ref": "berry.800", "description": "Hover/pressed marketing call to action (#4B126F)." },
+    "on-action": { "ref": "paper.50", "description": "Label on a marketing action fill (#FFFFFF)." },
     "text": { "ref": "ink.900", "description": "Primary body text on marketing surfaces." },
     "text-secondary": { "ref": "ink.600", "description": "Supporting body text on marketing surfaces." },
     "success": { "ref": "leaf.700", "description": "Assurance icon/text accent." },
@@ -60,6 +71,8 @@
     { "name": "Marketing action text on white", "foreground": "action", "background": "paper.50", "minimum": 4.5 },
     { "name": "Marketing action text on surface", "foreground": "action", "background": "surface", "minimum": 4.5 },
     { "name": "Marketing heading on white", "foreground": "heading", "background": "paper.50", "minimum": 4.5 },
+    { "name": "Marketing royal purple label", "foreground": "on-action", "background": "royal", "minimum": 4.5 },
+    { "name": "Marketing gold on dark background", "foreground": "gold", "background": "berry.950", "minimum": 7 },
     { "name": "Marketing success on its surface", "foreground": "success", "background": "success-surface", "minimum": 4.5 }
   ]
 }

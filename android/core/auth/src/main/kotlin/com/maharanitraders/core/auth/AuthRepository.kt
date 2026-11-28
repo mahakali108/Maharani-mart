@@ -10,10 +10,15 @@ import com.maharanitraders.core.common.TimeSource
 // wherever the receiver's own import does not already bring them: without this
 // line every `.map { }` below is `Unresolved reference 'map'`.
 import com.maharanitraders.core.common.map
+import com.maharanitraders.core.model.ApiErrorCode
 import com.maharanitraders.core.model.SessionTokens
 import com.maharanitraders.core.network.ApiCallExecutor
+import com.maharanitraders.core.network.DisabledMobileOtpApi
 import com.maharanitraders.core.network.MaharaniApi
+import com.maharanitraders.core.network.MobileOtpApi
 import com.maharanitraders.core.network.dto.AuthSessionDto
+import com.maharanitraders.core.network.dto.EmailOtpRequestDto
+import com.maharanitraders.core.network.dto.EmailOtpVerifyDto
 import com.maharanitraders.core.network.dto.LoginRequestDto
 import com.maharanitraders.core.network.dto.PasswordResetRequestDto
 import com.maharanitraders.core.network.dto.PasswordUpdateRequestDto
@@ -75,6 +80,7 @@ class AuthRepository @Inject constructor(
   private val api: MaharaniApi,
   private val executor: ApiCallExecutor,
   private val timeSource: TimeSource,
+  private val otpApi: MobileOtpApi = DisabledMobileOtpApi,
 ) {
 
   suspend fun login(identifier: String, password: String): AppResult<AuthSession> =
@@ -85,6 +91,36 @@ class AuthRepository @Inject constructor(
           nextStep = AuthNextStep.fromWire(dto.nextStep),
         )
       }
+
+  suspend fun requestEmailOtp(email: String): AppResult<Int> =
+    otpFailureForMissingEndpoint(executor.executeEnvelope(replayOnTokenFailure = false) {
+      otpApi.requestEmailOtp(EmailOtpRequestDto(email = email))
+    }).map { dto -> dto.cooldownSeconds }
+
+  suspend fun verifyEmailOtp(email: String, code: String): AppResult<AuthSession> =
+    otpFailureForMissingEndpoint(executor.executeEnvelope(replayOnTokenFailure = false) {
+      otpApi.verifyEmailOtp(EmailOtpVerifyDto(email = email, token = code))
+    }).map { dto ->
+        AuthSession(
+          tokens = tokensOf(dto.accessToken, dto.refreshToken, dto.expiresAt),
+          nextStep = AuthNextStep.fromWire(dto.nextStep),
+        )
+      }
+
+  /** Keep a useful structured server message; explain a generic missing route. */
+  private fun <T> otpFailureForMissingEndpoint(result: AppResult<T>): AppResult<T> {
+    val error = (result as? AppResult.Failure)?.error as? AppError.Api ?: return result
+    if (error.code != ApiErrorCode.NOT_FOUND) return result
+    val generic = error.message.trim().let {
+      it.equals("Not found", ignoreCase = true) ||
+        it.equals("Not found.", ignoreCase = true) ||
+        it == "Something went wrong. Please try again."
+    }
+    return if (generic) {
+      AppResult.Failure(AppError.Api(ApiErrorCode.NOT_FOUND,
+        "This app needs a server update for email codes. Please sign in with your password or contact support."))
+    } else result
+  }
 
   /**
    * Refresh tokens.

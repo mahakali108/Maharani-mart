@@ -5,18 +5,18 @@ import androidx.compose.ui.graphics.Color
 
 /** Shared web/native colour registry. Semantic aliases below are the preferred UI API. */
 object MaharaniPalette {
-  // Primary interaction and Maharani identity. Use the deep core for buttons, selected navigation, links, and prices; reserve light stops for quiet selected surfaces.
-  val Violet50 = Color(0xFFF7F5FF)
-  val Violet100 = Color(0xFFEEEAFE)
-  val Violet200 = Color(0xFFDCD5FF)
-  val Violet300 = Color(0xFFC3B8FF)
-  val Violet400 = Color(0xFF9988F2)
-  val Violet500 = Color(0xFF6D5AD6)
-  val Violet600 = Color(0xFF5142B8)
-  val Violet700 = Color(0xFF403398)
-  val Violet800 = Color(0xFF35277F)
-  val Violet900 = Color(0xFF291F62)
-  val Violet950 = Color(0xFF1B1544)
+  // Primary interaction and Maha Bazar Theme 8 Royal-to-Deep Purple identity. Use the deep core for buttons, selected navigation, links, and prices; reserve light stops for quiet selected surfaces and 900/950 for dark mode.
+  val Violet50 = Color(0xFFFFF0F8)
+  val Violet100 = Color(0xFFFCE4F3)
+  val Violet200 = Color(0xFFF5C6E8)
+  val Violet300 = Color(0xFFE59DF2)
+  val Violet400 = Color(0xFFC35DE8)
+  val Violet500 = Color(0xFF9B1FD4)
+  val Violet600 = Color(0xFF7900B8)
+  val Violet700 = Color(0xFF610894)
+  val Violet800 = Color(0xFF4B126F)
+  val Violet900 = Color(0xFF24152F)
+  val Violet950 = Color(0xFF160D20)
 
   // Low-chroma supporting surfaces for selected rows, calm error notices, account shortcuts, and premium merchandising. Dark stops are reserved for contrast, not large decorative fills.
   val Lavender50 = Color(0xFFFBFAFF)
@@ -31,18 +31,18 @@ object MaharaniPalette {
   val Lavender900 = Color(0xFF332C50)
   val Lavender950 = Color(0xFF201B34)
 
-  // High-contrast text, headings, operational data, and the dark application shell. The 500 stop is the preferred secondary-text colour on light surfaces.
-  val Navy50 = Color(0xFFF5F7FB)
-  val Navy100 = Color(0xFFE9EEF6)
-  val Navy200 = Color(0xFFD1D9E7)
-  val Navy300 = Color(0xFFACB9CD)
-  val Navy400 = Color(0xFF7B8BA5)
-  val Navy500 = Color(0xFF596579)
-  val Navy600 = Color(0xFF46536A)
-  val Navy700 = Color(0xFF33415B)
-  val Navy800 = Color(0xFF23304A)
-  val Navy900 = Color(0xFF17233F)
-  val Navy950 = Color(0xFF0B1427)
+  // High-contrast text, headings, operational data, and the Theme 8 dark application shell. The 500 stop is the preferred secondary-text colour on light surfaces.
+  val Navy50 = Color(0xFFF8F4FC)
+  val Navy100 = Color(0xFFEFE8F6)
+  val Navy200 = Color(0xFFDCD1E8)
+  val Navy300 = Color(0xFFB9A9CC)
+  val Navy400 = Color(0xFF87779B)
+  val Navy500 = Color(0xFF5E5270)
+  val Navy600 = Color(0xFF4A3F5C)
+  val Navy700 = Color(0xFF372C49)
+  val Navy800 = Color(0xFF2B1E3B)
+  val Navy900 = Color(0xFF24152F)
+  val Navy950 = Color(0xFF160D20)
 
   // Cool, quiet interface neutrals for separators, table bands, disabled controls, and low-emphasis supporting content.
   val Slate50 = Color(0xFFFCFBFE)
@@ -109,11 +109,11 @@ object MaharaniPalette {
   val Peach900 = Color(0xFF58341F)
   val Peach950 = Color(0xFF342014)
 
-  // Warnings, time-sensitive notices, and configured offers. Amber is distinct from the primary action family and should be accompanied by plain-language status text.
+  // Accent Gold (#FFD84D at 300), warnings, time-sensitive notices, and configured offers. Amber is distinct from the primary action family and should be accompanied by plain-language status text.
   val Amber50 = Color(0xFFFFFBF0)
   val Amber100 = Color(0xFFFFF4D6)
-  val Amber200 = Color(0xFFFFE6A8)
-  val Amber300 = Color(0xFFFFD36B)
+  val Amber200 = Color(0xFFFFE89E)
+  val Amber300 = Color(0xFFFFD84D)
   val Amber400 = Color(0xFFF5B840)
   val Amber500 = Color(0xFFD99617)
   val Amber600 = Color(0xFFAF760A)
@@ -135,12 +135,12 @@ object MaharaniPalette {
   val Stone900 = Color(0xFF252D39)
   val Stone950 = Color(0xFF131A24)
 
-  // Soft pastel-only accents for beauty/personal-care categories and occasional lifestyle surfaces. Every stop is a light background; never use this family for text, buttons, errors, or strong branding.
+  // Theme 8 soft pink (#FFF0F8) accents for beauty/personal-care categories and occasional lifestyle surfaces. Every stop is a light background; pair with high-contrast purple or dark plum text.
   val PastelPink50 = Color(0xFFFFFAFD)
-  val PastelPink100 = Color(0xFFFDF2F8)
-  val PastelPink200 = Color(0xFFF9E2EF)
-  val PastelPink300 = Color(0xFFF0D5E5)
-  val PastelPink400 = Color(0xFFE7D2E8)
+  val PastelPink100 = Color(0xFFFFF0F8)
+  val PastelPink200 = Color(0xFFFBE0F0)
+  val PastelPink300 = Color(0xFFF3CFE6)
+  val PastelPink400 = Color(0xFFE8C6DF)
 
   // Essential surface and overlay values used sparingly by the system.
   val FoundationWhite = Color(0xFFFFFFFF)

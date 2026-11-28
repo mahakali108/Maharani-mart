@@ -29,9 +29,10 @@ const root = process.cwd();
 const read = (p: string) => readFileSync(join(root, p), 'utf8');
 
 describe('brand constants', () => {
-  it('names the app "Maha Bazar by Maharani"', () => {
+  it('names the app "Maha Bazar by Maharani" with tagline "Shop Smart. Live Better."', () => {
     expect(BRAND.name).toBe('Maha Bazar by Maharani');
     expect(BRAND.shortName).toBe('Maha Bazar');
+    expect(BRAND.tagline).toBe('Shop Smart. Live Better.');
   });
 
   it('keeps the legal entity distinct from the brand', () => {

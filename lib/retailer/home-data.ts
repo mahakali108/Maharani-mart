@@ -14,9 +14,16 @@ import { fromPaise, toPaise } from '@/lib/retailer/case-pricing';
 import { calcSavings } from '@/lib/retailer/format';
 import { countFor, loadTaxonomyProductCounts } from '@/lib/retailer/taxonomy-counts';
 import type { AvailabilityState } from '@/lib/retailer/availability';
+import { resolveBeautyCategoryIds } from '@/lib/retailer/beauty-zone';
+import {
+  loadStorefrontExperience,
+  type StorefrontAppearanceConfig,
+  type StorefrontHomeSectionConfig,
+} from '@/lib/storefront/experience';
 
 export interface HomeCategoryRow extends CategoryCardData {
   parent_id: string | null;
+  compliance_scope?: string | null;
 }
 export interface HomeOrderItem extends OrderItemQuantityRow {
   id: string;
@@ -69,6 +76,12 @@ export interface RetailerHomeData {
   brands: BrandCardData[];
   products: PricedCatalogCard[];
   frequent: PricedCatalogCard[];
+  bestSellers?: PricedCatalogCard[];
+  trending?: PricedCatalogCard[];
+  beautyZone?: PricedCatalogCard[];
+  recommended?: PricedCatalogCard[];
+  sections?: StorefrontHomeSectionConfig[];
+  appearance?: StorefrontAppearanceConfig;
   reorders: HomeReorderItem[];
   schemes: HomeSchemeRow[];
   cart: HomeCartSummary;
@@ -173,13 +186,13 @@ export async function loadRetailerHome(
   let bannerQuery = supabase.from('banners').select('*').eq('is_active', true).eq('status', 'published');
   bannerQuery = areaId ? bannerQuery.or(`area_id.is.null,area_id.eq.${areaId}`) : bannerQuery.is('area_id', null);
 
-  const [bannerResult, categoryResult, brandResult, productResult, schemeResult, historyResult, cartResult, favoriteIds, taxonomyCounts] = await Promise.all([
+  const [bannerResult, categoryResult, brandResult, productResult, schemeResult, historyResult, cartResult, favoriteIds, taxonomyCounts, topSalesResult, experience] = await Promise.all([
     bannerQuery.order('sort_order').order('id').returns<(PromoBannerData & ScheduledBanner)[]>(),
     // Plain columns, exactly like the mobile catalogue's taxonomy read: the
     // `products(count)` aggregate embed and its embedded-resource filter are
     // opt-in PostgREST features that fail the ENTIRE read when unavailable.
     // The counts are derived from real product rows below.
-    supabase.from('categories').select('id, name, image_url, parent_id')
+    supabase.from('categories').select('id, name, image_url, parent_id, compliance_scope')
       .eq('is_active', true).order('sort_order').returns<HomeCategoryRow[]>(),
     supabase.from('brands').select('id, name, logo_url')
       .eq('is_active', true).order('name').returns<BrandCardData[]>(),
@@ -199,6 +212,14 @@ export async function loadRetailerHome(
     // uses). `null` = the scan could not complete, so every rail count is
     // reported as unknown rather than as zero.
     loadTaxonomyProductCounts(supabase),
+    Promise.resolve(
+      supabase
+        .from('mv_top_products' as never)
+        .select('product_id, total_quantity, order_count')
+        .order('total_quantity', { ascending: false })
+        .limit(16),
+    ).catch(() => ({ data: null, error: true })),
+    loadStorefrontExperience(supabase),
   ]);
 
   const errors = {
@@ -209,9 +230,27 @@ export async function loadRetailerHome(
   const history = homeHistory(historyResult.error ? [] : historyResult.data ?? []);
   const cartLines = cartResult.error ? [] : cartResult.data ?? [];
   const frequentIds = [...history.frequency.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([id]) => id);
+  const topSalesRows = Array.isArray(topSalesResult?.data)
+    ? (topSalesResult.data as Array<{ product_id?: string; total_quantity?: number; order_count?: number }>)
+    : [];
+  const bestSellerIds = topSalesRows
+    .filter((r) => typeof r.product_id === 'string' && Number(r.total_quantity ?? 0) > 0)
+    .map((r) => r.product_id!)
+    .slice(0, 12);
+  const trendingIds = [...topSalesRows]
+    .filter((r) => typeof r.product_id === 'string' && Number(r.order_count ?? 0) > 0)
+    .sort((a, b) => Number(b.order_count ?? 0) - Number(a.order_count ?? 0))
+    .map((r) => r.product_id!)
+    .slice(0, 12);
+
   const loadedIds = new Set(discoveryRows.map((row) => row.id));
-  const neededIds = [...new Set([...history.recent.map((item) => item.productId), ...frequentIds, ...cartLines.map((item) => item.product_id)])]
-    .filter((id) => !loadedIds.has(id));
+  const neededIds = [...new Set([
+    ...history.recent.map((item) => item.productId),
+    ...frequentIds,
+    ...bestSellerIds,
+    ...trendingIds,
+    ...cartLines.map((item) => item.product_id),
+  ])].filter((id) => !loadedIds.has(id));
   let extraRows: CatalogProductRow[] = [];
   try { extraRows = await loadProductsByIds(supabase, neededIds); }
   catch { errors.catalog = true; }
@@ -246,19 +285,63 @@ export async function loadRetailerHome(
       canReorder: hasPrice && availability !== 'out_of_stock',
     };
   });
+  const rawCategories = categoryResult.error ? [] : categoryResult.data ?? [];
+  const beautyCategoryIds = resolveBeautyCategoryIds(rawCategories);
+  const discoveryCards = discoveryRows
+    .map((row) => cardById.get(row.id))
+    .filter((c): c is PricedCatalogCard => !!c);
+
+  const beautyZone = experience.appearance.beautyZoneEnabled
+    ? products
+        .filter((p) => p.category_id && beautyCategoryIds.has(p.category_id))
+        .map((p) => cardById.get(p.id))
+        .filter((c): c is PricedCatalogCard => !!c)
+        .slice(0, 10)
+    : [];
+
+  const bestSellers = bestSellerIds
+    .map((id) => cardById.get(id))
+    .filter((c): c is PricedCatalogCard => !!c)
+    .slice(0, 8);
+
+  const trending = trendingIds
+    .map((id) => cardById.get(id))
+    .filter((c): c is PricedCatalogCard => !!c && !bestSellers.slice(0, 4).some((b) => b.id === c.id))
+    .slice(0, 8);
+
+  const affinityCategoryIds = new Set<string>();
+  for (const id of [...frequentIds, ...favoriteIds]) {
+    const prod = productById.get(id);
+    if (prod?.category_id) affinityCategoryIds.add(prod.category_id);
+  }
+  const frequentSet = new Set(frequentIds);
+  const recommended = affinityCategoryIds.size > 0
+    ? products
+        .filter((p) => p.category_id && affinityCategoryIds.has(p.category_id) && !frequentSet.has(p.id))
+        .map((p) => cardById.get(p.id))
+        .filter((c): c is PricedCatalogCard => !!c)
+        .slice(0, 8)
+    : [];
+
   return {
     banners: (bannerResult.error ? [] : bannerResult.data ?? [])
       .filter((banner) => isBannerVisible(banner, areaId, now.getTime()))
       .map((banner) => ({ id: banner.id, title: banner.title, subtitle: banner.subtitle,
         image_url: banner.image_url, cta_label: banner.cta_label,
         link_url: resolveBannerTarget(banner.link_url, siteUrl)?.href ?? null })),
-    categories: homeCategories(categoryResult.error ? [] : categoryResult.data ?? [], taxonomyCounts?.categories ?? null),
+    categories: homeCategories(rawCategories, taxonomyCounts?.categories ?? null),
     brands: (brandResult.error ? [] : brandResult.data ?? []).map((brand) => ({
       id: brand.id, name: brand.name, logo_url: brand.logo_url,
       productCount: countFor(taxonomyCounts?.brands ?? null, brand.id) ?? undefined,
     })),
-    products: discoveryRows.map((row) => cardById.get(row.id)!),
+    products: discoveryCards,
     frequent: frequentIds.map((id) => cardById.get(id)).filter((card): card is PricedCatalogCard => !!card),
+    bestSellers,
+    trending,
+    beautyZone,
+    recommended,
+    sections: experience.sections,
+    appearance: experience.appearance,
     reorders,
     schemes: (schemeResult.error ? [] : schemeResult.data ?? []).map((scheme) => ({
       id: scheme.id, name: scheme.name, description: scheme.description,

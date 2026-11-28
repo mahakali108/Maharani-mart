@@ -10,12 +10,18 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -23,10 +29,12 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.text.KeyboardOptions
 import com.maharanitraders.core.designsystem.components.TertiaryAction
+import com.maharanitraders.core.designsystem.i18n.MaharaniText
 
 object RegisterTags {
   const val FULL_NAME = "register_full_name"
@@ -69,6 +77,9 @@ fun RegisterScreen(
   onBack: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
+  val text = MaharaniText.current
+  var acceptedTerms by rememberSaveable { mutableStateOf(true) }
+
   Column(
     modifier = modifier
       .fillMaxSize()
@@ -170,14 +181,31 @@ fun RegisterScreen(
       )
     }
 
-    Button(
-      onClick = onSubmit,
-      // The area must be known before the form can be sent: without it the
-      // server's trigger rejects the registration.
-      enabled = state.canSubmit && state.areaId.isNotBlank() && state.areasError == null,
+    Row(
       modifier = Modifier
         .fillMaxWidth()
-        .padding(top = 20.dp)
+        .padding(top = 12.dp),
+      verticalAlignment = Alignment.CenterVertically,
+    ) {
+      Checkbox(
+        checked = acceptedTerms,
+        onCheckedChange = { acceptedTerms = it },
+      )
+      Text(
+        text = text.acceptTermsLabel,
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(start = 4.dp),
+      )
+    }
+
+    Button(
+      onClick = onSubmit,
+      // The area and terms acceptance must be satisfied before submitting.
+      enabled = state.canSubmit && state.areaId.isNotBlank() && state.areasError == null && acceptedTerms,
+      modifier = Modifier
+        .fillMaxWidth()
+        .padding(top = 16.dp)
         .testTag(RegisterTags.SUBMIT),
     ) {
       if (state.submitting) {
@@ -298,6 +326,9 @@ private fun RegisterField(
   password: Boolean = false,
   imeAction: ImeAction = ImeAction.Next,
 ) {
+  val text = MaharaniText.current
+  var showPassword by rememberSaveable { mutableStateOf(false) }
+
   OutlinedTextField(
     value = value,
     onValueChange = onValueChange,
@@ -305,7 +336,16 @@ private fun RegisterField(
     singleLine = true,
     isError = errors.containsKey(field),
     supportingText = errors[field]?.let { message -> { Text(message) } },
-    visualTransformation = if (password) PasswordVisualTransformation() else androidx.compose.ui.text.input.VisualTransformation.None,
+    visualTransformation = if (password && !showPassword) PasswordVisualTransformation() else VisualTransformation.None,
+    trailingIcon = if (password) {
+      {
+        TextButton(onClick = { showPassword = !showPassword }) {
+          Text(if (showPassword) text.hidePassword else text.showPassword)
+        }
+      }
+    } else {
+      null
+    },
     keyboardOptions = KeyboardOptions(keyboardType = keyboardType, imeAction = imeAction),
     modifier = Modifier
       .fillMaxWidth()

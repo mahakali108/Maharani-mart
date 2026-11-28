@@ -57,7 +57,7 @@ describe('premium palette — shared pastel Maharani system', () => {
     expect(install).toContain('var(--color-surface-card)');
     expect(offline).toContain(`--violet: ${violet};`);
     expect(manifest().theme_color).toBe(violet);
-    expect(manifest().background_color).toBe(registry.families.ivory!.tokens['100']!);
+    expect(manifest().background_color).toBe(registry.families.violet!.tokens['50']!);
     expect(read('app/layout.tsx')).toContain(`themeColor: '${violet}'`);
   });
 

@@ -76,6 +76,7 @@ object ProductDetailTags {
   const val TIER_TABLE = "product_tier_table"
   const val AVAILABILITY = "product_availability"
   const val ADD_TO_CART = "product_add_to_cart"
+  const val BUY_NOW = "product_buy_now"
   const val NOT_FOUND = "product_not_found"
   const val FAVORITE_TOGGLE = "product_favorite_toggle"
 }
@@ -105,6 +106,7 @@ fun ProductDetailScreen(
   cartError: String? = null,
   cartNeedsRefresh: Boolean = false,
   onRefreshCart: () -> Unit = {},
+  onBuyNow: ((packId: String, quantity: Int) -> Unit)? = null,
 ) {
   val state by viewModel.state.collectAsStateWithLifecycle()
   val favorites by viewModel.favoriteState.collectAsStateWithLifecycle()
@@ -137,6 +139,7 @@ fun ProductDetailScreen(
       cartError = cartError,
       cartNeedsRefresh = cartNeedsRefresh,
       onRefreshCart = onRefreshCart,
+      onBuyNow = onBuyNow,
       // Favourite state comes from the shared store, keyed on the PRODUCT id
       // the server returned — never on the route argument, which may be a pack.
       isFavorite = productId?.let { id ->
@@ -164,6 +167,7 @@ fun ProductDetailContent(
   cartError: String? = null,
   cartNeedsRefresh: Boolean = false,
   onRefreshCart: () -> Unit = {},
+  onBuyNow: ((packId: String, quantity: Int) -> Unit)? = null,
   isFavorite: Boolean = false,
   favoritePending: Boolean = false,
   /** Null hides the favourite control (for surfaces that cannot save). */
@@ -275,6 +279,7 @@ fun ProductDetailContent(
               cartNeedsRefresh = cartNeedsRefresh,
               onRefreshCart = onRefreshCart,
               onAddToCart = { onAddToCart(pack.packId, pack.moq) },
+              onBuyNow = onBuyNow?.let { buy -> { buy(pack.packId, pack.moq) } },
             )
           }
         }
@@ -616,6 +621,7 @@ private fun DetailBottomBar(
   cartNeedsRefresh: Boolean,
   onRefreshCart: () -> Unit,
   onAddToCart: () -> Unit,
+  onBuyNow: (() -> Unit)? = null,
   modifier: Modifier = Modifier,
 ) {
   Surface(
@@ -646,14 +652,34 @@ private fun DetailBottomBar(
         ) { Text("Refresh shared cart") }
       }
       if (canAddToCart) {
-        Button(
-          onClick = onAddToCart,
-          enabled = !addingToCart && !cartLoading && !cartNeedsRefresh && pack.moq > 0 && pack.unitPricePaise != null &&
-            pack.availability == PackAvailability.IN_STOCK,
-          modifier = Modifier.fillMaxWidth().heightIn(min = MaharaniDimens.touchTarget).testTag(ProductDetailTags.ADD_TO_CART),
+        val enabled = !addingToCart && !cartLoading && !cartNeedsRefresh && pack.moq > 0 &&
+          pack.unitPricePaise != null && pack.availability == PackAvailability.IN_STOCK
+        Row(
+          modifier = Modifier.fillMaxWidth(),
+          horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-          if (addingToCart || cartLoading) CircularProgressIndicator(strokeWidth = 2.dp)
-          else Text("Add ${pack.moq} pieces to cart")
+          Button(
+            onClick = onAddToCart,
+            enabled = enabled,
+            modifier = Modifier
+              .weight(1f)
+              .heightIn(min = MaharaniDimens.touchTarget)
+              .testTag(ProductDetailTags.ADD_TO_CART),
+          ) {
+            if (addingToCart || cartLoading) CircularProgressIndicator(strokeWidth = 2.dp)
+            else Text("Add ${pack.moq} pieces to cart")
+          }
+          if (onBuyNow != null) {
+            OutlinedButton(
+              onClick = onBuyNow,
+              enabled = enabled,
+              modifier = Modifier
+                .heightIn(min = MaharaniDimens.touchTarget)
+                .testTag(ProductDetailTags.BUY_NOW),
+            ) {
+              Text("Buy now")
+            }
+          }
         }
       } else {
         Text(

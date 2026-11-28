@@ -17,7 +17,7 @@ import {
   classifyOtpVerifyError,
   isOtpRateLimitError,
   maskEmail,
-  normalizeOtpCode,
+  normalizeSupportedOtpCode,
   otpCooldownRemaining,
   otpErrorMessage,
   otpSentMessage,
@@ -241,20 +241,6 @@ async function readOtpCookies(): Promise<{ email: string | null; sentAt: number 
   };
 }
 
-/**
- * Explains a GoTrue token-length rejection in terms the user can act on.
- *
- * The code length is a PROJECT setting (`mailer_otp_length`), and apps cannot
- * read it with the anon key. GoTrue validates the submitted token against that
- * setting, so if the owner configures 8 while the UI renders 6, every code
- * fails with "Token has invalid length" and — worse — spends an attempt.
- * Rather than guess, we detect that specific error and say so.
- */
-function isOtpLengthMismatch(error: { message?: string; code?: string } | null | undefined): boolean {
-  const haystack = `${error?.code ?? ''} ${error?.message ?? ''}`.toLowerCase();
-  return haystack.includes('invalid length') || haystack.includes('length');
-}
-
 /** Shared shell for the "we sent something (or maybe nothing)" response. */
 function otpSentState(email: string, sentAtMs: number, extra?: Partial<NonNullable<OtpFormState>>): NonNullable<OtpFormState> {
   return {
@@ -411,13 +397,12 @@ export async function verifyEmailOtpAction(
     };
   }
 
-  const codeLength = resolveOtpCodeLength();
-  const token = normalizeOtpCode(parsed.success ? parsed.data.token : formData.get('token'), codeLength);
+  const token = normalizeSupportedOtpCode(parsed.success ? parsed.data.token : formData.get('token'));
 
   if (!token) {
     return {
       maskedEmail: maskEmail(pending.email),
-      fieldErrors: { token: `Enter the ${codeLength}-digit code from your email.` },
+      fieldErrors: { token: 'Enter the 6 to 8 digit code from your email.' },
       attemptsRemaining: Math.max(OTP_MAX_VERIFY_ATTEMPTS - pending.attempts, 0),
     };
   }
@@ -434,20 +419,6 @@ export async function verifyEmailOtpAction(
   if (error || !data.user) {
     const attempts = pending.attempts + 1;
     store.set(OTP_COOKIE_ATTEMPTS, String(attempts), { ...OTP_COOKIE_OPTIONS, maxAge: 15 * 60 });
-
-    // A length rejection means configuration and UI disagree; tell the truth
-    // instead of implying the user mistyped (and refund the attempt below,
-    // because a rejected LENGTH is our bug, not their wrong guess).
-    if (isOtpLengthMismatch(error) && !/expired/i.test(error?.message ?? '')) {
-      store.set(OTP_COOKIE_ATTEMPTS, String(pending.attempts), { ...OTP_COOKIE_OPTIONS, maxAge: 15 * 60 });
-      return {
-        maskedEmail: maskEmail(pending.email),
-        error:
-          'Sign-in codes are not configured correctly for this site. Please contact your distributor so the code length can be fixed.',
-        attemptsRemaining: Math.max(OTP_MAX_VERIFY_ATTEMPTS - pending.attempts, 0),
-        configMismatch: true,
-      };
-    }
 
     const code = classifyOtpVerifyError(error);
     return {

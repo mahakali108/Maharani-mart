@@ -86,6 +86,14 @@ interface SessionController {
 
   /** Forget the session: revoke it server-side, then wipe local material. */
   suspend fun signOut()
+
+  /** Request an email verification code from the real backend. */
+  suspend fun requestEmailOtp(email: String): AppResult<Int> =
+    AppResult.Failure(AppError.Unexpected(debugTag = "email_otp_unavailable"))
+
+  /** Verify an email verification code and establish the session. */
+  suspend fun signInWithEmailOtp(email: String, code: String): SessionState =
+    SessionState.Unavailable("Email OTP is unavailable right now.", retryable = true)
 }
 
 /**
@@ -363,6 +371,40 @@ class SessionManager @Inject constructor(
         if (next is SessionState.Unavailable) {
           // A wrong password or an unreachable server is a form-level message. The
           // login screen shows it, so the shell state is not replaced.
+          clearActiveTokenIfCurrent(startGen)
+          next
+        } else {
+          withdrawIfCurrent(startGen, next)
+        }
+      }
+    }
+  }
+
+  override suspend fun requestEmailOtp(email: String): AppResult<Int> =
+    authRepository.requestEmailOtp(email.trim())
+
+  override suspend fun signInWithEmailOtp(email: String, code: String): SessionState = sessionMutex.withLock {
+    val startGen = generation
+    when (val result = authRepository.verifyEmailOtp(email.trim(), code.trim())) {
+      is AppResult.Success -> {
+        val gen = beginSessionIfCurrent(startGen) ?: return@withLock _state.value
+        if (!clearSessionScopedForNewLogin()) {
+          endSessionIfCurrent(gen, loginScreenState())
+          return@withLock storageFailure(COMMERCE_CLEAR_FAILED_MESSAGE)
+        }
+        when (persistDurably(result.value.tokens, gen)) {
+          PersistOutcome.SAVED -> Unit
+          PersistOutcome.FAILED -> {
+            endSessionIfCurrent(gen, loginScreenState())
+            return@withLock saveFailedState()
+          }
+          PersistOutcome.ABANDONED -> return@withLock _state.value
+        }
+        verifyAndPublish(gen, result.value.tokens.accessToken)
+      }
+      is AppResult.Failure -> {
+        val next = handleSignInFailure(result.error)
+        if (next is SessionState.Unavailable) {
           clearActiveTokenIfCurrent(startGen)
           next
         } else {

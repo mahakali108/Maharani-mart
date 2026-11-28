@@ -121,3 +121,22 @@ data class AreaDto(
   val name: String,
   val district: String? = null,
 )
+
+@Serializable
+data class EmailOtpRequestDto(
+  val email: String,
+)
+
+@Serializable
+data class EmailOtpSentDto(
+  val sent: Boolean = true,
+  val cooldownSeconds: Int = 60,
+  val message: String? = null,
+)
+
+@Serializable
+data class EmailOtpVerifyDto(
+  val email: String,
+  val token: String,
+)
+

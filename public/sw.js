@@ -20,7 +20,7 @@ if (typeof importScripts === 'function') importScripts('/pwa-release.js');
 const STATIC_CACHE = 'mt-static-v3-' + (self.MAHA_RELEASE || 'local');
 const OFFLINE_URL = '/offline.html';
 // Pin the reviewed static file, not just a marker in potentially personalised HTML.
-const OFFLINE_DIGEST = 'a8ed64c5dd09e876ce2d691a43a31ec044d46e26ef4f309d4239fd8ae6577d28';
+const OFFLINE_DIGEST = '91fb5e5d5bb783151deaf703ec1f5d6caa6e43f42ce6d3d106ca98590ddbddf6';
 
 async function cacheOfflinePage() {
   const url = new URL(OFFLINE_URL, self.location.origin).href;

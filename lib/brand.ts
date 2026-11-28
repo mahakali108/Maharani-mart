@@ -38,7 +38,7 @@ export const BRAND = {
   /** A brand family name. NOT a company, firm or legal entity. */
   brandFamily: 'Maharani',
   /** One-line descriptor used in metadata, shells and the install prompt. */
-  tagline: 'B2B wholesale ordering for retailers',
+  tagline: 'Shop Smart. Live Better.',
 } as const;
 
 /**

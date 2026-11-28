@@ -12,9 +12,8 @@ import {
 import {
   OTP_RESEND_COOLDOWN_SECONDS,
   otpCooldownRemaining,
-  normalizeOtpCode,
-  resolveOtpCodeLength,
-  resolveOtpExpiryMinutes,
+  OTP_MAX_CODE_LENGTH,
+  normalizeSupportedOtpCode,
 } from '@/lib/auth/otp-rules';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -56,7 +55,7 @@ function useResendCountdown(sentAt: number | undefined, cooldownSeconds: number 
 }
 
 /** The submit button for the code form, disabling itself while pending. */
-function VerifyButton({ disabled, codeLength }: { disabled: boolean; codeLength: number }) {
+function VerifyButton({ disabled }: { disabled: boolean }) {
   const { pending } = useFormStatus();
   return (
     <Button type="submit" disabled={pending || disabled} className="w-full">
@@ -66,7 +65,7 @@ function VerifyButton({ disabled, codeLength }: { disabled: boolean; codeLength:
           Verifying…
         </>
       ) : (
-        `Verify ${codeLength}-digit code`
+        'Verify code'
       )}
     </Button>
   );
@@ -115,7 +114,7 @@ function OtpDigits({ length, error, onComplete }: OtpDigitsProps) {
     (raw: string) => {
       const digits = raw.replace(/[\s\u00a0\u2010-\u2015-]/g, '').replace(/[^0-9]/g, '').slice(0, length);
       setValue(digits);
-      const complete = normalizeOtpCode(digits, length);
+      const complete = normalizeSupportedOtpCode(digits);
       if (complete) onComplete(complete);
     },
     [length, onComplete]
@@ -139,7 +138,7 @@ function OtpDigits({ length, error, onComplete }: OtpDigitsProps) {
               <div
                 key={index}
                 className={cn(
-                  'flex h-12 w-10 items-center justify-center rounded-xl border bg-white text-lg font-semibold text-ink-900 transition-colors sm:h-14 sm:w-12',
+                  'flex h-12 min-w-0 w-10 flex-1 items-center justify-center rounded-xl border bg-white text-lg font-semibold text-ink-900 transition-colors sm:h-14 sm:w-12 sm:flex-none',
                   error ? 'border-primary-400' : 'border-ink-200',
                   activeIndex === index && 'border-primary-600 ring-2 ring-primary-600/20',
                   char && 'border-ink-300'
@@ -161,6 +160,10 @@ function OtpDigits({ length, error, onComplete }: OtpDigitsProps) {
           maxLength={length}
           value={value}
           onChange={(event) => handleChange(event.target.value)}
+          onPaste={(event) => {
+            event.preventDefault();
+            handleChange(event.clipboardData.getData('text'));
+          }}
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
           required
@@ -177,7 +180,7 @@ function OtpDigits({ length, error, onComplete }: OtpDigitsProps) {
         </p>
       ) : (
         <p id="otp-token-help" className="text-center text-xs text-ink-400">
-          Paste the whole code — it fills automatically.
+          Enter or paste the complete 6 to 8 digit code from your email.
         </p>
       )}
     </div>
@@ -201,8 +204,6 @@ export function EmailOtpForm({ redirectTo }: { redirectTo?: string }) {
   // sync (and no cascading render). `overridden` only lets the user step BACK.
   const [overrideEnter, setOverrideEnter] = useState(false);
 
-  const codeLength = verifyState?.codeLength ?? requestState?.codeLength ?? resolveOtpCodeLength();
-  const expiryMinutes = resolveOtpExpiryMinutes();
   const maskedEmail = verifyState?.maskedEmail ?? requestState?.maskedEmail;
 
   const serverWantsVerify = requestState?.stage === 'verify' || verifyState?.stage === 'verify';
@@ -248,13 +249,6 @@ export function EmailOtpForm({ redirectTo }: { redirectTo?: string }) {
           </div>
         ) : null}
 
-        {verifyState?.configMismatch ? (
-          <p className="text-center text-xs text-ink-500">
-            An administrator must correct the code length before email sign-in can
-            work. Password sign-in is unaffected.
-          </p>
-        ) : null}
-
         {verifyState?.code === 'account_suspended' || verifyState?.code === 'account_inactive' ? (
           <p className="text-center text-xs text-ink-500">
             Need help?{' '}
@@ -267,11 +261,11 @@ export function EmailOtpForm({ redirectTo }: { redirectTo?: string }) {
         <form action={verifyAction} className="space-y-4">
           {redirectTo ? <input type="hidden" name="redirect" value={redirectTo} /> : null}
           <OtpDigits
-            length={codeLength}
+            length={OTP_MAX_CODE_LENGTH}
             error={verifyState?.fieldErrors?.token}
             onComplete={() => undefined}
           />
-          <VerifyButton disabled={false} codeLength={codeLength} />
+          <VerifyButton disabled={false} />
         </form>
 
         <form action={requestAction} className="space-y-2">
@@ -284,7 +278,7 @@ export function EmailOtpForm({ redirectTo }: { redirectTo?: string }) {
 
         <div className="flex flex-col items-center gap-2 text-center">
           <p className="text-xs text-ink-400">
-            Code expires in {expiryMinutes} minutes. Never share it with anyone.
+            Codes expire. Never share yours with anyone.
           </p>
           {backToEmail}
         </div>
@@ -317,7 +311,7 @@ export function EmailOtpForm({ redirectTo }: { redirectTo?: string }) {
           <p className="mt-1 text-xs text-primary-600">{requestState.fieldErrors.email}</p>
         ) : (
           <p id="otp-email-help" className="mt-1 text-xs text-ink-400">
-            No password needed — we email you a {codeLength}-digit code.
+            No password needed — we email you a sign-in code.
           </p>
         )}
       </div>

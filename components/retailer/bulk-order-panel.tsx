@@ -13,7 +13,7 @@ import { formatInr } from '@/lib/retailer/format';
 type Stage = 'input' | 'review';
 
 /**
- * Bulk cart entry: paste a handwritten-style order list ("2 x tea 250g"),
+ * Bulk cart entry: paste a handwritten-style order list ("2 x soap"),
  * review the server-matched packs (name / brand / barcode search, real
  * effective prices), fix quantities, then add everything to the cart through
  * the same validation as manual adds.
@@ -76,8 +76,8 @@ export function BulkOrderPanel() {
       </div>
       <div className="space-y-3 p-4">
         <p className="text-[11px] leading-4 text-slate-500">
-          One product per line. Optional quantity: <code className="rounded bg-slate-100 px-1 font-mono text-[10px]">2 x tea 250g</code> or{' '}
-          <code className="rounded bg-slate-100 px-1 font-mono text-[10px]">biscuit x 24</code>. Names, brands, sizes and barcodes all work.
+          One product per line. Optional quantity: <code className="rounded bg-slate-100 px-1 font-mono text-[10px]">2 x soap</code> or{' '}
+          <code className="rounded bg-slate-100 px-1 font-mono text-[10px]">shampoo x 24</code>. Names, brands, sizes and barcodes all work.
         </p>
 
         {stage === 'input' ? (

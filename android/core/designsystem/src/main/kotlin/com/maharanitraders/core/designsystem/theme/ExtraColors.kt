@@ -6,10 +6,13 @@ import androidx.compose.ui.graphics.Color
 /**
  * Semantic roles not represented by Material 3's [androidx.compose.material3.ColorScheme].
  * Every value comes from the generated web/native registry in [MaharaniPalette],
- * so screens do not pick ad-hoc colours and light/dark mode stays coordinated.
+ * aligned to Theme 8 Pink (`#E6008D`) + Royal Purple (`#7900B8`) + Deep Purple
+ * (`#4B126F`) + Accent Gold (`#FFD84D`), so light/dark mode stays coordinated.
  */
 @Immutable
 data class MaharaniExtraColors(
+  val brandMagenta: Color,
+  val accentGold: Color,
   val action: Color,
   val actionContainer: Color,
   val onActionContainer: Color,
@@ -31,7 +34,7 @@ data class MaharaniExtraColors(
   val highlight: Color,
   val highlightSurface: Color,
   val onHighlightSurface: Color,
-  /** Maharani crown/wordmark accent, recoloured to the approved violet identity. */
+  /** Maharani crown/wordmark accent, recoloured to the approved Theme 8 identity. */
   val brandMark: Color,
   val brandMarkSurface: Color,
   /** Peach for configured offers and merchandising. */
@@ -42,7 +45,7 @@ data class MaharaniExtraColors(
   val amber: Color,
   val amberSurface: Color,
   val onAmberSurface: Color,
-  /** The app bar's subtle two-stop violet treatment. */
+  /** The app bar's Theme 8 Pink + Purple gradient treatment. */
   val appBarStart: Color,
   val appBarEnd: Color,
   val onAppBar: Color,
@@ -61,6 +64,8 @@ data class MaharaniExtraColors(
 )
 
 internal val LightExtraColors = MaharaniExtraColors(
+  brandMagenta = Color(0xFFE6008D),
+  accentGold = MaharaniPalette.Amber300,
   action = MaharaniPalette.ActionPrimary,
   actionContainer = MaharaniPalette.Violet50,
   onActionContainer = MaharaniPalette.Violet800,
@@ -87,10 +92,10 @@ internal val LightExtraColors = MaharaniExtraColors(
   amber = MaharaniPalette.StatusWarningText,
   amberSurface = MaharaniPalette.StatusWarningSurface,
   onAmberSurface = MaharaniPalette.Amber800,
-  appBarStart = MaharaniPalette.Violet700,
+  appBarStart = Color(0xFFE6008D),
   appBarEnd = MaharaniPalette.Violet600,
   onAppBar = MaharaniPalette.FoundationWhite,
-  onAppBarMuted = MaharaniPalette.FoundationWhite.copy(alpha = 0.85f),
+  onAppBarMuted = MaharaniPalette.FoundationWhite.copy(alpha = 0.88f),
   appBarField = MaharaniPalette.FoundationWhite,
   onAppBarField = MaharaniPalette.TextPrimary,
   appBarFieldHint = MaharaniPalette.TextSecondary,
@@ -102,13 +107,15 @@ internal val LightExtraColors = MaharaniExtraColors(
 )
 
 internal val DarkExtraColors = MaharaniExtraColors(
+  brandMagenta = Color(0xFFE6008D),
+  accentGold = MaharaniPalette.Amber300,
   action = MaharaniPalette.Violet300,
   actionContainer = MaharaniPalette.Violet950,
   onActionContainer = MaharaniPalette.Violet100,
   inStock = MaharaniPalette.Mint200,
   inStockSurface = MaharaniPalette.Mint950,
   outOfStock = MaharaniPalette.Slate200,
-  outOfStockSurface = MaharaniPalette.Slate900,
+  outOfStockSurface = MaharaniPalette.Violet900,
   warning = MaharaniPalette.Amber300,
   warningSurface = MaharaniPalette.Amber950,
   info = MaharaniPalette.Sky300,
@@ -120,31 +127,31 @@ internal val DarkExtraColors = MaharaniExtraColors(
   highlight = MaharaniPalette.Lavender300,
   highlightSurface = MaharaniPalette.Lavender950,
   onHighlightSurface = MaharaniPalette.Lavender100,
-  brandMark = MaharaniPalette.Violet300,
-  brandMarkSurface = MaharaniPalette.Violet950,
+  brandMark = MaharaniPalette.Amber300,
+  brandMarkSurface = MaharaniPalette.Violet900,
   peach = MaharaniPalette.Peach300,
   peachSurface = MaharaniPalette.Peach950,
   onPeachSurface = MaharaniPalette.Peach100,
   amber = MaharaniPalette.Amber300,
   amberSurface = MaharaniPalette.Amber950,
   onAmberSurface = MaharaniPalette.Amber100,
-  appBarStart = MaharaniPalette.Violet950,
-  appBarEnd = MaharaniPalette.Violet900,
+  appBarStart = MaharaniPalette.Violet800,
+  appBarEnd = MaharaniPalette.Violet950,
   onAppBar = MaharaniPalette.FoundationWhite,
-  onAppBarMuted = MaharaniPalette.FoundationWhite.copy(alpha = 0.70f),
-  appBarField = MaharaniPalette.Navy900,
-  onAppBarField = MaharaniPalette.Navy50,
-  appBarFieldHint = MaharaniPalette.Navy300,
-  skeletonBase = MaharaniPalette.Slate800,
-  skeletonHighlight = MaharaniPalette.Slate700,
-  imagePlaceholder = MaharaniPalette.Slate900,
-  onImagePlaceholder = MaharaniPalette.Navy300,
+  onAppBarMuted = MaharaniPalette.FoundationWhite.copy(alpha = 0.78f),
+  appBarField = MaharaniPalette.Violet900,
+  onAppBarField = MaharaniPalette.FoundationWhite,
+  appBarFieldHint = MaharaniPalette.Violet200,
+  skeletonBase = MaharaniPalette.Violet900,
+  skeletonHighlight = MaharaniPalette.Violet800,
+  imagePlaceholder = MaharaniPalette.Violet900,
+  onImagePlaceholder = MaharaniPalette.Violet200,
   scrim = MaharaniPalette.FoundationBlack.copy(alpha = 0.70f),
 )
 
 /** Semantic accents for reusable tiles and icon surfaces. */
 enum class AccentTone {
-  /** Maharani's violet primary action and identity. */
+  /** Maharani's Theme 8 primary action and identity. */
   BRAND,
   /** Amber for balances and warning-related metrics. */
   AMBER,
