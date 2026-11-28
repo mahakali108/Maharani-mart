@@ -32,7 +32,7 @@ const optionalMediaRefSchema = z
   .refine((value) => !value || isRenderableMediaRef(value), 'Upload a valid mobile image.');
 
 const bannerStatusSchema = z.enum(['draft', 'published'], {
-  errorMap: () => ({ message: 'Choose draft or published.' }),
+  error: 'Choose draft or published.',
 });
 
 const bannerSchema = z.object({
