@@ -270,7 +270,7 @@ fun BeautyZoneScreen(
           item(span = full) {
             SectionHeader(
               title = text.beautyZoneTitle,
-              subtitle = "${beautyProducts.size} verified products",
+              subtitle = "${beautyProducts.size} products",
             )
           }
           productCardItems(
