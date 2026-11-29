@@ -79,6 +79,7 @@ import com.maharanitraders.app.ui.greetingFor
 import com.maharanitraders.app.ui.homeQuickActions
 import com.maharanitraders.core.common.SystemTimeSource
 import com.maharanitraders.core.designsystem.IsoDateDisplay
+import com.maharanitraders.core.designsystem.components.MahaBazarAppBarSurface
 import com.maharanitraders.core.designsystem.components.AccountGlyph
 import com.maharanitraders.core.designsystem.components.BackGlyph
 import com.maharanitraders.core.designsystem.components.BellGlyph
@@ -484,93 +485,98 @@ private fun RoutedShell(
           currentRoute == MaharaniRoutes.PRODUCT_DETAIL ||
             currentRoute == MaharaniRoutes.ORDER_DETAIL ||
             currentRoute == MaharaniRoutes.ORDER_INVOICE ||
-            currentRoute == MaharaniRoutes.ORDER_DELIVERY -> TopAppBar(
-            title = {
-              Text(
-                when (currentRoute) {
-                  MaharaniRoutes.ORDER_INVOICE -> "Invoice"
-                  MaharaniRoutes.ORDER_DELIVERY -> "Delivery record"
-                  MaharaniRoutes.PRODUCT_DETAIL -> "Product details"
-                  else -> "Order details"
-                }
+            currentRoute == MaharaniRoutes.ORDER_DELIVERY -> MahaBazarAppBarSurface {
+              TopAppBar(
+                title = {
+                  Text(
+                    when (currentRoute) {
+                      MaharaniRoutes.ORDER_INVOICE -> "Invoice"
+                      MaharaniRoutes.ORDER_DELIVERY -> "Delivery record"
+                      MaharaniRoutes.PRODUCT_DETAIL -> "Product details"
+                      else -> "Order details"
+                    }
+                  )
+                },
+                navigationIcon = {
+                  IconButton(onClick = { navController.popBackStack() }) {
+                    BackGlyph(modifier = Modifier.size(22.dp))
+                  }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                  containerColor = Color.Transparent,
+                  titleContentColor = MaharaniPalette.FoundationWhite,
+                  navigationIconContentColor = MaharaniPalette.FoundationWhite,
+                  actionIconContentColor = MaharaniPalette.FoundationWhite,
+                ),
               )
-            },
-            navigationIcon = {
-              IconButton(onClick = { navController.popBackStack() }) {
-                BackGlyph(modifier = Modifier.size(22.dp))
-              }
-            },
-            colors = TopAppBarDefaults.topAppBarColors(
-              containerColor = MaterialTheme.colorScheme.surface,
-              titleContentColor = MaterialTheme.colorScheme.onSurface,
-              navigationIconContentColor = MaterialTheme.colorScheme.onSurface,
-            ),
-          )
+            }
 
-          else -> TopAppBar(
-            title = {
-              // The two browse surfaces carry the brand lockup itself; the
-              // catalogue's own tab strip already answers "which catalogue
-              // pane am I on", so the app bar spends its width on the name that
-              // must never be cut off. Every other route names itself.
-              if (currentRoute == MaharaniRoutes.HOME) {
-                BrandLockup()
-              } else if (
-                currentRoute == MaharaniRoutes.CATALOG ||
+          else -> MahaBazarAppBarSurface {
+            TopAppBar(
+              title = {
+                // The two browse surfaces carry the brand lockup itself; the
+                // catalogue's own tab strip already answers "which catalogue
+                // pane am I on", so the app bar spends its width on the name that
+                // must never be cut off. Every other route names itself.
+                if (currentRoute == MaharaniRoutes.HOME) {
+                  BrandLockup()
+                } else if (
+                  currentRoute == MaharaniRoutes.CATALOG ||
                   currentRoute == MaharaniRoutes.CATEGORIES ||
                   currentRoute == MaharaniRoutes.BRANDS
-              ) {
-                BrandLockup(subtitle = currentLabel)
-              } else {
-                Text(currentLabel, maxLines = 1, overflow = TextOverflow.Ellipsis)
-              }
-            },
-            navigationIcon = {
-              IconButton(
-                onClick = ::openDrawer,
-                modifier = Modifier.testTag(ShellTags.OPEN_DRAWER),
-              ) {
-                MenuGlyph(modifier = Modifier.size(22.dp))
-              }
-            },
-            actions = {
-              IconButton(
-                onClick = { navController.navigate(MaharaniRoutes.NOTIFICATIONS) { launchSingleTop = true } },
-                modifier = Modifier.testTag(ShellTags.NOTIFICATIONS),
-              ) {
-                BadgedBox(
-                  badge = {
-                    // Only a real, server-reported count is drawn. Nothing is
-                    // shown before the server has answered, and 99+ caps the
-                    // bubble instead of stretching the bar.
-                    if (unreadCount != null && unreadCount!! > 0) {
-                      Badge(modifier = Modifier.testTag(ShellTags.NOTIFICATIONS_BADGE)) {
-                        Text(if (unreadCount!! > 99) "99+" else unreadCount.toString())
-                      }
-                    }
-                  },
                 ) {
-                  BellGlyph(modifier = Modifier.size(22.dp))
+                  BrandLockup(subtitle = currentLabel)
+                } else {
+                  Text(currentLabel, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
-              }
-              if (currentRoute != MaharaniRoutes.ACCOUNT) {
+              },
+              navigationIcon = {
                 IconButton(
-                  onClick = { navController.navigate(MaharaniRoutes.ACCOUNT) { launchSingleTop = true } },
-                  modifier = Modifier.testTag(ShellTags.OPEN_ACCOUNT),
+                  onClick = ::openDrawer,
+                  modifier = Modifier.testTag(ShellTags.OPEN_DRAWER),
                 ) {
-                  AccountGlyph(modifier = Modifier.size(22.dp))
+                  MenuGlyph(modifier = Modifier.size(22.dp))
                 }
-              }
-            },
-            colors = TopAppBarDefaults.topAppBarColors(
-              containerColor = MaterialTheme.colorScheme.primary,
-              titleContentColor = MaterialTheme.colorScheme.onPrimary,
-              navigationIconContentColor = MaterialTheme.colorScheme.onPrimary,
-              actionIconContentColor = MaterialTheme.colorScheme.onPrimary,
-            ),
-          )
-        }
-      },
+              },
+              actions = {
+                IconButton(
+                  onClick = { navController.navigate(MaharaniRoutes.NOTIFICATIONS) { launchSingleTop = true } },
+                  modifier = Modifier.testTag(ShellTags.NOTIFICATIONS),
+                ) {
+                  BadgedBox(
+                    badge = {
+                      // Only a real, server-reported count is drawn. Nothing is
+                      // shown before the server has answered, and 99+ caps the
+                      // bubble instead of stretching the bar.
+                      if (unreadCount != null && unreadCount!! > 0) {
+                        Badge(modifier = Modifier.testTag(ShellTags.NOTIFICATIONS_BADGE)) {
+                          Text(if (unreadCount!! > 99) "99+" else unreadCount.toString())
+                        }
+                      }
+                    },
+                  ) {
+                    BellGlyph(modifier = Modifier.size(22.dp))
+                  }
+                }
+                if (currentRoute != MaharaniRoutes.ACCOUNT) {
+                  IconButton(
+                    onClick = { navController.navigate(MaharaniRoutes.ACCOUNT) { launchSingleTop = true } },
+                    modifier = Modifier.testTag(ShellTags.OPEN_ACCOUNT),
+                  ) {
+                    AccountGlyph(modifier = Modifier.size(22.dp))
+                  }
+                }
+              },
+              colors = TopAppBarDefaults.topAppBarColors(
+                containerColor = Color.Transparent,
+                titleContentColor = MaharaniPalette.FoundationWhite,
+                navigationIconContentColor = MaharaniPalette.FoundationWhite,
+                actionIconContentColor = MaharaniPalette.FoundationWhite,
+              ),
+            )
+          }
+          }
+        },
       bottomBar = {
         if (showBottomBar && bottomItems.isNotEmpty()) {
           // Premium chrome: a lifted, rounded bar with the identity gradient on

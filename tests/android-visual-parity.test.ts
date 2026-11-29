@@ -116,6 +116,18 @@ describe('the premium chrome is actually the one the shell uses', () => {
     expect(shell).not.toMatch(/Brush\.verticalGradient\(listOf\(tokens\.appBarStart/);
   });
 
+  it('puts every app bar on that gradient instead of a flat fill', () => {
+    // The home header was branded while every other screen kept M3's flat
+    // `primary` container — the "old Material screen" the brief calls out. Both
+    // non-home branches now wrap in the shared surface, so there is one place the
+    // ramp is applied and no branch can silently fall back to a solid fill.
+    expect(shell).toContain('MahaBazarAppBarSurface');
+    expect(shell).not.toContain('containerColor = MaterialTheme.colorScheme.primary');
+    expect(shell).not.toContain('containerColor = MaterialTheme.colorScheme.surface');
+    // Transparent containers are only correct under that surface.
+    expect(shell).toContain('containerColor = Color.Transparent');
+  });
+
   it('uses the premium bottom bar instead of the stock M3 navigation bar', () => {
     expect(shell).toContain('MahaBazarBottomBar');
     expect(shell).toContain('MahaBazarBottomBarItem');

@@ -96,6 +96,43 @@ object MahaBazarGradients {
 }
 
 /**
+ * Test tag for [MahaBazarAppBarSurface]; one name shared by every screen that
+ * wears the app bar so a rendered test can find it without knowing the route.
+ */
+const val APP_BAR_SURFACE_TAG: String = "app_bar_surface"
+
+/**
+ * The identity gradient behind an app bar.
+ *
+ * WHY A SURFACE AND NOT JUST A `containerColor`
+ * Material 3's app bar takes a flat `Color`, so the only way to put the brand
+ * ramp behind it is to draw the brush in the parent and let the bar itself be
+ * transparent. Doing that inline in the navigation shell worked for the bar but
+ * left the status-bar strip behind it — and every future bar — unpainted; a
+ * screen that forgot the wrapper silently fell back to a flat fill, which is
+ * exactly the "old Material screen" the redesign is meant to remove. This is
+ * the one place the ramp is applied, so a screen opts in by wrapping and cannot
+ * half-opt-in.
+ *
+ * The container deliberately ALSO paints `windowInsetsPadding`-free: the caller's
+ * app bar owns the inset padding, so the gradient runs under the status bar and
+ * there is no seam above it.
+ */
+@Composable
+fun MahaBazarAppBarSurface(
+  modifier: Modifier = Modifier,
+  content: @Composable () -> Unit,
+) {
+  Box(
+    modifier = modifier
+      .background(MahaBazarGradients.hero)
+      .testTag(APP_BAR_SURFACE_TAG),
+  ) {
+    content()
+  }
+}
+
+/**
  * The Maha Bazar wordmark with its tagline.
  *
  * `onDark = true` inverts the type for the gradient header. The name and the
