@@ -149,7 +149,12 @@ describe('the premium chrome is actually the one the shell uses', () => {
 describe('visual evidence is produced by the pipeline', () => {
   it('ships a screenshot test that rasterises the real shell', () => {
     const test = read('android/app/src/test/kotlin/com/maharanitraders/app/ui/VisualParityScreenshotTest.kt');
-    expect(test).toContain('captureToImage');
+    // Rasterises by drawing the real decor view into a software canvas; Compose's
+    // captureToImage() never completes under Robolectric/PixelCopy.
+    expect(test).toContain('decorView');
+    expect(test).toContain('view.draw(Canvas(');
+    // A blank render must fail rather than land in the evidence folder.
+    expect(test).toContain('distinct.size <= 1');
     expect(test).toContain('GraphicsMode.Mode.NATIVE');
     expect(test).toContain('AuthenticatedShell');
   });

@@ -1,16 +1,16 @@
 package com.maharanitraders.app.ui
 
 import android.graphics.Bitmap
+import android.graphics.Canvas
+import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasTestTag
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -74,7 +74,7 @@ import java.io.File
 @Config(application = android.app.Application::class, sdk = [35], qualifiers = "w393dp-h852dp-xhdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class VisualParityScreenshotTest {
-  @get:Rule val compose = createComposeRule()
+  @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
 
   private val categories = listOf(
     CatalogCategory("c1", "Staples", null, 24, "Food"),
@@ -168,19 +168,40 @@ class VisualParityScreenshotTest {
     compose.mainClock.advanceTimeByFrame()
     compose.mainClock.advanceTimeByFrame()
 
-    try {
-      val bitmap = compose.onRoot().captureToImage().asAndroidBitmap()
-      val file = File(evidenceDir, "$label.png")
-      file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
-      assertTrue("screenshot $label was written", file.length() > 0)
-    } catch (error: Throwable) {
-      // DIAGNOSTIC: surfaced as a test failure so the CI annotation carries the
-      // cause. Restored to a note file once rasterisation works.
+    // Rasterise by drawing the REAL view hierarchy into a software canvas.
+    //
+    // Compose's own `captureToImage()` goes through PixelCopy on API 26+, and on
+    // this Robolectric/Compose pair its callback never lands: it waits 2000 ms and
+    // throws ComposeTimeoutException, with or without hardware pixel-copy mode and
+    // with the frame clock paused. `View.draw(Canvas)` uses the same Android
+    // graphics stack without the PixelCopy hop, so it renders here.
+    //
+    // The uniform-colour check matters: a software draw of a hardware-rendered
+    // surface can produce a blank bitmap without throwing, and a blank PNG in an
+    // evidence folder is worse than no PNG at all.
+    val view = compose.activity.window.decorView
+    val bitmap = Bitmap.createBitmap(
+      view.width.coerceAtLeast(1),
+      view.height.coerceAtLeast(1),
+      Bitmap.Config.ARGB_8888,
+    )
+    view.draw(Canvas(bitmap))
+
+    val distinct = buildSet {
+      for (x in 0 until bitmap.width step 17) {
+        for (y in 0 until bitmap.height step 17) add(bitmap.getPixel(x, y))
+      }
+    }
+    if (distinct.size <= 1) {
       throw AssertionError(
-        "Raster capture failed for '$label': ${error::class.java.name}: ${error.message}",
-        error,
+        "Rendered bitmap for '$label' is a single colour (${bitmap.width}x${bitmap.height}) - " +
+          "the draw produced no content, so it is not usable evidence.",
       )
     }
+
+    val file = File(evidenceDir, "$label.png")
+    file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    assertTrue("screenshot $label was written", file.length() > 0)
   }
 
   @Test
