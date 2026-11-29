@@ -111,10 +111,11 @@ class ProductDiscoveryTest {
 
     val requests = api.productRequests.map { Triple(it.categoryId, it.brandId, it.sort) }
     assertThat(requests).containsExactly(
-      // Similar products: this product's own aisle, server ranking.
-      Triple("cat-rice", null, "recommended"),
+      // Similar products: this product's own aisle, server ranking. The default
+      // order is expressed by OMITTING the parameter, so this is null on the wire.
+      Triple("cat-rice", null, null),
       // More from this brand: the brand only.
-      Triple(null, "brand-maharani", "recommended"),
+      Triple(null, "brand-maharani", null),
       // You may also like: the same aisle, but the server's discount order.
       Triple("cat-rice", null, "discount"),
     )

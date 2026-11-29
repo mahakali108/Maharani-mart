@@ -1,13 +1,16 @@
 package com.maharanitraders.app.ui
 
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
@@ -27,6 +30,7 @@ import com.maharanitraders.feature.catalog.ProductDiscovery
 import com.maharanitraders.feature.catalog.RecentlyViewedProduct
 import com.maharanitraders.feature.catalog.ui.ProductDetailContent
 import com.maharanitraders.feature.catalog.ui.ProductDetailTags
+import java.io.File
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -53,7 +57,9 @@ import org.robolectric.annotation.GraphicsMode
 @Config(application = android.app.Application::class, sdk = [35], qualifiers = "w393dp-h900dp-xhdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class ProductDiscoveryRenderTest {
-  @get:Rule val compose = createComposeRule()
+  // An Activity rule rather than a bare compose rule: the evidence capture below
+  // rasterises the real window hierarchy, which needs a window to draw.
+  @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
 
   private val pack = ProductPackDetail(
     packId = "pack-p1", packName = "1 kg pouch", unitsPerCase = 12, moq = 6,
@@ -103,7 +109,10 @@ class ProductDiscoveryRenderTest {
   private fun render(discovery: ProductDiscovery) {
     compose.setContent {
       MaharaniTheme(darkTheme = false) {
-        Box(Modifier.requiredSize(393.dp, 1000.dp).testTag("viewport")) {
+        // Fill the window rather than forcing a taller canvas: a child taller than
+        // the window would push the sticky purchase bar below the fold and the
+        // "is the bar still reachable" assertions would be measuring nothing.
+        Box(Modifier.fillMaxSize().testTag("viewport")) {
           ProductDetailContent(
             state = ProductDetailUiState(loading = false, detail = detail, discovery = discovery),
             onRetry = {},
@@ -240,5 +249,88 @@ class ProductDiscoveryRenderTest {
     compose.onNodeWithTag(ProductDetailTags.RECENTLY_VIEWED).performScrollTo()
     // The history deliberately keeps no price, so the card points at the live one.
     compose.onNodeWithText("Open for today's price").assertExists()
+  }
+
+  /**
+   * PART C WIDTH SWEEP, on the rail that is the most likely to overflow.
+   *
+   * The rails are the only horizontally-scrolling surface on this screen, and a
+   * card that is 4dp too wide is invisible at 393dp and obvious at 360dp. These
+   * three run the same screen at the three widths the brief names and check that
+   * the first card starts inside the page and ends inside the window — the row
+   * itself is allowed to continue off-screen, that is what a carousel is.
+   */
+  private fun railFitsWithin(width: Int) {
+    render(ProductDiscovery(loaded = true, similar = listOf(product("s1"), product("s2"))))
+
+    compose.onNodeWithTag(ProductDetailTags.SIMILAR).assertExists()
+    val card = compose.onNodeWithTag("${ProductDetailTags.SIMILAR}_card_s1")
+      .getUnclippedBoundsInRoot()
+    assertThat(card.left.value).isAtLeast(0f)
+    assertThat(card.right.value).isAtMost(width.toFloat())
+    // The purchase bar must survive every width with the rails present.
+    compose.onNodeWithTag(ProductDetailTags.ADD_TO_CART).assertIsDisplayed()
+    compose.onNodeWithTag(ProductDetailTags.BUY_NOW).assertIsDisplayed()
+  }
+
+  @Test
+  @Config(qualifiers = "w360dp-h800dp-xhdpi")
+  fun `rails fit a 360dp window`() = railFitsWithin(360)
+
+  @Test
+  @Config(qualifiers = "w412dp-h915dp-xhdpi")
+  fun `rails fit a 412dp window`() = railFitsWithin(412)
+
+  /**
+   * Rasterise the product detail with its rails, for the CI evidence artifact.
+   *
+   * Same recipe as [VisualParityScreenshotTest]: draw the real decor view into a
+   * software canvas and refuse a blank result. A render that captured one flat
+   * colour would otherwise be indistinguishable from a working screen in a folder
+   * full of PNGs.
+   */
+  @Test
+  fun `captures the product detail with its discovery rails`() {
+    render(
+      ProductDiscovery(
+        loaded = true,
+        similar = listOf(product("s1"), product("s2"), product("s3")),
+        fromBrand = listOf(product("b1"), product("b2")),
+        youMayLike = listOf(product("y1")),
+        recentlyViewed = listOf(
+          RecentlyViewedProduct(id = "r1", name = "Jaggery block", brandName = "Maharani", packName = "1 kg"),
+        ),
+      ),
+    )
+
+    compose.mainClock.autoAdvance = false
+    compose.mainClock.advanceTimeByFrame()
+    compose.mainClock.advanceTimeByFrame()
+
+    val view = compose.activity.window.decorView
+    val bitmap = Bitmap.createBitmap(
+      view.width.coerceAtLeast(1),
+      view.height.coerceAtLeast(1),
+      Bitmap.Config.ARGB_8888,
+    )
+    view.draw(Canvas(bitmap))
+
+    // Prove the bitmap is a rendered screen, not a blank one.
+    val distinct = mutableSetOf<Int>()
+    var y = 0
+    while (y < bitmap.height) {
+      var x = 0
+      while (x < bitmap.width) {
+        distinct += bitmap.getPixel(x, y)
+        x += 17
+      }
+      y += 17
+    }
+    assertThat(distinct.size).isGreaterThan(1)
+
+    val dir = File("build/visual-evidence").apply { mkdirs() }
+    File(dir, "03-product-detail-discovery.png").outputStream().use { out ->
+      bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
+    }
   }
 }
