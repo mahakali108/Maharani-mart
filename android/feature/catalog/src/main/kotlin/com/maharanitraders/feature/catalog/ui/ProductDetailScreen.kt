@@ -79,6 +79,17 @@ object ProductDetailTags {
   const val BUY_NOW = "product_buy_now"
   const val NOT_FOUND = "product_not_found"
   const val FAVORITE_TOGGLE = "product_favorite_toggle"
+
+  /** The discovery rails that sit directly under the gallery. */
+  const val DISCOVERY = "product_discovery"
+  const val DISCOVERY_LOADING = "product_discovery_loading"
+  const val DISCOVERY_ERROR = "product_discovery_error"
+  const val SIMILAR = "product_discovery_similar"
+  const val FROM_BRAND = "product_discovery_brand"
+  const val YOU_MAY_LIKE = "product_discovery_may_like"
+  const val RECENTLY_VIEWED = "product_discovery_recent"
+  /** The block that starts the purchase information, below the rails. */
+  const val DETAILS = "product_details_block"
 }
 
 /**
@@ -107,6 +118,8 @@ fun ProductDetailScreen(
   cartNeedsRefresh: Boolean = false,
   onRefreshCart: () -> Unit = {},
   onBuyNow: ((packId: String, quantity: Int) -> Unit)? = null,
+  /** Open a product from a discovery rail (see [ProductDetailContent]). */
+  onOpenProduct: (String) -> Unit = {},
 ) {
   val state by viewModel.state.collectAsStateWithLifecycle()
   val favorites by viewModel.favoriteState.collectAsStateWithLifecycle()
@@ -147,6 +160,7 @@ fun ProductDetailScreen(
       } ?: false,
       favoritePending = productId?.let(favorites::isPending) == true,
       onToggleFavorite = viewModel::toggleFavorite,
+      onOpenProduct = onOpenProduct,
       modifier = Modifier.padding(padding),
     )
   }
@@ -172,6 +186,16 @@ fun ProductDetailContent(
   favoritePending: Boolean = false,
   /** Null hides the favourite control (for surfaces that cannot save). */
   onToggleFavorite: (() -> Unit)? = null,
+  /**
+   * Open another product from a discovery rail. The shell pushes a NEW detail
+   * destination, so the recommendation gets its own ViewModel and back returns
+   * to this product — the two never share pack, quantity or price state.
+   */
+  onOpenProduct: (String) -> Unit = {},
+  /** "View all" for a rail; null hides the action. */
+  onViewSimilar: (() -> Unit)? = null,
+  onViewBrand: (() -> Unit)? = null,
+  onViewYouMayLike: (() -> Unit)? = null,
 ) {
   when {
     state.loading && state.detail == null -> LoadingState(message = "Loading product…")
@@ -217,8 +241,23 @@ fun ProductDetailContent(
               }
             }
 
+            // ORDER MATTERS, and it is the point of this screen: the discovery
+            // rails sit directly under the gallery, before the title, price,
+            // slab ladder and specifications. Everything below this line is the
+            // purchase information; the sticky bar stays pinned throughout.
+            ProductDiscoveryRails(
+              discovery = state.discovery,
+              onOpenProduct = onOpenProduct,
+              onViewSimilar = onViewSimilar,
+              onViewBrand = onViewBrand,
+              onViewYouMayLike = onViewYouMayLike,
+              modifier = Modifier.padding(bottom = MaharaniDimens.spaceLg),
+            )
+
             Column(
-              modifier = Modifier.padding(MaharaniDimens.pageGutter),
+              modifier = Modifier
+                .padding(MaharaniDimens.pageGutter)
+                .testTag(ProductDetailTags.DETAILS),
               verticalArrangement = Arrangement.spacedBy(MaharaniDimens.spaceMd),
             ) {
               if (state.errorMessage != null) {

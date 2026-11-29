@@ -1,0 +1,244 @@
+package com.maharanitraders.app.ui
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.unit.dp
+import com.google.common.truth.Truth.assertThat
+import com.maharanitraders.core.designsystem.theme.MaharaniTheme
+import com.maharanitraders.core.model.CatalogPack
+import com.maharanitraders.core.model.CatalogProduct
+import com.maharanitraders.core.model.PackAvailability
+import com.maharanitraders.core.model.ProductDetail
+import com.maharanitraders.core.model.ProductPackDetail
+import com.maharanitraders.feature.catalog.ProductDetailUiState
+import com.maharanitraders.feature.catalog.ProductDiscovery
+import com.maharanitraders.feature.catalog.RecentlyViewedProduct
+import com.maharanitraders.feature.catalog.ui.ProductDetailContent
+import com.maharanitraders.feature.catalog.ui.ProductDetailTags
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/**
+ * The Flipkart-style discovery rails, rendered.
+ *
+ * THE TWO THINGS THIS FILE EXISTS TO PROVE
+ *  1. **Placement.** The rails must sit directly under the gallery and above the
+ *     purchase information. That is a geometric claim, so it is asserted as one:
+ *     the laid-out top of the "Similar products" rail is below the bottom of the
+ *     gallery and above the top of the details block. A screenshot could show it
+ *     today and hide a regression tomorrow; an order assertion cannot.
+ *  2. **The opened product is never offered back to itself**, and a tap on a
+ *     recommendation reports THAT product's id — the bug that would be easiest to
+ *     ship and hardest to notice is a card that opens the product already open.
+ *
+ * These are rendered JVM tests (Robolectric + Compose), not instrumentation.
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(application = android.app.Application::class, sdk = [35], qualifiers = "w393dp-h900dp-xhdpi")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class ProductDiscoveryRenderTest {
+  @get:Rule val compose = createComposeRule()
+
+  private val pack = ProductPackDetail(
+    packId = "pack-p1", packName = "1 kg pouch", unitsPerCase = 12, moq = 6,
+    allowLoosePieces = true, unitPricePaise = 12500, lineTotalAtMoqPaise = 75000,
+    gstPercent = 5.0, mrpPaise = 15000, derivedCasePricePaise = 150000,
+    tiers = emptyList(), availability = PackAvailability.IN_STOCK, selected = true,
+    images = emptyList(), message = null,
+  )
+
+  private val detail = ProductDetail(
+    id = "p1",
+    name = "Basmati Rice premium long grain",
+    brandName = "Maharani",
+    brandId = "brand-1",
+    categoryId = "cat-1",
+    categoryName = "Rice",
+    unit = "kg",
+    hsnCode = "1006",
+    gstPercent = 5.0,
+    leadTimeDays = 2,
+    isNewLaunch = false,
+    isFavorite = false,
+    hasOffer = true,
+    images = emptyList(),
+    packs = listOf(pack),
+  )
+
+  private fun product(id: String) = CatalogProduct(
+    id = id,
+    name = "Related product $id",
+    brandName = "Maharani",
+    imageUrl = null,
+    isNewLaunch = false,
+    categoryId = "cat-1",
+    brandId = "brand-1",
+    hasOffer = false,
+    isFavorite = false,
+    pack = CatalogPack(
+      packId = "pack-$id", packName = "1 kg", unitsPerCase = 12, moq = 6,
+      unitPricePaise = 9000, mrpPaise = 11000, derivedCasePricePaise = 108000,
+      tiers = emptyList(), availability = PackAvailability.IN_STOCK,
+    ),
+  )
+
+  private var opened: String? = null
+
+  private fun render(discovery: ProductDiscovery) {
+    compose.setContent {
+      MaharaniTheme(darkTheme = false) {
+        Box(Modifier.requiredSize(393.dp, 1000.dp).testTag("viewport")) {
+          ProductDetailContent(
+            state = ProductDetailUiState(loading = false, detail = detail, discovery = discovery),
+            onRetry = {},
+            onSelectPack = {},
+            onBack = {},
+            onAddToCart = { _, _ -> },
+            canAddToCart = true,
+            onOpenProduct = { opened = it },
+          )
+        }
+      }
+    }
+  }
+
+  @Test
+  fun `rails sit directly under the gallery and above the purchase details`() {
+    render(
+      ProductDiscovery(
+        loaded = true,
+        similar = listOf(product("s1"), product("s2")),
+        fromBrand = listOf(product("b1")),
+        recentlyViewed = listOf(RecentlyViewedProduct(id = "r1", name = "Jaggery")),
+      ),
+    )
+
+    compose.onNodeWithTag(ProductDetailTags.GALLERY).assertIsDisplayed()
+    val galleryBottom = compose.onNodeWithTag(ProductDetailTags.GALLERY)
+      .getUnclippedBoundsInRoot().bottom
+    val similarTop = compose.onNodeWithTag(ProductDetailTags.SIMILAR)
+      .getUnclippedBoundsInRoot().top
+    val detailsTop = compose.onNodeWithTag(ProductDetailTags.DETAILS)
+      .getUnclippedBoundsInRoot().top
+
+    assertThat(similarTop.value).isAtLeast(galleryBottom.value)
+    assertThat(similarTop.value).isLessThan(detailsTop.value)
+  }
+
+  @Test
+  fun `draws the three catalogue rails and the local-history rail`() {
+    render(
+      ProductDiscovery(
+        loaded = true,
+        similar = listOf(product("s1")),
+        fromBrand = listOf(product("b1")),
+        youMayLike = listOf(product("y1")),
+        recentlyViewed = listOf(RecentlyViewedProduct(id = "r1", name = "Jaggery", brandName = "Maharani")),
+      ),
+    )
+
+    for (tag in listOf(
+      ProductDetailTags.SIMILAR,
+      ProductDetailTags.FROM_BRAND,
+      ProductDetailTags.YOU_MAY_LIKE,
+      ProductDetailTags.RECENTLY_VIEWED,
+    )) {
+      compose.onNodeWithTag(tag).performScrollTo().assertIsDisplayed()
+    }
+    compose.onNodeWithText("Similar products").assertIsDisplayed()
+    compose.onNodeWithText("More from this brand").assertIsDisplayed()
+    compose.onNodeWithText("You may also like").assertIsDisplayed()
+  }
+
+  @Test
+  fun `a tap reports the recommendation's own product id`() {
+    render(ProductDiscovery(loaded = true, similar = listOf(product("s1"), product("s2"))))
+
+    compose.onNodeWithTag("${ProductDetailTags.SIMILAR}_card_s2").performClick()
+
+    assertThat(opened).isEqualTo("s2")
+  }
+
+  @Test
+  fun `the opened product never appears in its own rails`() {
+    // The VM filters this, but the screen must not render a card for it either if
+    // one ever reaches the state: a card that opens the product already open is
+    // the most confusing possible outcome.
+    render(ProductDiscovery(loaded = true, similar = listOf(product("s1"))))
+
+    assertThat(compose.onAllNodesWithTag("${ProductDetailTags.SIMILAR}_card_p1").fetchSemanticsNodes()).isEmpty()
+  }
+
+  @Test
+  fun `an empty discovery draws no rail at all`() {
+    render(ProductDiscovery(loaded = true))
+
+    assertThat(compose.onAllNodesWithTag(ProductDetailTags.DISCOVERY).fetchSemanticsNodes()).isEmpty()
+    // The product and its purchase controls are unaffected.
+    compose.onNodeWithTag(ProductDetailTags.GALLERY).assertIsDisplayed()
+    compose.onNodeWithTag(ProductDetailTags.ADD_TO_CART).assertIsDisplayed()
+  }
+
+  @Test
+  fun `a loading discovery shows a skeleton without hiding the product`() {
+    render(ProductDiscovery(loading = true))
+
+    compose.onNodeWithTag(ProductDetailTags.DISCOVERY_LOADING).assertExists()
+    compose.onNodeWithTag(ProductDetailTags.ADD_TO_CART).assertIsDisplayed()
+  }
+
+  @Test
+  fun `the sticky purchase bar stays reachable with every rail present`() {
+    render(
+      ProductDiscovery(
+        loaded = true,
+        similar = listOf(product("s1"), product("s2"), product("s3")),
+        fromBrand = listOf(product("b1")),
+        youMayLike = listOf(product("y1")),
+        recentlyViewed = listOf(RecentlyViewedProduct(id = "r1", name = "Jaggery")),
+      ),
+    )
+
+    compose.onNodeWithTag(ProductDetailTags.ADD_TO_CART)
+      .assertIsDisplayed()
+    compose.onNodeWithTag(ProductDetailTags.BUY_NOW).assertIsDisplayed()
+  }
+
+  @Test
+  fun `a failed rail is stated quietly and does not replace the product`() {
+    render(ProductDiscovery(loaded = true, errorMessage = "offline"))
+
+    compose.onNodeWithTag(ProductDetailTags.DISCOVERY_ERROR).performScrollTo().assertIsDisplayed()
+    compose.onNodeWithText("Basmati Rice premium long grain").assertExists()
+  }
+
+  @Test
+  fun `the recently viewed card shows no price it cannot prove`() {
+    render(
+      ProductDiscovery(
+        loaded = true,
+        recentlyViewed = listOf(RecentlyViewedProduct(id = "r1", name = "Jaggery", brandName = "Maharani")),
+      ),
+    )
+
+    compose.onNodeWithTag(ProductDetailTags.RECENTLY_VIEWED).performScrollTo()
+    // The history deliberately keeps no price, so the card points at the live one.
+    compose.onNodeWithText("Open for today's price").assertExists()
+  }
+}

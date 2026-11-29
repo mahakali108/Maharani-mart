@@ -678,12 +678,23 @@ private fun RoutedShell(
                 cartViewModel.addCartLine(packId, qty)
                 navController.navigate(MaharaniRoutes.CART) { launchSingleTop = true }
               },
+              // A recommendation opens its OWN detail destination. Pushing a new
+              // entry (rather than replacing this one) gives it a separate
+              // ViewModel and a separate back-stack entry, so its pack,
+              // quantity and price state can never be mixed with this product's,
+              // and Back returns here.
+              onOpenProduct = { recommendedId ->
+                navController.navigate(MaharaniRoutes.productDetail(recommendedId))
+              },
             )
           } else {
             ProductDetailScreen(
               onBack = { navController.popBackStack() },
               onAddToCart = { _, _ -> },
               canAddToCart = false,
+              onOpenProduct = { recommendedId ->
+                navController.navigate(MaharaniRoutes.productDetail(recommendedId))
+              },
             )
           }
         }

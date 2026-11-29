@@ -308,6 +308,16 @@ data class ProductDetail(
   val id: String,
   val name: String,
   val brandName: String?,
+  /**
+   * The brand's id, used by the product-detail discovery rails to ask the
+   * catalogue for "more from this brand".
+   *
+   * The server has always sent it (`ProductDetailDto.brandId`, filled from
+   * `product.brand_id`); the mapper simply dropped it, so the app could name a
+   * brand but could not ask for its other products without fuzzy-matching the
+   * name. Null when the product has no brand.
+   */
+  val brandId: String? = null,
   val categoryId: String?,
   val categoryName: String?,
   val unit: String,

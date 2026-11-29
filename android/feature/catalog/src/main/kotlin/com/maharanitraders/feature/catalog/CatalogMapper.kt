@@ -208,6 +208,7 @@ object CatalogMapper {
     id = dto.id,
     name = dto.name,
     brandName = dto.brandName.orNullIfBlank(),
+    brandId = dto.brandId.orNullIfBlank(),
     categoryId = dto.categoryId.orNullIfBlank(),
     categoryName = dto.categoryName.orNullIfBlank(),
     unit = dto.unit,
