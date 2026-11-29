@@ -65,12 +65,32 @@ data class CatalogCategoriesDto(
   val categories: List<CatalogCategoryDto> = emptyList(),
 )
 
+/**
+ * A brand, with the presentation fields the PREMIUM BRAND SHOWCASE reads (0114).
+ *
+ * Every presentation field has a default so a server that predates the migration
+ * still decodes, and so an inserted key never crashes the home screen. They are
+ * NULLABLE on purpose: `null` means "the Super Admin has not configured this",
+ * which the UI renders as the brand's own initials / a quiet band — never as an
+ * invented logo or a made-up tagline.
+ */
 @Serializable
 data class CatalogBrandDto(
   val id: String,
   val name: String,
   val logoUrl: String? = null,
   val productCount: Int? = null,
+  /** Brand detail cover artwork. Null = no cover uploaded. */
+  val coverUrl: String? = null,
+  val description: String? = null,
+  /** The Super Admin's own flag, not a computed popularity score. */
+  val isFeatured: Boolean = false,
+  val displayOrder: Int = 0,
+  val promoHeadline: String? = null,
+  val promoBody: String? = null,
+  val promoCtaLabel: String? = null,
+  /** Already resolved by the server to a safe route or an http(s) URL. */
+  val promoLinkUrl: String? = null,
 )
 
 @Serializable
@@ -78,6 +98,16 @@ data class CatalogBrandsDto(
   val brands: List<CatalogBrandDto> = emptyList(),
 )
 
+/**
+ * A promotional banner, with the banner-studio fields (0114).
+ *
+ * The server parses the stored `layout` jsonb with the SAME function the web
+ * renderer uses and sends the resolved numbers, so Compose never decodes free-form
+ * JSON and cannot disagree with the PWA about a crop, a focal point or a radius.
+ *
+ * Every field defaults, and every nullable field stays nullable: an unset value
+ * means "use the app's own default", not "zero".
+ */
 @Serializable
 data class PromoBannerDto(
   val id: String,
@@ -86,6 +116,32 @@ data class PromoBannerDto(
   val imageUrl: String? = null,
   val ctaLabel: String? = null,
   val linkUrl: String? = null,
+  /** 4:3 mobile rendition; the desktop artwork is the fallback. */
+  val imageUrlMobile: String? = null,
+  val description: String? = null,
+  val badgeText: String? = null,
+  /** Accessible description; the UI falls back to [title]. */
+  val altText: String? = null,
+  /** Which slot this banner fills (`homepage_hero`, `homepage_secondary`, …). */
+  val placement: String = "homepage_hero",
+  /** 0–100 scrim opacity over the artwork. */
+  val overlayOpacity: Int = 0,
+  val bgColor: String? = null,
+  val textColor: String? = null,
+  val gradientFrom: String? = null,
+  val gradientTo: String? = null,
+  /** Countdown target in epoch millis, or null when the studio shows none. */
+  val countdownEndsAtMs: Long? = null,
+  /** Focal point and crop, already resolved server-side. */
+  val focalX: Int = 50,
+  val focalY: Int = 50,
+  val zoom: Int = 100,
+  val desktopAspect: Double = 3.0,
+  val mobileAspect: Double = 1.3333333333333333,
+  val radiusPx: Int = 16,
+  val textAlign: String = "left",
+  val ctaShape: String = "rounded",
+  val ctaBg: String? = null,
 )
 
 @Serializable

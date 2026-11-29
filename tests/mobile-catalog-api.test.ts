@@ -404,6 +404,54 @@ beforeEach(() => {
 // 1. Session and role gates
 // ---------------------------------------------------------------------------
 
+/**
+ * Wire shapes with the studio fields (0114) filled in at their DEFAULTS.
+ *
+ * Written as builders rather than literals so the assertions stay readable and
+ * so the "nothing configured" case is explicit: a row that predates the studio
+ * still reaches the app as a 3:1 hero, left-aligned, with no badge and no
+ * countdown. Any assertion that differs from these is a real configuration.
+ */
+function brandWire(overrides: Record<string, unknown>) {
+  return {
+    coverUrl: null,
+    description: null,
+    isFeatured: false,
+    displayOrder: 0,
+    promoHeadline: null,
+    promoBody: null,
+    promoCtaLabel: null,
+    promoLinkUrl: null,
+    ...overrides,
+  };
+}
+
+function bannerWire(overrides: Record<string, unknown>) {
+  return {
+    imageUrlMobile: null,
+    description: null,
+    badgeText: null,
+    altText: null,
+    placement: 'homepage_hero',
+    overlayOpacity: 0,
+    bgColor: null,
+    textColor: null,
+    gradientFrom: null,
+    gradientTo: null,
+    countdownEndsAtMs: null,
+    focalX: 50,
+    focalY: 50,
+    zoom: 100,
+    desktopAspect: 3,
+    mobileAspect: 4 / 3,
+    radiusPx: 16,
+    textAlign: 'left',
+    ctaShape: 'rounded',
+    ctaBg: null,
+    ...overrides,
+  };
+}
+
 describe('catalogue endpoints enforce the same session gates as the rest of the API', () => {
   const endpoints: [string, (req: Request) => Promise<Response>][] = [
     ['/api/mobile/v1/catalog/products', listProducts],
@@ -793,10 +841,12 @@ describe('GET /api/mobile/v1/catalog/categories and /brands', () => {
   it('returns real brands, ordered by name', async () => {
     install(threeProductTables());
     const payload = await body(await listBrands(request('/api/mobile/v1/catalog/brands')));
-    // `order('name')`, so "Fortune" precedes "Maharani".
+    // `order('name')`, so "Fortune" precedes "Maharani". The presentation
+    // fields (0114) come through with neutral values when nothing is configured:
+    // no cover, no copy, not featured — never invented brand data.
     expect(payload.data.brands).toEqual([
-      { id: BRAND_2, name: 'Fortune', logoUrl: null, productCount: 1 },
-      { id: BRAND_1, name: 'Maharani', logoUrl: null, productCount: 2 },
+      brandWire({ id: BRAND_2, name: 'Fortune', logoUrl: null, productCount: 1 }),
+      brandWire({ id: BRAND_1, name: 'Maharani', logoUrl: null, productCount: 2 }),
     ]);
   });
 
@@ -912,14 +962,14 @@ describe('GET /api/mobile/v1/home', () => {
 
     const payload = await body(await getHome(request('/api/mobile/v1/home')));
     expect(payload.data.banners).toEqual([
-      {
+      bannerWire({
         id: '99999999-0000-4000-8000-000000000001',
         title: 'Diwali wholesale deals',
         subtitle: 'Up to 12% off cases',
         imageUrl: 'https://ref.supabase.co/storage/v1/object/public/banners/diwali.jpg',
         ctaLabel: 'Shop now',
         linkUrl: '/retailer/catalog',
-      },
+      }),
     ]);
     expect((payload.data.categories as unknown[]).length).toBe(2);
     expect((payload.data.products as unknown[]).length).toBe(3);

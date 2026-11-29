@@ -33,6 +33,9 @@ import { normalizeAvailabilityState } from '@/lib/retailer/availability';
 import { toPaise } from '@/lib/retailer/case-pricing';
 import { resolveMediaUrl } from '@/lib/media/refs';
 import { isBannerVisible, resolveBannerTarget } from '@/lib/retailer/banner-target';
+import { parseBannerLayout } from '@/lib/storefront/banner-design';
+import { isBannerPlacement } from '@/lib/storefront/banner-placements';
+import { bannerCountdown } from '@/lib/storefront/banner-schedule';
 import type { PricedCatalogCard } from '@/lib/retailer/catalog';
 
 /** The only availability values the customer-facing API may emit. */
@@ -319,6 +322,15 @@ export interface MobileBrandRow {
   id: string;
   name: string;
   logo_url: string | null;
+  /** Presentation columns (0114). Absent until the migration is applied. */
+  cover_url?: string | null;
+  description?: string | null;
+  is_featured?: boolean | null;
+  display_order?: number | null;
+  promo_headline?: string | null;
+  promo_body?: string | null;
+  promo_cta_label?: string | null;
+  promo_link_url?: string | null;
 }
 
 export interface MobileCatalogBrand {
@@ -326,6 +338,17 @@ export interface MobileCatalogBrand {
   name: string;
   logoUrl: string | null;
   productCount: number | null;
+  /** Brand page cover artwork, uploaded by a Super Admin. */
+  coverUrl?: string | null;
+  description?: string | null;
+  /** The Super Admin's own flag — never a computed popularity score. */
+  isFeatured?: boolean;
+  /** Ordering the brand rails use. */
+  displayOrder?: number;
+  promoHeadline?: string | null;
+  promoBody?: string | null;
+  promoCtaLabel?: string | null;
+  promoLinkUrl?: string | null;
 }
 
 export function toMobileBrands(
@@ -337,6 +360,16 @@ export function toMobileBrands(
     name: row.name,
     logoUrl: resolveMediaUrl(row.logo_url),
     productCount: counts === null ? null : counts.get(row.id) ?? 0,
+    // Optional keys: the native client's DTO treats them as nullable with
+    // defaults, so an older project (no 0114) still deserialises.
+    coverUrl: resolveMediaUrl(row.cover_url ?? null),
+    description: row.description ?? null,
+    isFeatured: !!row.is_featured,
+    displayOrder: row.display_order ?? 0,
+    promoHeadline: row.promo_headline ?? null,
+    promoBody: row.promo_body ?? null,
+    promoCtaLabel: row.promo_cta_label ?? null,
+    promoLinkUrl: row.promo_link_url ?? null,
   }));
 }
 
@@ -356,6 +389,19 @@ export interface MobileBannerRow {
   area_id: string | null;
   starts_at: string | null;
   ends_at: string | null;
+  /** Studio columns (0114). Absent until the migration is applied. */
+  image_url_mobile?: string | null;
+  description?: string | null;
+  badge_text?: string | null;
+  alt_text?: string | null;
+  placement?: string | null;
+  overlay_opacity?: number | null;
+  bg_color?: string | null;
+  text_color?: string | null;
+  gradient_from?: string | null;
+  gradient_to?: string | null;
+  show_countdown?: boolean | null;
+  layout?: unknown;
 }
 
 export interface MobileBanner {
@@ -366,6 +412,32 @@ export interface MobileBanner {
   ctaLabel: string | null;
   /** Safe navigation target, or null when the stored link is not navigable. */
   linkUrl: string | null;
+  /** 4:3 mobile rendition; the desktop artwork is the fallback. */
+  imageUrlMobile?: string | null;
+  description?: string | null;
+  badgeText?: string | null;
+  /** Accessible label; defaults to the title on the client. */
+  altText?: string | null;
+  /** Which slot this banner fills, so the app can pick its own layout. */
+  placement?: string;
+  /** 0–100. The app draws its own scrim at this opacity. */
+  overlayOpacity?: number;
+  bgColor?: string | null;
+  textColor?: string | null;
+  gradientFrom?: string | null;
+  gradientTo?: string | null;
+  /** Countdown target in epoch milliseconds, or null when none is shown. */
+  countdownEndsAtMs?: number | null;
+  /** Parsed design controls, already validated server-side. */
+  focalX?: number;
+  focalY?: number;
+  zoom?: number;
+  desktopAspect?: number;
+  mobileAspect?: number;
+  radiusPx?: number;
+  textAlign?: string;
+  ctaShape?: string;
+  ctaBg?: string | null;
 }
 
 /**
@@ -387,14 +459,41 @@ export function toMobileBanners(
 ): MobileBanner[] {
   return rows
     .filter((banner) => isBannerVisible(banner, areaId, nowMs))
-    .map((banner) => ({
-      id: banner.id,
-      title: banner.title,
-      subtitle: banner.subtitle ?? null,
-      imageUrl: resolveMediaUrl(banner.image_url),
-      ctaLabel: banner.cta_label ?? null,
-      linkUrl: resolveBannerTarget(banner.link_url, siteUrl)?.href ?? null,
-    }));
+    .map((banner) => {
+      // The SAME parser the web renderer uses. A corrupt `layout` therefore
+      // degrades to the documented 3:1 hero on the app too, instead of throwing
+      // inside the Kotlin decoder.
+      const { layout } = parseBannerLayout(banner.layout, isBannerPlacement(banner.placement) ? banner.placement : 'homepage_hero');
+      const countdown = bannerCountdown({ show_countdown: !!banner.show_countdown, ends_at: banner.ends_at }, nowMs);
+      return {
+        id: banner.id,
+        title: banner.title,
+        subtitle: banner.subtitle ?? null,
+        imageUrl: resolveMediaUrl(banner.image_url),
+        ctaLabel: banner.cta_label ?? null,
+        linkUrl: resolveBannerTarget(banner.link_url, siteUrl)?.href ?? null,
+        imageUrlMobile: resolveMediaUrl(banner.image_url_mobile ?? null),
+        description: banner.description ?? null,
+        badgeText: banner.badge_text ?? null,
+        altText: banner.alt_text ?? null,
+        placement: isBannerPlacement(banner.placement) ? banner.placement : 'homepage_hero',
+        overlayOpacity: Math.max(0, Math.min(100, Number(banner.overlay_opacity ?? 0) || 0)),
+        bgColor: banner.bg_color ?? null,
+        textColor: banner.text_color ?? null,
+        gradientFrom: banner.gradient_from ?? null,
+        gradientTo: banner.gradient_to ?? null,
+        countdownEndsAtMs: countdown ? Date.parse(countdown.endsAt) : null,
+        focalX: layout.focalX,
+        focalY: layout.focalY,
+        zoom: layout.zoom,
+        desktopAspect: layout.desktopAspect,
+        mobileAspect: layout.mobileAspect,
+        radiusPx: layout.radiusPx,
+        textAlign: layout.textAlign,
+        ctaShape: layout.ctaShape,
+        ctaBg: layout.ctaBg,
+      };
+    });
 }
 
 // ---------------------------------------------------------------------------

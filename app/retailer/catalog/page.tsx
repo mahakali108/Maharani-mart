@@ -5,7 +5,7 @@ import { Boxes, ChevronRight, Coffee, Cookie, Milk, Package, Soup, Sparkles } fr
 import { createClient } from '@/lib/supabase/server';
 import { requireUser } from '@/lib/auth/session';
 import { AdminEmptyState } from '@/components/admin/empty-state';
-import { CompareGrid } from '@/components/retailer/compare-grid';
+import { CatalogGrid } from '@/components/retailer/catalog-grid';
 import { CatalogFilters } from '@/components/retailer/catalog-filters';
 import { SearchField } from '@/components/retailer/search-field';
 import { cn } from '@/lib/utils/cn';
@@ -382,15 +382,13 @@ export default async function RetailerCatalogPage({
           </div>
         </div>
       ) : (
-        <>
-          <CompareGrid
-            cards={cards}
-            loader={loadMoreCatalog}
-            initialCursor={firstBatch.nextCursor}
-            initialHasMore={Boolean(firstBatch.nextCursor)}
-            resetKey={catalogHref(filterValues)}
-          />
-        </>
+        <CatalogGrid
+          cards={cards}
+          loader={loadMoreCatalog}
+          initialCursor={firstBatch.nextCursor}
+          initialHasMore={Boolean(firstBatch.nextCursor)}
+          resetKey={catalogHref(filterValues)}
+        />
       )}
     </div>
   );

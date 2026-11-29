@@ -84,6 +84,7 @@ export async function uploadMedia(
 const DELETABLE_BUCKETS: ReadonlySet<string> = new Set([
   'product-images',
   'brand-logos',
+  'brand-covers',
   'category-images',
   'banners',
   'banner-drafts',

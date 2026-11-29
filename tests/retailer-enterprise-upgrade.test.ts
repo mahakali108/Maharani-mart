@@ -127,7 +127,9 @@ describe('catalog list wiring', () => {
   // (server-rendered) batch and every scrolled batch share one query.
   const batches = read('lib/retailer/catalog-batches.ts');
   const page = read('app/retailer/catalog/page.tsx');
-  const grid = read('components/retailer/compare-grid.tsx');
+  // The catalog's grid owns its rows so batches append without a layout jump.
+  // Comparison was removed; the grid that remains is `catalog-grid.tsx`.
+  const grid = read('components/retailer/catalog-grid.tsx');
 
   it('streams batches from the database when it safely can', () => {
     expect(batches).toContain('applyCursor(');

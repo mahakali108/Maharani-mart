@@ -55,12 +55,6 @@ const val FAVORITE_TOGGLE_TAG = "catalog_favorite_toggle"
 const val ADD_TO_CART_TAG = "catalog_add_to_cart"
 
 /**
- * Test tag of the card's compare control. The product id is appended so a UI
- * test can address one card in a grid of many.
- */
-const val COMPARE_TOGGLE_TAG = "catalog_compare_toggle"
-
-/**
  * The quantity a quick add sends: the pack's MOQ, never a smaller number.
  *
  * The server re-validates MOQ, stock and price on every cart write, so this is
@@ -139,12 +133,8 @@ fun ProductCard(
   onSelectQuantity: (() -> Unit)? = null,
   /** True while THIS card's add is in flight; shows a spinner in place of the label. */
   addPending: Boolean = false,
-  /** Null hides the control: not every grid offers comparison. */
-  onToggleCompare: (() -> Unit)? = null,
   /** Whether this card is parked in the comparison tray. */
-  compareSelected: Boolean = false,
   /** True when the tray is full, so the control can explain a refused tap. */
-  compareFull: Boolean = false,
 ) {
   val pack = product.pack
   val outOfStock = pack?.availability == PackAvailability.OUT_OF_STOCK
@@ -334,31 +324,6 @@ fun ProductCard(
           }
         }
 
-        if (onToggleCompare != null) {
-          // A text control, not a bare glyph: "Compare" says what the tap does,
-          // and the state is carried by the WORD (Added / Compare) as well as
-          // by colour, so it is readable without colour perception.
-          TextButton(
-            onClick = onToggleCompare,
-            enabled = compareSelected || !compareFull,
-            modifier = Modifier
-              .fillMaxWidth()
-              .heightIn(min = MaharaniDimens.touchTarget)
-              .testTag("${COMPARE_TOGGLE_TAG}_${product.id}"),
-            contentPadding = PaddingValues(horizontal = 4.dp),
-          ) {
-            Text(
-              text = when {
-                compareSelected -> "✓ Comparing"
-                compareFull -> "Compare (${com.maharanitraders.feature.catalog.ProductCompare.MAX_PRODUCTS} max)"
-                else -> "Compare"
-              },
-              style = MaterialTheme.typography.labelSmall,
-              maxLines = 1,
-              overflow = TextOverflow.Ellipsis,
-            )
-          }
-        }
       }
     }
   }

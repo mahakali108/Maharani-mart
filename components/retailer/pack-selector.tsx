@@ -31,6 +31,8 @@ import {
 } from '@/lib/retailer/case-pricing';
 import { calculateRetailerPiecePrice, type RetailerPiecePricing } from '@/lib/retailer/retailer-pricing';
 import { RetailerLineBreakdown } from '@/components/retailer/pricing-schedule';
+import { QuantitySheet, quantityTriggerLabel } from '@/components/retailer/quantity-sheet';
+import { buildQuantityOfferSummary, quantityRangeLabel } from '@/lib/retailer/quantity-offers';
 import { cn } from '@/lib/utils/cn';
 
 export interface MultiPricePack {
@@ -121,6 +123,19 @@ export function PackSelector({
   const [pendingPackId, setPendingPackId] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
+  /**
+   * The quantity chooser: WHICH pack, at WHICH quantity, and whether it is a new
+   * line or an adjustment of one already in the cart. One sheet at a time, so
+   * there is never a second authoritative quantity editor on the page.
+   */
+  const [sheet, setSheet] = useState<{
+    pack: MultiPricePack;
+    qty: number;
+    mode: 'add' | 'update';
+    cartItemId: string | null;
+    inCartQuantity: number;
+  } | null>(null);
+
   // Inline feedback state
   const [packErrors, setPackErrors] = useState<Record<string, string | null>>({});
   const [packSuccess, setPackSuccess] = useState<Record<string, string | null>>({});
@@ -141,6 +156,38 @@ export function PackSelector({
       moq: pack.moq,
       derivedPiecePrice: pack.derivedPiecePrice,
     });
+  }
+
+  /**
+   * Everything the ladder and the chooser need about "this pack at this
+   * quantity", from the ONE summary call that owns the arithmetic.
+   */
+  function quoteFor(pack: MultiPricePack, qty: number) {
+    return buildQuantityOfferSummary({
+      quantity: qty,
+      tiers: pack.tiers,
+      unitsPerCase: pack.units_per_case,
+      derivedPiecePrice: pack.derivedPiecePrice,
+      gstPercent,
+      moq: pack.moq,
+      mrp: pack.mrp,
+    });
+  }
+
+  /**
+   * Open the chooser. `qty` seeds the picker (a tapped ladder step, or the
+   * quantity already on the line); `mode` decides whether the sheet ADDS a line
+   * or SETS an existing one exactly.
+   */
+  function openSheet(entry: {
+    pack: MultiPricePack;
+    qty: number;
+    mode: 'add' | 'update';
+    cartItemId: string | null;
+    inCartQuantity: number;
+  }) {
+    setGeneralError(null);
+    setSheet(entry);
   }
 
   // The purchase card always belongs to exactly one pack: the switcher's
@@ -435,6 +482,7 @@ export function PackSelector({
           const packSuccessMsg = packSuccess[pack.id];
           const isSelectedVariant = pack.id === effectiveSelectedId;
           const pricing = pricingFor(pack, qty);
+          const quote = quoteFor(pack, qty);
           const suggestions = suggestedQuantities({
             unitsPerCase: pack.units_per_case,
             moq: pack.moq,
@@ -518,8 +566,17 @@ export function PackSelector({
                   ) : qty === 0 ? (
                     <button
                       type="button"
-                      onClick={() => handleIncrement(pack)}
+                      onClick={() =>
+                        openSheet({
+                          pack,
+                          qty: Math.max(1, pack.moq),
+                          mode: 'add',
+                          cartItemId: null,
+                          inCartQuantity: 0,
+                        })
+                      }
                       disabled={isCurrentPending}
+                      aria-label={quantityTriggerLabel(`${productName} - ${pack.pack_name}`)}
                       className="flex h-11 items-center gap-1 rounded-xl border border-action-500 bg-white px-3.5 text-[11px] font-bold text-action-700 transition hover:border-action-400 hover:bg-action-50 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action-600"
                     >
                       <Plus className="h-3.5 w-3.5" />
@@ -662,12 +719,22 @@ export function PackSelector({
                       Remove from cart
                     </button>
                   ) : qty === 0 ? (
-                    // One-tap add: drops the pack's MOQ (minimum order)
-                    // straight into the cart — the server re-validates.
+                    // Quantity-first: the tap opens the chooser at the MOQ
+                    // instead of silently adding one minimum order. Nothing
+                    // reaches the cart until the customer has seen the total.
                     <button
                       type="button"
-                      onClick={() => handleAddSinglePack(pack, Math.max(1, pack.moq))}
+                      onClick={() =>
+                        openSheet({
+                          pack,
+                          qty: Math.max(1, pack.moq),
+                          mode: 'add',
+                          cartItemId: null,
+                          inCartQuantity: 0,
+                        })
+                      }
                       disabled={isCurrentPending}
+                      aria-label={quantityTriggerLabel(`${productName} - ${pack.pack_name}`)}
                       className="flex min-h-[2.75rem] items-center justify-center px-2 py-2 text-center leading-tight gap-1.5 rounded-xl bg-action-600 text-xs font-bold text-white shadow-sm transition hover:bg-action-700 disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action-600"
                     >
                       {isCurrentPending ? (
@@ -726,44 +793,38 @@ export function PackSelector({
                   </button>
                 </div>
 
-                {/* Quick quantities — small chips from the engine's own
-                    suggestions (tier boundaries included), never hardcoded. */}
-                {suggestions.length > 1 ? (
-                  <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                    <span className="text-[9px] font-semibold uppercase tracking-wide text-slate-600">
-                      Quick pick
-                    </span>
-                    {suggestions.map((value) => (
-                      <button
-                        key={value}
-                        type="button"
-                        disabled={isCurrentPending}
-                        onClick={() => setQuantity(pack, value)}
-                        aria-pressed={qty === value}
-                        aria-label={`Set quantity to ${value} pieces`}
-                        className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border px-2 text-[10px] font-bold transition disabled:opacity-50 ${
-                          qty === value
-                            ? 'border-slate-900 bg-slate-900 text-white'
-                            : 'border-slate-400 bg-white text-slate-600 hover:border-primary-500 hover:text-primary-700'
-                        }`}
-                      >
-                        {value}
-                      </button>
-                    ))}
-                  </div>
-                ) : null}
+                {/* Quantity-first ladder, built from this pack's REAL slabs.
 
-                {/* Live piece breakdown from the canonical engine */}
+                    The pills are the sheet's own ranges, so tapping one opens the
+                    chooser already on that step; the table underneath is what the
+                    customer came to see (what a bigger order actually saves) and it
+                    is generated by buildQuantityOfferRows, i.e. by the same engine
+                    that prices the cart — never a hardcoded percentage. */}
+                <QuantityLadder
+                  quote={quote}
+                  suggestions={suggestions}
+                  disabled={isCurrentPending}
+                  onPick={(value) => setQuantity(pack, value)}
+                  onInspect={(value) =>
+                    openSheet({
+                      pack,
+                      qty: value,
+                      cartItemId: inCartMap[pack.id]?.cartItemId ?? null,
+                      inCartQuantity: inCartMap[pack.id]?.quantity ?? 0,
+                      mode: (inCartMap[pack.id]?.quantity ?? 0) > 0 ? 'update' : 'add',
+                    })
+                  }
+                />
+
+                {/* The line total for the CURRENT quantity, from the canonical
+                    engine. The ladder above answers "what if I ordered more". */}
                 {qty > 0 ? (
                   <RetailerLineBreakdown className="mt-2.5" pricing={pricing} />
-                ) : (
-                  <p className="mt-2 text-[10px] text-slate-600">
-                    Enter any quantity — bulk quantities earn a better per-piece rate.
-                  </p>
-                )}
+                ) : null}
 
                 {/* Live MOQ validation — mirrors the rule the server enforces
-                    before anything is written to the cart. */}
+                    before anything is written to the cart. Without this the
+                    Add button would simply be disabled with no reason given. */}
                 {qty > 0 && qty < pack.moq ? (
                   <p
                     role="alert"
@@ -846,6 +907,48 @@ export function PackSelector({
         </div>
       </div>
 
+      {/* One quantity chooser for the page. In `update` mode it SETS the
+          existing line to the chosen quantity (never merges into it); in `add`
+          mode it writes a new line. Either way the action receives only
+          (packId | cartItemId, pieces) and the server re-prices and re-validates. */}
+      {sheet ? (
+        <QuantitySheet
+          open
+          onClose={() => setSheet(null)}
+          productName={productName}
+          gstPercent={gstPercent}
+          mode={sheet.mode}
+          pack={{
+            id: sheet.pack.id,
+            pack_name: sheet.pack.pack_name,
+            units_per_case: sheet.pack.units_per_case,
+            mrp: sheet.pack.mrp,
+            moq: sheet.pack.moq,
+            derivedPiecePrice: sheet.pack.derivedPiecePrice,
+            tiers: sheet.pack.tiers,
+            // The catalogue payload publishes a status, not a count: an unknown
+            // stock figure must not become an invented client-side ceiling.
+            stockAvailable: null,
+            inCartQuantity: sheet.inCartQuantity,
+            cartItemId: sheet.cartItemId,
+          }}
+          onAdded={(pieces) => {
+            setQuantities((prev) => ({ ...prev, [sheet.pack.id]: pieces }));
+            setInCartMap((prev) => ({
+              ...prev,
+              [sheet.pack.id]: { quantity: pieces, cartItemId: prev[sheet.pack.id]?.cartItemId ?? null },
+            }));
+            setPackErrors((prev) => ({ ...prev, [sheet.pack.id]: null }));
+            setPackSuccess((prev) => ({
+              ...prev,
+              [sheet.pack.id]: `${pieces} pcs of ${sheet.pack.pack_name} saved to cart`,
+            }));
+            setSheet(null);
+            router.refresh();
+          }}
+        />
+      ) : null}
+
       {/* Mobile sticky cart summary — the single fixed bar on this page.
           Sits above the bottom navigation and respects the same safe-area
           inset, so the two never overlap. Shows the real server-computed
@@ -921,5 +1024,124 @@ export function PackSelector({
         </aside>
       ) : null}
     </section>
+  );
+}
+
+/**
+ * The quantity ladder on the purchase card.
+ *
+ * Three things, in the order a shopkeeper needs them:
+ *   1. QUICK STEPS — the pack's own slab boundaries (via `suggestedQuantities`,
+ *      which reads the real tiers), so nobody has to do arithmetic to reach a
+ *      better rate;
+ *   2. the LADDER — range, rate, discount and per-piece saving, generated by
+ *      `buildQuantityOfferSummary`. A pack with one price gets one honest row;
+ *   3. one CHOOSE QUANTITY trigger, which opens the sheet seeded with whatever
+ *      step was tapped.
+ *
+ * The current row is marked with colour AND a word ("CURRENT"), because colour
+ * alone is not a label. Nothing here computes a price: every figure comes from
+ * `QuantityOfferSummary`.
+ */
+function QuantityLadder({
+  quote,
+  suggestions,
+  disabled,
+  onPick,
+  onInspect,
+}: {
+  quote: ReturnType<typeof buildQuantityOfferSummary>;
+  suggestions: number[];
+  disabled: boolean;
+  onPick: (value: number) => void;
+  onInspect: (value: number) => void;
+}) {
+  const current = quote.progress.current;
+  const seed = current?.minQuantity ?? suggestions[0] ?? 1;
+
+  return (
+    <div className="mt-2.5">
+      {suggestions.length > 1 ? (
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="text-[9px] font-semibold uppercase tracking-wide text-slate-600">Quick pick</span>
+          {suggestions.map((value) => (
+            <button
+              key={value}
+              type="button"
+              disabled={disabled}
+              onClick={() => onPick(value)}
+              aria-pressed={current ? value >= current.minQuantity && (current.maxQuantity === null || value <= current.maxQuantity) : false}
+              aria-label={`Set quantity to ${value} pieces`}
+              className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-slate-400 bg-white px-2 text-[10px] font-bold text-slate-600 transition hover:border-primary-500 hover:text-primary-700 disabled:opacity-50 aria-pressed:border-slate-900 aria-pressed:bg-slate-900 aria-pressed:text-white"
+            >
+              {value}
+            </button>
+          ))}
+        </div>
+      ) : null}
+
+      {quote.hasTiers ? (
+        <div className="mt-2 overflow-hidden rounded-xl border border-slate-200">
+          <table className="w-full text-left text-[11px]">
+            <caption className="sr-only">Quantity-wise price for this pack</caption>
+            <thead className="bg-slate-50 text-[9px] uppercase tracking-wide text-slate-500">
+              <tr>
+                <th scope="col" className="px-2.5 py-1.5 font-semibold">Qty (pcs)</th>
+                <th scope="col" className="px-2 py-1.5 font-semibold">Rate</th>
+                <th scope="col" className="px-2 py-1.5 font-semibold">Discount</th>
+                <th scope="col" className="px-2.5 py-1.5 text-right font-semibold">Save/pc</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {quote.rows.map((row) => (
+                <tr
+                  key={row.tierId ?? `${row.minQuantity}-${row.maxQuantity ?? 'top'}`}
+                  className={row.isCurrent ? 'bg-primary-50' : 'bg-white'}
+                  aria-current={row.isCurrent ? 'true' : undefined}
+                >
+                  <td className="px-2.5 py-1.5 font-bold text-slate-800">
+                    {quantityRangeLabel(row.minQuantity, row.maxQuantity)}
+                    {row.isCurrent ? <span className="ml-1 text-[9px] font-bold text-primary-700">CURRENT</span> : null}
+                  </td>
+                  <td className="px-2 py-1.5 font-semibold text-slate-800">{formatInr(row.unitPrice)}</td>
+                  <td className="px-2 py-1.5">
+                    {row.discountPercent !== null ? (
+                      <span className="rounded bg-mint-100 px-1 py-0.5 font-bold text-mint-700">{row.discountPercent}% off</span>
+                    ) : (
+                      <span className="text-slate-500">—</span>
+                    )}
+                  </td>
+                  <td className="px-2.5 py-1.5 text-right font-semibold text-mint-700">
+                    {row.savingsPerPiece > 0 ? formatInr(row.savingsPerPiece) : <span className="text-slate-500">—</span>}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <p className="mt-2 text-[10px] text-slate-600">
+          One price at every quantity for this pack.
+        </p>
+      )}
+
+      {/* The unlock line names the NEXT real slab and its real discount; at the
+          top of the ladder it congratulates instead of inventing a step. */}
+      {quote.progress.hint ? (
+        <p className="mt-1.5 text-[11px] font-semibold text-primary-700">{quote.progress.hint}</p>
+      ) : quote.progress.bestHint ? (
+        <p className="mt-1.5 text-[11px] font-semibold text-mint-700">{quote.progress.bestHint}</p>
+      ) : null}
+
+      <button
+        type="button"
+        onClick={() => onInspect(seed)}
+        disabled={disabled}
+        className="mt-2 flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-primary-200 bg-primary-50 px-3 text-[11px] font-bold text-primary-800 transition hover:border-primary-300 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-600"
+      >
+        <PackageCheck className="h-3.5 w-3.5" aria-hidden="true" />
+        Choose quantity
+      </button>
+    </div>
   );
 }

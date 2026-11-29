@@ -24,7 +24,7 @@ import { Card, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
-import { BrandForm } from '@/components/admin/brand-form';
+import { BrandShowcaseForm } from '@/components/admin/brand-showcase-form';
 import { BrandRowActions } from '@/components/admin/brand-row-actions';
 import { AdminEmptyState } from '@/components/admin/empty-state';
 
@@ -109,7 +109,12 @@ export default async function BrandsPage({
           <CardHeader>
             <CardTitle>Add a new brand</CardTitle>
           </CardHeader>
-          <BrandForm />
+          <div className="p-4 pt-0 sm:p-5 sm:pt-0">
+            {/* The quick "name only" path still exists inside the full editor:
+                every presentation field is optional, so an operator can add a
+                brand in one field and enrich it later. */}
+            <BrandShowcaseForm mode="create" />
+          </div>
         </Card>
       ) : null}
 

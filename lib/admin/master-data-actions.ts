@@ -13,6 +13,7 @@ import {
   findBrandNameDuplicate,
   findCategoryNameDuplicate,
 } from '@/lib/admin/taxonomy-data';
+import { resolveBannerTarget } from '@/lib/retailer/banner-target';
 import type { Database } from '@/types/database.types';
 
 /**
@@ -248,10 +249,48 @@ export async function deleteWarehouseAction(warehouseId: string) {
 // Brands
 // ----------------------------------------------------------------------------
 
+/**
+ * Brand presentation (0113 + PART 2 of the storefront brief).
+ *
+ * Every field is optional: the existing "add a brand" form still posts only a
+ * name, and a brand created that way renders exactly as it did before. Adding a
+ * cover, description, feature flag or display order is what turns it into a
+ * premium showcase entry.
+ */
 const brandSchema = z.object({
-  name: z.string().trim().min(2, 'Enter a brand name.'),
+  name: z.string().trim().min(2, 'Enter a brand name.').max(80, 'Keep the name under 80 characters.'),
   logoUrl: optionalMediaRefSchema,
+  coverUrl: optionalMediaRefSchema,
+  description: z.string().trim().max(1200, 'Keep the description under 1200 characters.').optional(),
+  isFeatured: z.string().optional(),
+  displayOrder: z.coerce.number().int().min(0).max(9999).optional(),
+  promoHeadline: z.string().trim().max(90, 'Keep the headline under 90 characters.').optional(),
+  promoBody: z.string().trim().max(280, 'Keep the promotional copy under 280 characters.').optional(),
+  promoCtaLabel: z.string().trim().max(40, 'Keep the button label under 40 characters.').optional(),
+  promoLinkUrl: z.string().trim().max(500).optional(),
 });
+
+/** Presentation columns only — read from a form that offers them. */
+function brandPresentation(formData: FormData) {
+  const coverUrl = optionalField(formData, 'coverUrl');
+  return {
+    coverUrl,
+    description: optionalField(formData, 'description') || null,
+    is_featured: formData.get('isFeatured') === 'on',
+    display_order: Number(formData.get('displayOrder') ?? 0) || 0,
+    promo_headline: optionalField(formData, 'promoHeadline') || null,
+    promo_body: optionalField(formData, 'promoBody') || null,
+    promo_cta_label: optionalField(formData, 'promoCtaLabel') || null,
+    // A promotional CTA must point somewhere the shop can open, or it is not
+    // rendered at all; the same resolver the banner studio uses decides.
+    promo_link_url: (() => {
+      const raw = optionalField(formData, 'promoLinkUrl');
+      if (!raw) return null;
+      return resolveBannerTarget(raw)?.href ?? null;
+    })(),
+    updated_at: new Date().toISOString(),
+  };
+}
 
 type BrandInsert = Database['public']['Tables']['brands']['Insert'];
 
@@ -264,6 +303,13 @@ export async function createBrandAction(
   const parsed = brandSchema.safeParse({
     name: optionalField(formData, 'name'),
     logoUrl: optionalField(formData, 'logoUrl'),
+    coverUrl: optionalField(formData, 'coverUrl'),
+    description: optionalField(formData, 'description'),
+    displayOrder: optionalField(formData, 'displayOrder'),
+    promoHeadline: optionalField(formData, 'promoHeadline'),
+    promoBody: optionalField(formData, 'promoBody'),
+    promoCtaLabel: optionalField(formData, 'promoCtaLabel'),
+    promoLinkUrl: optionalField(formData, 'promoLinkUrl'),
   });
   if (!parsed.success) {
     return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
@@ -279,7 +325,20 @@ export async function createBrandAction(
     return { error: `A brand with this name already exists (“${duplicate.name}”).` };
   }
 
-  const payload: BrandInsert = { name: parsed.data.name, logo_url: parsed.data.logoUrl || null };
+  const presentation = brandPresentation(formData);
+  const payload = {
+    name: parsed.data.name,
+    logo_url: parsed.data.logoUrl || null,
+    cover_url: presentation.coverUrl || null,
+    description: presentation.description,
+    is_featured: presentation.is_featured,
+    display_order: presentation.display_order,
+    promo_headline: presentation.promo_headline,
+    promo_body: presentation.promo_body,
+    promo_cta_label: presentation.promo_cta_label,
+    promo_link_url: presentation.promo_link_url,
+    updated_at: presentation.updated_at,
+  } as unknown as BrandInsert;
   const { error } = await supabase.from('brands').insert(payload as unknown as never);
   if (error) {
     return {
@@ -314,6 +373,13 @@ export async function updateBrandAction(
   const parsed = brandSchema.safeParse({
     name: optionalField(formData, 'name'),
     logoUrl: optionalField(formData, 'logoUrl'),
+    coverUrl: optionalField(formData, 'coverUrl'),
+    description: optionalField(formData, 'description'),
+    displayOrder: optionalField(formData, 'displayOrder'),
+    promoHeadline: optionalField(formData, 'promoHeadline'),
+    promoBody: optionalField(formData, 'promoBody'),
+    promoCtaLabel: optionalField(formData, 'promoCtaLabel'),
+    promoLinkUrl: optionalField(formData, 'promoLinkUrl'),
   });
   if (!parsed.success) {
     return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
@@ -335,10 +401,20 @@ export async function updateBrandAction(
     .eq('id', brandId)
     .maybeSingle<{ logo_url: string | null }>();
 
-  const payload: Partial<BrandInsert> = {
+  const presentation = brandPresentation(formData);
+  const payload = {
     name: parsed.data.name,
     logo_url: parsed.data.logoUrl || null,
-  };
+    cover_url: presentation.coverUrl || null,
+    description: presentation.description,
+    is_featured: presentation.is_featured,
+    display_order: presentation.display_order,
+    promo_headline: presentation.promo_headline,
+    promo_body: presentation.promo_body,
+    promo_cta_label: presentation.promo_cta_label,
+    promo_link_url: presentation.promo_link_url,
+    updated_at: presentation.updated_at,
+  } as unknown as Partial<BrandInsert>;
   const { error } = await supabase.from('brands').update(payload as unknown as never).eq('id', brandId);
   if (error) {
     return { error: error.message.includes('duplicate') ? 'A brand with this name already exists.' : error.message };

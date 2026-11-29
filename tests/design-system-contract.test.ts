@@ -232,7 +232,10 @@ describe('retailer source-level contrast and target-size acceptance', () => {
       ['components/retailer/search-field.tsx', 'h-11 w-11'],
       ['components/retailer/product-card.tsx', 'h-11 w-11'],
       ['components/retailer/product-gallery.tsx', 'h-11 w-11'],
-      ['components/retailer/promo-carousel.tsx', 'h-11 w-11'],
+      // The carousel's controls moved into the shared BannerSlot (0113); the
+      // promo-carousel entry point now delegates, so the rule is pinned where
+      // the 44px controls actually are.
+      ['components/retailer/banner-slot.tsx', 'h-11 w-11'],
       ['components/retailer/pack-selector.tsx', 'min-h-11 min-w-11'],
       ['components/retailer/cart-item-row.tsx', 'min-h-11 min-w-11'],
       ['components/retailer/product-feedback.tsx', 'h-11 w-11'],
@@ -359,6 +362,17 @@ describe('prohibited-colour audit', () => {
       'components/retailer/promo-banner.tsx',
       'components/retailer/promo-carousel.tsx',
       'app/retailer/beauty-zone/page.tsx',
+      // 0113 — the Super Admin banner studio's own renderer and the slots it
+      // fills. These are promotional surfaces by definition, so they use the
+      // approved berry marketing palette rather than the operational violet,
+      // exactly as the home hero does.
+      'components/retailer/studio-banner.tsx',
+      'components/retailer/banner-slot.tsx',
+      'components/admin/banner-canvas-preview.tsx',
+      // The design-controls module is the single place the marketing class names
+      // are composed (CTA shape/size), so the renderer and the admin preview
+      // cannot disagree about a button's appearance.
+      'lib/storefront/banner-design.ts',
     ]);
     const marketingUtility = /\b(?:bg|text|border|ring|outline|fill|stroke|from|via|to)-marketing-[\w-]+/g;
     const violations: string[] = [];
@@ -402,7 +416,7 @@ describe('visual role mappings', () => {
     const catalogueNav = read('components/retailer/catalogue-nav.tsx');
     const mobileNav = read('components/layout/mobile-bottom-nav.tsx');
     const productCard = read('components/retailer/product-card.tsx');
-    const promoBanner = read('components/retailer/promo-banner.tsx');
+    const promoBanner = read('components/retailer/studio-banner.tsx');
     const adminStatus = read('components/admin/status-badge.tsx');
     const nativeTheme = read('android/core/designsystem/src/main/kotlin/com/maharanitraders/core/designsystem/theme/Theme.kt');
     const nativeTabs = read('android/feature/catalog/src/main/kotlin/com/maharanitraders/feature/catalog/ui/components/CatalogTabStrip.kt');
