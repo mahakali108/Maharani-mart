@@ -246,7 +246,6 @@ internal fun AuthenticatedShell(
   }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 /**
  * How far the home header has collapsed.
  *
@@ -296,6 +295,10 @@ private class HeaderCollapseState {
   fun reset() = atTop()
 }
 
+// The opt-in belongs to the shell (it uses the experimental M3 app bar), not to
+// the state class above it — an annotation left one declaration early compiles
+// as "no opt-in" and fails on every experimental API inside the function.
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun RoutedShell(
   snapshot: SessionSnapshot,
