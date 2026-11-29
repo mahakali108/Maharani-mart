@@ -242,6 +242,7 @@ export default async function CheckoutPage() {
   const checkoutBanners = await loadPlacementBanners(supabase, {
     placement: 'checkout_strip',
     areaId: retailer?.area_id ?? null,
+    retailerId: user.id,
     limit: 1,
   });
 

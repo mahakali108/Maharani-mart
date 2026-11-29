@@ -157,6 +157,7 @@ export default async function RetailerCatalogPage({
     ? await loadPlacementBanners(supabase, {
         placement: 'category',
         areaId,
+        retailerId: user.id,
         context: { categoryId: selectedCategory.id },
       })
     : [];

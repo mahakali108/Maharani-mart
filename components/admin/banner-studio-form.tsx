@@ -53,6 +53,9 @@ export interface BannerStudioValues {
   status?: string;
   imageUrl?: string | null;
   imageUrlMobile?: string | null;
+  /** Optional per-surface renditions (0115). */
+  imageUrlAndroid?: string | null;
+  imageUrlPwa?: string | null;
   linkUrl?: string | null;
   ctaLabel?: string | null;
   placement?: string | null;
@@ -64,6 +67,8 @@ export interface BannerStudioValues {
   categoryIds?: string[] | null;
   brandIds?: string[] | null;
   productIds?: string[] | null;
+  /** Per-retailer scope (0115). Empty = every retailer. */
+  retailerIds?: string[] | null;
   startsAt?: string | null;
   endsAt?: string | null;
   timezone?: string | null;
@@ -106,6 +111,7 @@ export function BannerStudioForm({
   categories,
   brands,
   products,
+  retailers = [],
   defaultPriority = 0,
 }: {
   mode: 'create' | 'edit';
@@ -115,6 +121,8 @@ export function BannerStudioForm({
   categories: Option[];
   brands: Option[];
   products: Option[];
+  /** Approved retailers, for the per-retailer scope picker (0115). */
+  retailers?: Option[];
   defaultPriority?: number;
 }) {
   const action = mode === 'edit' && bannerId ? updateBannerAction.bind(null, bannerId) : createBannerAction;
@@ -130,6 +138,10 @@ export function BannerStudioForm({
   const [linkUrl, setLinkUrl] = useState(values?.linkUrl ?? '');
   const [imageRef, setImageRef] = useState(values?.imageUrl ?? '');
   const [imageMobileRef, setImageMobileRef] = useState(values?.imageUrlMobile ?? '');
+  const [imageAndroidRef, setImageAndroidRef] = useState(values?.imageUrlAndroid ?? '');
+  const [imagePwaRef, setImagePwaRef] = useState(values?.imageUrlPwa ?? '');
+  const [androidPickerKey, setAndroidPickerKey] = useState(0);
+  const [pwaPickerKey, setPwaPickerKey] = useState(0);
   const [imagePreviewUrl, setImagePreviewUrl] = useState<string | null>(null);
   const [imageMobilePreviewUrl, setImageMobilePreviewUrl] = useState<string | null>(null);
   const [imagePickerKey, setImagePickerKey] = useState(0);
@@ -147,6 +159,7 @@ export function BannerStudioForm({
   const [categoryIds, setCategoryIds] = useState<string[]>(values?.categoryIds ?? []);
   const [brandIds, setBrandIds] = useState<string[]>(values?.brandIds ?? []);
   const [productIds, setProductIds] = useState<string[]>(values?.productIds ?? []);
+  const [retailerIds, setRetailerIds] = useState<string[]>(values?.retailerIds ?? []);
 
   const [startsAt, setStartsAt] = useState(toBannerDateTimeLocal(values?.startsAt ?? null, 'start'));
   const [endsAt, setEndsAt] = useState(toBannerDateTimeLocal(values?.endsAt ?? null, 'end'));
@@ -228,6 +241,8 @@ export function BannerStudioForm({
       {/* Everything the server reads is a real form field; the panels only group them. */}
       <input type="hidden" name="imageUrl" value={imageRef} />
       <input type="hidden" name="imageUrlMobile" value={imageMobileRef} />
+      <input type="hidden" name="imageUrlAndroid" value={imageAndroidRef} />
+      <input type="hidden" name="imageUrlPwa" value={imagePwaRef} />
       <input type="hidden" name="layout" value={JSON.stringify(layout)} />
       {devices.map((device) => (
         <input key={device} type="hidden" name="devices" value={device} />
@@ -240,6 +255,9 @@ export function BannerStudioForm({
       ))}
       {productIds.map((id) => (
         <input key={`product-${id}`} type="hidden" name="productIds" value={id} />
+      ))}
+      {retailerIds.map((id) => (
+        <input key={`retailer-${id}`} type="hidden" name="retailerIds" value={id} />
       ))}
 
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]">
@@ -372,6 +390,72 @@ export function BannerStudioForm({
                   onPreviewUrls={(urls) => setImageMobilePreviewUrl(urls[0] ?? null)}
                 />
               </div>
+
+              {/* Per-surface renditions. Both are OPTIONAL references to a file
+                  that already lives in the `banners` bucket — the same uploader,
+                  the same validation, no second copy of the bytes unless the
+                  operator uploads a different crop. Leaving them empty is the
+                  default and keeps the breakpoint behaviour above. */}
+              <div>
+                <div className="flex items-center justify-between">
+                  <Label>Android artwork (optional)</Label>
+                  {imageAndroidRef ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setImageAndroidRef('');
+                        setAndroidPickerKey((key) => key + 1);
+                      }}
+                      className="text-[11px] font-semibold text-ink-500 hover:text-ink-800"
+                    >
+                      Remove
+                    </button>
+                  ) : null}
+                </div>
+                <p className="mb-2 text-[11px] leading-4 text-ink-400">
+                  Used by the native app only. Empty falls back to the mobile artwork, then the desktop image.
+                </p>
+                <MediaUploadField
+                  key={`android-${androidPickerKey}`}
+                  kind="banner"
+                  ownerId={null}
+                  hasExisting={imageAndroidRef !== ''}
+                  onUploaded={(media) => setImageAndroidRef(media.ref)}
+                />
+                {fieldError('imageUrlAndroid') ? (
+                  <p className="mt-1 text-[11px] font-medium text-amber-800">{fieldError('imageUrlAndroid')}</p>
+                ) : null}
+              </div>
+              <div>
+                <div className="flex items-center justify-between">
+                  <Label>App (PWA) artwork (optional)</Label>
+                  {imagePwaRef ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setImagePwaRef('');
+                        setPwaPickerKey((key) => key + 1);
+                      }}
+                      className="text-[11px] font-semibold text-ink-500 hover:text-ink-800"
+                    >
+                      Remove
+                    </button>
+                  ) : null}
+                </div>
+                <p className="mb-2 text-[11px] leading-4 text-ink-400">
+                  Used by the installed web app on every screen size, instead of the breakpoint pair.
+                </p>
+                <MediaUploadField
+                  key={`pwa-${pwaPickerKey}`}
+                  kind="banner"
+                  ownerId={null}
+                  hasExisting={imagePwaRef !== ''}
+                  onUploaded={(media) => setImagePwaRef(media.ref)}
+                />
+                {fieldError('imageUrlPwa') ? (
+                  <p className="mt-1 text-[11px] font-medium text-amber-800">{fieldError('imageUrlPwa')}</p>
+                ) : null}
+              </div>
             </div>
           </Panel>
 
@@ -492,6 +576,17 @@ export function BannerStudioForm({
                 onToggle={(id) => toggleTarget('product', id)}
               />
             ) : null}
+
+            {/* Per-retailer scope (0115). Empty means "every retailer", which is
+                what every banner did before this control existed, so an operator
+                who ignores it changes nothing. */}
+            <TargetPicker
+              label="Limit to specific retailers"
+              hint="Leave empty for every shop. Selecting shops limits this banner to them on the web home and the app."
+              options={retailers}
+              selected={retailerIds}
+              onToggle={(id) => setRetailerIds((current) => (current.includes(id) ? current.filter((x) => x !== id) : [...current, id]))}
+            />
 
             <div className="flex flex-wrap items-center gap-3 rounded-lg bg-ink-50 px-3 py-2">
               <label className="inline-flex items-center gap-2 text-xs font-medium text-ink-700">

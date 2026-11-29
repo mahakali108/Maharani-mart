@@ -466,6 +466,7 @@ export default async function ProductDetailPage({ params: paramsPromise }: { par
   const productBanners = await loadPlacementBanners(supabase, {
     placement: 'product',
     areaId: retailer?.area_id ?? null,
+    retailerId: user.id,
     context: { productId: product.id },
     limit: 3,
   });

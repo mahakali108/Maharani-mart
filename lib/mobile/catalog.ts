@@ -406,6 +406,12 @@ export interface MobileBannerRow {
   /** Studio targeting (0114). Absent on rows written before the studio. */
   target_devices?: string[] | null;
   target_audience?: string | null;
+  /** Per-retailer scope (0115). An empty array means every retailer. */
+  target_retailer_ids?: string[] | null;
+  /** Android-specific artwork (0115). Null falls back to the mobile rendition. */
+  image_url_android?: string | null;
+  /** PWA-specific artwork (0115). The web renderer prefers it over `image_url`. */
+  image_url_pwa?: string | null;
 }
 
 export interface MobileBanner {
@@ -472,7 +478,13 @@ export function toMobileBanners(
   rows: MobileBannerRow[],
   areaId: string | null,
   nowMs: number,
-  siteUrl?: string | null
+  siteUrl?: string | null,
+  /**
+   * The calling app's retailer id. Omit it and a banner scoped to specific
+   * retailers is refused — the safe direction: an unidentified caller must not
+   * be shown a shop's private offer.
+   */
+  retailerId?: string | null
 ): MobileBanner[] {
   return rows
     .filter((banner) => isBannerVisible(banner, areaId, nowMs))
@@ -490,6 +502,13 @@ export function toMobileBanners(
       // banner is fine and a guest-only one must not show.
       if ((banner.target_audience ?? 'all') === 'guest') return false;
 
+      // Per-retailer scope: an empty list means every shop; a non-empty one
+      // admits only those shops and refuses an unidentified caller.
+      const retailerTargets = Array.isArray(banner.target_retailer_ids)
+        ? banner.target_retailer_ids.filter((id): id is string => typeof id === 'string')
+        : [];
+      if (retailerTargets.length > 0 && (!retailerId || !retailerTargets.includes(retailerId))) return false;
+
       return true;
     })
     .map((banner) => {
@@ -505,7 +524,10 @@ export function toMobileBanners(
         imageUrl: resolveMediaUrl(banner.image_url),
         ctaLabel: banner.cta_label ?? null,
         linkUrl: resolveBannerTarget(banner.link_url, siteUrl)?.href ?? null,
-        imageUrlMobile: resolveMediaUrl(banner.image_url_mobile ?? null),
+        // The native app's own rendition wins, then the mobile rendition, then
+        // the desktop image. This mirrors `studio-banner.tsx` on the PWA, so the
+        // two clients make the same choice from the same columns.
+        imageUrlMobile: resolveMediaUrl(banner.image_url_android ?? banner.image_url_mobile ?? null),
         description: banner.description ?? null,
         badgeText: banner.badge_text ?? null,
         altText: banner.alt_text ?? null,

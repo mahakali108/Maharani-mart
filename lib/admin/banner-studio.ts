@@ -137,6 +137,11 @@ export const bannerStudioSchema = z
     status: z.enum(['draft', 'scheduled', 'published', 'archived']),
     imageUrl: mediaRef,
     imageUrlMobile: optionalMediaRef,
+    // Optional per-surface renditions (0115). A reference to a file already in
+    // the `banners` bucket — the same `mediaRef` rule as the primary artwork, so
+    // an external or `data:` URL can never be stored as a rendition.
+    imageUrlAndroid: optionalMediaRef,
+    imageUrlPwa: optionalMediaRef,
     linkUrl: z.string().trim().max(500, 'That link is too long.').optional(),
     ctaLabel: z.string().trim().max(60, 'Keep the button label under 60 characters.').optional(),
     placement: z.enum(BANNER_PLACEMENTS).or(z.string().trim().min(1)),
@@ -145,6 +150,8 @@ export const bannerStudioSchema = z
     areaId: z.string().uuid().optional().or(z.literal('')),
     audience: z.enum(['all', 'guest', 'retailer']),
     devices: uuidList,
+    /** Per-retailer scope (0115). Empty = every retailer. */
+    retailerIds: uuidList,
     categoryIds: uuidList,
     brandIds: uuidList,
     productIds: uuidList,

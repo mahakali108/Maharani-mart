@@ -42,6 +42,9 @@ interface BannerDetail {
   target_devices: string[] | null;
   target_audience: string | null;
   target_category_ids: string[] | null;
+  target_retailer_ids: string[] | null;
+  image_url_android: string | null;
+  image_url_pwa: string | null;
   target_brand_ids: string[] | null;
   target_product_ids: string[] | null;
   starts_at: string | null;
@@ -75,13 +78,22 @@ export default async function EditBannerPage({ params: paramsPromise }: { params
   await requirePagePermission('banners.manage');
 
   const supabase = await createClient();
-  const [bannerResult, areaResult, categoryResult, brandResult, productResult, noteResult, eventResult, auditResult] =
+  const [bannerResult, areaResult, categoryResult, brandResult, productResult, retailerResult, noteResult, eventResult, auditResult] =
     await Promise.all([
       supabase.from('banners').select('*').eq('id', params.id).maybeSingle<BannerDetail>(),
       supabase.from('areas').select('id, name').eq('is_active', true).order('name'),
       supabase.from('categories').select('id, name').eq('is_active', true).order('name').limit(400),
       supabase.from('brands').select('id, name').eq('is_active', true).order('name').limit(400),
       supabase.from('products').select('id, name').eq('is_active', true).order('name').limit(400),
+      // Retailers for the per-retailer scope picker (0115). Read through the
+      // caller's own client, so RLS decides which shops this operator may see —
+      // an admin outside their scope simply gets a shorter list.
+      supabase
+        .from('retailers')
+        .select('id, shop_name')
+        .eq('status', 'active')
+        .order('shop_name')
+        .limit(500),
       supabase.from('banner_admin_notes').select('note, updated_at').eq('banner_id', params.id).maybeSingle<{
         note: string;
         updated_at: string | null;
@@ -126,6 +138,8 @@ export default async function EditBannerPage({ params: paramsPromise }: { params
     status: banner.status,
     imageUrl: banner.image_url,
     imageUrlMobile: banner.image_url_mobile,
+    imageUrlAndroid: banner.image_url_android,
+    imageUrlPwa: banner.image_url_pwa,
     linkUrl: banner.link_url,
     ctaLabel: banner.cta_label,
     placement,
@@ -137,6 +151,7 @@ export default async function EditBannerPage({ params: paramsPromise }: { params
     categoryIds: banner.target_category_ids ?? [],
     brandIds: banner.target_brand_ids ?? [],
     productIds: banner.target_product_ids ?? [],
+    retailerIds: banner.target_retailer_ids ?? [],
     startsAt: banner.starts_at,
     endsAt: banner.ends_at,
     timezone: banner.timezone ?? 'Asia/Kolkata',
@@ -212,6 +227,10 @@ export default async function EditBannerPage({ params: paramsPromise }: { params
             categories={(categoryResult.data ?? []) as { id: string; name: string }[]}
             brands={(brandResult.data ?? []) as { id: string; name: string }[]}
             products={(productResult.data ?? []) as { id: string; name: string }[]}
+            retailers={((retailerResult?.data ?? []) as { id: string; shop_name: string }[]).map((row) => ({
+              id: row.id,
+              name: row.shop_name,
+            }))}
           />
         </div>
       </Card>

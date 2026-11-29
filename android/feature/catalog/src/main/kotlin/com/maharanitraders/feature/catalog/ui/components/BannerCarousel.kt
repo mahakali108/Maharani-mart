@@ -117,8 +117,16 @@ private fun BannerCard(
       .then(if (clickable) Modifier.clickable { onOpenRoute.invoke(route.orEmpty()) } else Modifier),
   ) {
     Box(modifier = Modifier.fillMaxWidth()) {
+      // The MOBILE rendition wins on a phone.
+      //
+      // The banner studio stores a 4:3 mobile crop beside the 3:1 desktop hero
+      // precisely so a phone does not letterbox a wide artwork. The API has
+      // always carried `imageUrlMobile`, but this composable ignored it and
+      // rendered the desktop file, so the operator's mobile crop was dead
+      // weight. The desktop artwork stays the fallback for a banner that has
+      // only one rendition.
       ProductImage(
-        url = banner.imageUrl,
+        url = banner.imageUrlMobile?.takeIf { it.isNotBlank() } ?: banner.imageUrl,
         fallbackLabel = banner.title,
         contentScale = ContentScale.Crop,
         modifier = Modifier

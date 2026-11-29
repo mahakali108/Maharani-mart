@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { toPlacementBanners } from '@/lib/retailer/placement-banners';
@@ -223,8 +225,6 @@ describe('every declared placement reaches a real surface', () => {
   };
 
   it('renders each placement somewhere, or documents why it is not a web slot', () => {
-    const { readFileSync } = require('node:fs') as typeof import('node:fs');
-    const { join } = require('node:path') as typeof import('node:path');
     const root = join(__dirname, '..');
     const missing: string[] = [];
 

@@ -157,6 +157,7 @@ export default async function RetailerBeautyZonePage({
   const beautyZoneBanners = await loadPlacementBanners(supabase, {
     placement: 'beauty_zone',
     areaId,
+    retailerId: user.id,
     nowMs,
     matchText: /beauty|cosmetic|skin|makeup|personal/i,
   });

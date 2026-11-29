@@ -82,6 +82,7 @@ export default async function BannersPage({
     { data: categoryRows },
     { data: brandRows },
     { data: productRows },
+    { data: retailerRows },
   ] = await Promise.all([
     supabase
       .from('banners')
@@ -103,6 +104,9 @@ export default async function BannersPage({
     supabase.from('categories').select('id, name').eq('is_active', true).order('name').limit(400),
     supabase.from('brands').select('id, name').eq('is_active', true).order('name').limit(400),
     supabase.from('products').select('id, name').eq('is_active', true).order('name').limit(400),
+    // Approved retailers for the per-retailer scope picker (0115). RLS decides
+    // which shops this operator may see.
+    supabase.from('retailers').select('id, shop_name').eq('status', 'active').order('shop_name').limit(500),
   ]);
 
   const areaById = new Map(((areaRows ?? []) as unknown as { id: string; name: string }[]).map((a) => [a.id, a.name]));
@@ -254,6 +258,10 @@ export default async function BannersPage({
             categories={(categoryRows ?? []) as { id: string; name: string }[]}
             brands={(brandRows ?? []) as { id: string; name: string }[]}
             products={(productRows ?? []) as { id: string; name: string }[]}
+            retailers={((retailerRows ?? []) as { id: string; shop_name: string }[]).map((row) => ({
+              id: row.id,
+              name: row.shop_name,
+            }))}
           />
         </div>
       </Card>

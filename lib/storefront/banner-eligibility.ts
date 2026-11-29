@@ -36,6 +36,8 @@ export interface StoredBanner extends ScheduledBanner {
   target_category_ids?: string[] | null;
   target_brand_ids?: string[] | null;
   target_product_ids?: string[] | null;
+  /** Retailers this banner is scoped to. Empty/absent = every retailer. */
+  target_retailer_ids?: string[] | null;
   variants_enabled?: boolean | null;
   sort_order?: number | null;
 }
@@ -49,6 +51,12 @@ export interface BannerViewer {
   device: BannerDevice;
   /** Which client is asking. */
   surface: BannerSurface;
+  /**
+   * The signed-in retailer's `retailers.id`, or null for a guest. Used only by
+   * `retailerTargetMatches`; a banner scoped to retailers is never shown to a
+   * viewer who does not say who they are.
+   */
+  retailerId?: string | null;
   /** Category / brand / product currently open, for scoped placements. */
   context?: {
     categoryId?: string | null;
@@ -93,6 +101,25 @@ export function audienceTargetMatches(banner: StoredBanner, viewer: BannerViewer
   if (audience === 'all') return true;
   if (audience === 'retailer') return viewer.isRetailer;
   return !viewer.isRetailer;
+}
+
+/**
+ * Does the per-retailer scope admit this viewer?
+ *
+ * An EMPTY list means "every retailer" — the behaviour of every banner that
+ * existed before the scope was added, and the safe default for a banner created
+ * without one. A NON-empty list admits only the retailers listed, and refuses a
+ * viewer with no retailer id: a banner meant for specific shops must never fall
+ * back to everyone just because the caller did not identify itself.
+ *
+ * The check runs on the server (the retailer id comes from the authenticated
+ * session, never from the request), so a shop cannot widen its own view by
+ * editing a query string.
+ */
+export function retailerTargetMatches(banner: StoredBanner, viewer: BannerViewer): boolean {
+  const targets = includesAll(banner.target_retailer_ids);
+  if (targets.length === 0) return true;
+  return !!viewer.retailerId && targets.includes(viewer.retailerId);
 }
 
 /**
@@ -141,7 +168,7 @@ export function bannerPlacementKeys(placement: string | null | undefined): Banne
 export interface EligibilityResult {
   eligible: boolean;
   /** Why a banner was refused. Admin-only diagnostics; never rendered publicly. */
-  reason: 'status' | 'schedule' | 'area' | 'placement' | 'device' | 'audience' | 'context' | null;
+  reason: 'status' | 'schedule' | 'area' | 'placement' | 'device' | 'audience' | 'context' | 'retailer' | null;
 }
 
 /**
@@ -162,6 +189,7 @@ export function evaluateBannerEligibility(
   if (!bannerPlacements(banner).includes(placement)) return { eligible: false, reason: 'placement' };
   if (!deviceTargetMatches(banner, viewer)) return { eligible: false, reason: 'device' };
   if (!audienceTargetMatches(banner, viewer)) return { eligible: false, reason: 'audience' };
+  if (!retailerTargetMatches(banner, viewer)) return { eligible: false, reason: 'retailer' };
   if (!placementTargetMatches(banner, placement, viewer)) return { eligible: false, reason: 'context' };
   return { eligible: true, reason: null };
 }

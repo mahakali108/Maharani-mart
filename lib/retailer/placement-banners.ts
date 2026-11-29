@@ -62,7 +62,8 @@ export interface PlacementBanner {
 const BANNER_COLUMNS =
   'id,title,subtitle,description,badge_text,alt_text,cta_label,link_url,image_url,image_url_mobile,' +
   'bg_color,text_color,gradient_from,gradient_to,overlay_opacity,show_countdown,starts_at,ends_at,' +
-  'is_active,status,area_id,placement,sort_order,layout';
+  'is_active,status,area_id,placement,sort_order,layout,target_devices,target_audience,' +
+  'target_category_ids,target_brand_ids,target_product_ids';
 
 /**
  * Load the banners for one placement.
@@ -83,6 +84,11 @@ export async function loadPlacementBanners(
     device?: 'mobile' | 'tablet' | 'desktop';
     /** The open category / brand / product, for scoped slots. */
     context?: { categoryId?: string | null; brandId?: string | null; productId?: string | null };
+    /**
+     * The signed-in retailer's `retailers.id` (0115). Banners scoped to specific
+     * shops are refused without it; an unscoped banner does not need it.
+     */
+    retailerId?: string | null;
     /** Defaults to the current moment; injectable so tests are deterministic. */
     nowMs?: number;
     limit?: number;
@@ -115,6 +121,7 @@ export async function loadPlacementBanners(
     areaId: options.areaId,
     device,
     context: options.context,
+    retailerId: options.retailerId,
     nowMs,
     matchText: options.matchText,
   });
@@ -131,6 +138,8 @@ export function toPlacementBanners(
     areaId: string | null;
     device: 'mobile' | 'tablet' | 'desktop';
     context?: { categoryId?: string | null; brandId?: string | null; productId?: string | null };
+    /** The signed-in retailer, for per-retailer scoped banners (0115). */
+    retailerId?: string | null;
     nowMs: number;
     /**
      * LEGACY COMPATIBILITY for the Beauty Zone.
@@ -168,6 +177,16 @@ export function toPlacementBanners(
     const devices = Array.isArray(row.target_devices) ? (row.target_devices as string[]) : [];
     if (devices.length > 0 && !devices.includes(options.device)) continue;
 
+    // 3b. Per-retailer scope (0115). An empty list means every shop, which is
+    //     how every pre-0115 row behaves. A non-empty list admits only the
+    //     listed shops; a public page that has no retailer id is refused.
+    const retailerTargets = Array.isArray(row.target_retailer_ids)
+      ? (row.target_retailer_ids as unknown[]).filter((id): id is string => typeof id === 'string')
+      : [];
+    if (retailerTargets.length > 0) {
+      if (!options.retailerId || !retailerTargets.includes(options.retailerId)) continue;
+    }
+
     // 4. Audience targeting.
     const audience = typeof row.target_audience === 'string' ? row.target_audience : 'all';
     if (audience === 'retailer' && options.context === undefined) {
@@ -195,7 +214,9 @@ export function toPlacementBanners(
     // A banner with no artwork would render as an empty coloured band in the
     // middle of a product page. Skip it rather than ship a broken-looking slot;
     // the admin list shows the row so an operator can finish it.
-    const imageUrl = resolveMediaUrl((row.image_url as string | null) ?? null);
+    const imageUrl = resolveMediaUrl(
+      ((row.image_url_pwa as string | null) ?? (row.image_url as string | null)) ?? null
+    );
     if (!imageUrl) continue;
 
     result.push({
@@ -206,7 +227,10 @@ export function toPlacementBanners(
       badgeText: (row.badge_text as string | null) ?? null,
       altText: (row.alt_text as string | null) ?? null,
       imageUrl,
-      imageUrlMobile: resolveMediaUrl((row.image_url_mobile as string | null) ?? null),
+      // PWA artwork wins over the breakpoint pair; see PromoBannerData.
+      imageUrlMobile: resolveMediaUrl(
+        ((row.image_url_pwa as string | null) ?? (row.image_url_mobile as string | null)) ?? null
+      ),
       ctaLabel: (row.cta_label as string | null) ?? null,
       linkUrl: resolveBannerTarget((row.link_url as string | null) ?? null)?.href ?? null,
       bgColor: (row.bg_color as string | null) ?? null,

@@ -10,6 +10,12 @@ export interface PromoBannerData {
   image_url: string;
   /** Optional 4:3 mobile rendition; the desktop artwork is the fallback. */
   image_url_mobile?: string | null;
+  /**
+   * Optional PWA-specific artwork (0115). When set it replaces the breakpoint
+   * pair entirely, because an operator who supplies one browser rendition means
+   * "use this in the browser" — not "use it below 768px".
+   */
+  image_url_pwa?: string | null;
   link_url: string | null;
   subtitle?: string | null;
   description?: string | null;
@@ -60,8 +66,8 @@ export function PromoCarousel({
         description: banner.description ?? null,
         badgeText: banner.badge_text ?? null,
         altText: banner.alt_text ?? null,
-        imageUrl: banner.image_url,
-        imageUrlMobile: banner.image_url_mobile ?? null,
+        imageUrl: banner.image_url_pwa ?? banner.image_url,
+        imageUrlMobile: banner.image_url_pwa ?? banner.image_url_mobile ?? null,
         linkUrl: banner.link_url,
         ctaLabel: banner.cta_label ?? null,
         layout: banner.layout ?? null,

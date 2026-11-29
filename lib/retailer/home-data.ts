@@ -200,6 +200,13 @@ export async function loadRetailerHome(
   // draft can never leak even if a row is left active.
   let bannerQuery = supabase.from('banners').select('*').eq('is_active', true).in('status', ['published', 'scheduled']);
   bannerQuery = areaId ? bannerQuery.or(`area_id.is.null,area_id.eq.${areaId}`) : bannerQuery.is('area_id', null);
+  // Per-retailer scope, applied in SQL for the same reason as the area: a banner
+  // meant for other shops should not even cross the wire. `cs` is containment on
+  // the uuid[] index, and the empty-array case is matched explicitly — an empty
+  // list means "every shop", so it must not be filtered out here. The
+  // authoritative check still runs in `retailerTargetMatches` on the rows that
+  // survive; this is a narrowing, never the only gate.
+  bannerQuery = bannerQuery.or(`target_retailer_ids.eq.{},target_retailer_ids.cs.{${retailerId}}`);
 
   const [bannerResult, categoryResult, brandResult, productResult, schemeResult, historyResult, cartResult, favoriteIds, taxonomyCounts, topSalesResult, experience] = await Promise.all([
     bannerQuery.order('sort_order').order('id').returns<(PromoBannerData & ScheduledBanner)[]>(),
@@ -356,7 +363,7 @@ export async function loadRetailerHome(
   // EVERY placement goes through the one eligibility rule. A row created before
   // 0114 has an all-default placement of `homepage_hero`, so the hero list is
   // identical to what it was.
-  const bannerViewer: BannerViewer = { isRetailer: true, areaId, device: 'desktop', surface: 'web' };
+  const bannerViewer: BannerViewer = { isRetailer: true, areaId, device: 'desktop', surface: 'web', retailerId };
   // `isBannerVisible` is still the single schedule/area gate for every placement;
   // `selectEligibleBanners` only adds the placement/device/audience filters on top
   // of rows this gate already accepted.
@@ -376,6 +383,9 @@ export async function loadRetailerHome(
       alt_text: (record.alt_text as string | null) ?? null,
       image_url: String(record.image_url ?? ''),
       image_url_mobile: (record.image_url_mobile as string | null) ?? null,
+      // Prefer the PWA rendition when the operator supplied one; it wins over
+      // both the desktop and the bare mobile file (see PromoBannerData).
+      image_url_pwa: (record.image_url_pwa as string | null) ?? null,
       cta_label: (record.cta_label as string | null) ?? null,
       link_url: resolveBannerTarget(record.link_url as string | null, siteUrl)?.href ?? null,
       layout: parseBannerLayout(record.layout, placement.split(',')[0] as never).layout,

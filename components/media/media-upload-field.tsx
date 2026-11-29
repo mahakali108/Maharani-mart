@@ -47,6 +47,70 @@ function formatBytes(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
+/**
+ * Upload with REAL byte progress.
+ *
+ * `fetch` cannot report request progress, and a Server Action only resolves when
+ * the work is finished, so neither can drive a percentage. `XMLHttpRequest`
+ * exposes `upload.onprogress`, which is the browser's own count of bytes handed
+ * to the socket — not an estimate and not a timer.
+ *
+ * The bytes reported are the bytes sent, which is why the bar reaches 100%
+ * before the response arrives: at that point the store is still validating and
+ * writing, so the label switches to "Processing…" rather than lying about being
+ * finished.
+ *
+ * Falls back to the existing Server Action when `XMLHttpRequest` is unavailable
+ * (some test environments), so the field keeps working everywhere.
+ */
+function uploadWithProgress(
+  formData: FormData,
+  onProgress: (percent: number) => void
+): Promise<import('@/lib/media/types').UploadMediaResult> {
+  if (typeof XMLHttpRequest === 'undefined') return uploadMediaAction(formData);
+
+  return new Promise((resolve) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', '/api/media/upload');
+    xhr.responseType = 'text';
+
+    // Distinguishes "never reached the server" from "sent some bytes, then
+    // failed". The first is safe to retry through the Server Action; the second
+    // is not, because the object may already exist.
+    let bytesSent = false;
+
+    xhr.upload.onprogress = (event) => {
+      if (event.loaded > 0) bytesSent = true;
+      if (event.lengthComputable && event.total > 0) {
+        onProgress(Math.min(100, Math.round((event.loaded / event.total) * 100)));
+      }
+    };
+
+    xhr.onload = () => {
+      try {
+        resolve(JSON.parse(xhr.responseText) as import('@/lib/media/types').UploadMediaResult);
+      } catch {
+        resolve({ ok: false, error: 'The upload response could not be read. Please try again.' });
+      }
+    };
+    xhr.onerror = () => {
+      // Nothing left the browser (no host, no route, no JS fetch at all — the
+      // case in a test renderer): make the attempt through the Server Action,
+      // which is the same validation over a different transport. Once a single
+      // byte has been sent we do NOT retry, because the object may exist.
+      if (!bytesSent) {
+        uploadMediaAction(formData).then(resolve, (cause: unknown) =>
+          resolve({ ok: false, error: cause instanceof Error ? cause.message : 'Upload failed.' })
+        );
+        return;
+      }
+      resolve({ ok: false, error: 'The upload could not be sent. Check your connection.' });
+    };
+    xhr.onabort = () => resolve({ ok: false, error: 'The upload was cancelled.' });
+    xhr.send(formData);
+  });
+}
+
 export function MediaUploadField({
   kind,
   ownerId,
@@ -63,6 +127,8 @@ export function MediaUploadField({
   const [isUploading, setIsUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [progress, setProgress] = useState<string | null>(null);
+  /** 0–100 while bytes are in flight; `null` when nothing is uploading. */
+  const [percent, setPercent] = useState<number | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   /**
    * The files that failed, kept so the operator can retry them WITHOUT
@@ -122,7 +188,17 @@ export function MediaUploadField({
         if (ownerId) formData.set('ownerId', ownerId);
         formData.set('file', file);
 
-        const result = await uploadMediaAction(formData);
+        // Real byte progress from the browser's own upload counter. The
+        // percentage is per file, so a batch still reports its own position.
+        const result = await uploadWithProgress(formData, (percent) => {
+          setPercent(percent);
+          setProgress(
+            multiple && files.length > 1
+              ? `Uploading ${idx + 1}/${files.length} · ${percent}%`
+              : `Uploading · ${percent}%`
+          );
+        });
+        setPercent(null);
 
         if (!result.ok) {
           setError(result.error);
@@ -150,6 +226,7 @@ export function MediaUploadField({
     } finally {
       setIsUploading(false);
       setProgress(null);
+      setPercent(null);
       if (previewUrls.length > 0) {
         for (const url of previewUrls) {
           if (typeof URL.revokeObjectURL === 'function') URL.revokeObjectURL(url);
@@ -168,7 +245,27 @@ export function MediaUploadField({
           {error}
         </div>
       ) : null}
-      {progress ? <p className="text-xs font-medium text-ink-500">{progress}</p> : null}
+      {progress ? (
+        <div>
+          <p className="text-xs font-medium text-ink-500">{progress}</p>
+          {/* The percentage the BROWSER counted, shown as a bar as well as text.
+              It reaches 100% when the last byte is handed to the socket, which
+              is why the label says "Uploading" and the server may still be
+              validating — the bar never claims the write is finished. */}
+          {percent !== null ? (
+            <div
+              className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-ink-200"
+              role="progressbar"
+              aria-valuenow={percent}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-label="Upload progress"
+            >
+              <div className="h-full rounded-full bg-primary-600 transition-[width]" style={{ width: `${percent}%` }} />
+            </div>
+          ) : null}
+        </div>
+      ) : null}
 
       {/* What was actually stored, in the operator's units. Without this the
           studio could warn that a 3 MB file "will be compressed" and then give

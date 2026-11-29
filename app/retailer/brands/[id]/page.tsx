@@ -87,6 +87,7 @@ export default async function RetailerBrandDetailPage({
   const brandBanners = await loadPlacementBanners(supabase, {
     placement: 'brand',
     areaId: retailer?.area_id ?? null,
+    retailerId: user.id,
     context: { brandId: brand.id },
   });
 

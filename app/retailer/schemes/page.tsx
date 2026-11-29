@@ -41,10 +41,11 @@ export default async function RetailerSchemesPage() {
 
   // The `offers` slot: a promotion on the schemes/offers page, scheduled and
   // targeted like every other slot. Renders nothing when unfilled.
-  const { retailer } = await getRetailerShoppingContext();
+  const { user, retailer } = await getRetailerShoppingContext();
   const offerBanners = await loadPlacementBanners(supabase, {
     placement: 'offers',
     areaId: retailer?.area_id ?? null,
+    retailerId: user.id,
     limit: 2,
   });
 
