@@ -201,3 +201,57 @@ describe('design-system symbols are imported where they are used', () => {
     expect(offenders).toEqual([]);
   });
 });
+
+/**
+ * Contrast on the gradient, computed from the tokens rather than eyeballed.
+ *
+ * White on the approved accent magenta (#E6008D) is 4.42:1 — under the 4.5:1 AA
+ * floor for the 16sp wordmark — and 86%-white drops to about 3.25:1. The header
+ * therefore starts one step deeper, at magenta.600. This test keeps that decision
+ * from being "tidied" back to the prettier pink later.
+ */
+describe('text on the header gradient meets AA', () => {
+  const srgb = (channel: number) => {
+    const c = channel / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  };
+  const luminance = (hex: string) => {
+    const h = hex.replace('#', '');
+    const [r, g, b] = [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16)) as [number, number, number];
+    return 0.2126 * srgb(r) + 0.7152 * srgb(g) + 0.0722 * srgb(b);
+  };
+  const contrast = (a: string, b: string) => {
+    const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x) as [number, number];
+    return (hi + 0.05) / (lo + 0.05);
+  };
+
+  const tokens = JSON.parse(read('design/tokens.json')) as {
+    families: Record<string, { tokens: Record<string, string> }>;
+  };
+  const magenta600 = tokens.families.magenta!.tokens['600']!;
+
+  it('starts the header at a stop that carries white at AA', () => {
+    expect(contrast('#FFFFFF', magenta600)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('does not start the header at the accent magenta, which fails AA', () => {
+    // Documented, not aspirational: this is why the two ramps differ.
+    expect(contrast('#FFFFFF', tokens.families.magenta!.tokens['500']!)).toBeLessThan(4.5);
+  });
+
+  it('uses that deeper stop in the header brush', () => {
+    const chrome = read(
+      'android/core/designsystem/src/main/kotlin/com/maharanitraders/core/designsystem/components/MahaBazarChrome.kt',
+    );
+    const hero = chrome.slice(chrome.indexOf('val hero: Brush'));
+    expect(hero).toContain('MaharaniPalette.Magenta600');
+  });
+
+  it('raises the muted header type to the AA-safe alpha', () => {
+    const extra = read(
+      'android/core/designsystem/src/main/kotlin/com/maharanitraders/core/designsystem/theme/ExtraColors.kt',
+    );
+    const lightBlock = extra.slice(0, extra.indexOf('DarkExtraColors'));
+    expect(lightBlock).toContain('onAppBarMuted = MaharaniPalette.FoundationWhite.copy(alpha = 0.92f)');
+  });
+});

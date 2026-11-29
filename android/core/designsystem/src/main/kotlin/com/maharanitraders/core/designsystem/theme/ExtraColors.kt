@@ -95,7 +95,7 @@ internal val LightExtraColors = MaharaniExtraColors(
   appBarStart = MaharaniPalette.BrandMagenta,
   appBarEnd = MaharaniPalette.Violet600,
   onAppBar = MaharaniPalette.FoundationWhite,
-  onAppBarMuted = MaharaniPalette.FoundationWhite.copy(alpha = 0.88f),
+  onAppBarMuted = MaharaniPalette.FoundationWhite.copy(alpha = 0.92f),
   appBarField = MaharaniPalette.FoundationWhite,
   onAppBarField = MaharaniPalette.TextPrimary,
   appBarFieldHint = MaharaniPalette.TextSecondary,

@@ -53,15 +53,36 @@ import com.maharanitraders.core.designsystem.theme.MaharaniPalette
  * `--color-brand-magenta` variable and this file cannot disagree.
  */
 object MahaBazarGradients {
-  /** The identity ramp, light stop first. Every approved gradient is a window on it. */
+  /**
+   * The identity ramp, light stop first. Every approved gradient is a window on it.
+   *
+   * `BrandMagenta` (#E6008D) is the approved accent and is correct behind a fill
+   * or a large logo — but it carries white at only **4.42:1**, just under the
+   * 4.5:1 AA floor, and 86%-white at ~3.25:1. So the *decorative* ramp keeps it,
+   * and any gradient that sits behind body text starts one step deeper.
+   */
   val identity: List<Color> = listOf(
     MaharaniPalette.BrandMagenta,
     MaharaniPalette.Violet600,
     MaharaniPalette.Violet800,
   )
 
-  /** Header wash: magenta at the top-left, deepening toward the bottom-right. */
-  val hero: Brush = Brush.linearGradient(identity)
+  /**
+   * Header wash: magenta at the top-left, deepening toward the bottom-right.
+   *
+   * Starts at `magenta.600` (#C40078), also an approved Theme 8 value, because
+   * the wordmark and tagline are drawn on this surface: white on #C40078 is
+   * **5.80:1** and 86%-white is 4.50:1, where #E6008D gives 4.42:1 and 3.25:1.
+   * The difference is invisible at a glance and is the whole difference between
+   * passing AA and failing it.
+   */
+  val hero: Brush = Brush.linearGradient(
+    listOf(
+      MaharaniPalette.Magenta600,
+      MaharaniPalette.Violet600,
+      MaharaniPalette.Violet800,
+    ),
+  )
 
   /** Selected navigation pill: the same ramp, foreshortened so it stays legible behind a glyph. */
   val navSelected: Brush = Brush.linearGradient(

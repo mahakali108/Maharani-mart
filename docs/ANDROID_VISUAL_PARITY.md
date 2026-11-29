@@ -23,6 +23,7 @@ four were structural, not cosmetic:
 | 2 | The home header was a **flat two-stop `verticalGradient` on a square `Surface`**. | The three-stop identity ramp (magenta → royal purple → deep purple) on a **rounded, elevated** header carrying the wordmark and tagline, with translucent icon discs. | The square coloured rectangle on top is exactly what made the redesigned screens still look stock. |
 | 3 | The bottom bar was **M3 `NavigationBar`** with a tonal indicator. | `MahaBazarBottomBar`: a lifted, rounded bar with the identity gradient on the selected tab and equal-width tabs. | The bar is on screen on every tab; a stock bar keeps the whole app looking stock. |
 | 4 | The wordmark was a hardcoded `"Maharani Traders"` string in the header. | `MahaBazarWordmark` reading `MaharaniText.current.shortName` / `.tagline`. | The Hindi locale now reads `महा बाज़ार` / `स्मार्ट खरीदारी। बेहतर ज़िंदगी।` without a second composable. |
+| 5 | Header type sat on `#E6008D` at **4.42:1** (white) and ~**3.25:1** (86% white). | The header gradient starts at the approved `magenta.600` `#C40078` — **5.80:1** and **4.50:1** — and the muted header colour moved from 0.88 to 0.92 alpha. | The 16sp wordmark is not "large text", so 4.42:1 fails AA. The difference is invisible; passing or failing AA is not. |
 
 Files:
 
@@ -94,12 +95,33 @@ rendering the actual composables on the JVM: real layout, real text metrics for
 the bundled font, no OEM substitution, no notch, no real insets. They show what
 the layout produces; they cannot show touch behaviour or a physical screen.
 
+**How the raster is taken.** Compose's own `captureToImage()` never completes
+here: on API 26+ it goes through PixelCopy, whose callback does not land under
+this Robolectric/Compose pair, so it waits 2000 ms and throws
+`ComposeTimeoutException` — with hardware pixel-copy mode enabled and with the
+frame clock paused. The test therefore draws the activity's real decor view into
+a software canvas with `View.draw(Canvas)`. Two further traps were found the same
+way and are recorded in the test: the home ticker's infinite animation and the
+live frame clock both prevent Compose from ever being idle.
+
+A uniform-colour check rejects a blank render, so an empty PNG cannot be filed as
+evidence. The test is strict — if rasterisation breaks, the run goes red rather
+than shipping an empty folder.
+
+**Result of the last run:** `android-visual-evidence` = **486,308 bytes** for two
+PNGs (`01-home-header`, `02-home-categories-brands`), produced by run
+[`46268480517`](https://github.com/mahakali108/Maharani-mart/actions/runs/46268480517).
+The images were **not opened by the agent that produced them** — artifact
+downloads fail in that environment — so their content is proved by size, by the
+non-uniform-pixel guard, and by the semantics assertions above them. Comparing
+them against the approved reference is a human step.
+
 ### Tests added or extended
 
 | Check | What it proves |
 |---|---|
 | `VisualParityScreenshotTest` | The redesigned header and bar compose and lay out; wordmark + tagline + search + bottom bar exist; PNG written |
-| `tests/android-visual-parity.test.ts` (12) | No brand magenta literal outside the generated palette; one identity ramp; wordmark/tagline from the string table; the shell uses the new chrome; M3 `NavigationBar` cannot return; tags and `Role.Tab` semantics survive; screenshots are produced and uploaded |
+| `tests/android-visual-parity.test.ts` (17) | No brand magenta literal outside the generated palette; one identity ramp; wordmark/tagline from the string table; the shell uses the new chrome; M3 `NavigationBar` cannot return; tags and `Role.Tab` semantics survive; design-system symbols are imported where used; header contrast ≥ 4.5:1 computed from the tokens; screenshots are produced and uploaded |
 | `tests/android-project-integrity.test.ts` | Every new Kotlin import resolves to a declared symbol (this caught two wrong packages during this pass) |
 | `tests/design-system-contract.test.ts` | 128/13/40 registry counts, every hex present in CSS **and** Compose, 40 aliases, WCAG pairs |
 
@@ -116,7 +138,9 @@ the layout produces; they cannot show touch behaviour or a physical screen.
 ## 4. What is still required for acceptance
 
 1. Run the CI job and pull the `android-visual-evidence` artifact.
-2. Compare the PNGs against the approved references, screen by screen.
+2. Compare the PNGs against the approved references, screen by screen. No
+   "before" images exist: the previous chrome was replaced in this branch, and
+   the before state is the diff plus §1 rather than a picture.
 3. Install the debug APK on a phone and walk the checklist in
    `docs/FINAL-REPORT-pr145.md` §5.
 4. Sign off on the remaining screens in §2 before calling the redesign complete.
