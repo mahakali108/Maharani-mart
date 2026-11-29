@@ -29,6 +29,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.maharanitraders.core.designsystem.components.FactChip
+import com.maharanitraders.core.designsystem.components.discountLabel
+import com.maharanitraders.core.designsystem.components.lowestRateLabel
 import com.maharanitraders.core.designsystem.components.FavoriteButton
 import com.maharanitraders.core.designsystem.components.PriceBlock
 import com.maharanitraders.core.designsystem.components.PriceEmphasis
@@ -252,35 +254,46 @@ fun ProductCard(
           }
         }
 
-        Row(
-          modifier = Modifier.fillMaxWidth(),
-          verticalAlignment = Alignment.CenterVertically,
-          horizontalArrangement = Arrangement.spacedBy(MaharaniDimens.spaceSm),
-        ) {
-          PriceBlock(
-            unitPricePaise = pack.unitPricePaise,
-            mrpPaise = pack.mrpPaise,
-            emphasis = emphasis,
-            // The minimum AND the next slab, when the server published one.
-            // Both are server figures: the MOQ from the pack row, and the slab
-            // from the same tiers the cart prices with — so the card never
-            // advertises a rate checkout would refuse.
-            caption = buildList {
-              pack.moq?.let { moq -> add("Min order $moq pcs") }
-              nextSlabHint(tiers = pack.tiers, quantity = quickAddQuantity(pack))?.let { add(it) }
-            }.joinToString(" · ").takeIf { it.isNotEmpty() },
-            casePricePaise = pack.derivedCasePricePaise,
-            unitsPerCase = pack.unitsPerCase,
-            modifier = Modifier
-              .weight(1f, fill = false)
-              .testTag(CatalogTags.PRICE),
-          )
-          StockBadge(
-            availability = pack.availability,
-            compact = true,
-            modifier = Modifier.testTag(CatalogTags.AVAILABILITY),
-          )
-        }
+        // The price gets the card's full width. It used to share a Row with the
+        // stock chip, which is how a four-figure rate and its unit ended up
+        // ellipsised on a 158dp card — the one thing on a shelf a shopkeeper
+        // cannot afford to misread.
+        PriceBlock(
+          unitPricePaise = pack.unitPricePaise,
+          mrpPaise = pack.mrpPaise,
+          emphasis = emphasis,
+          // Only a genuine, computable saving: both figures are the server's, and
+          // the helper refuses a missing MRP, a zero saving and a "discount" that
+          // is really a price rise.
+          badgeLabel = discountLabel(pack.mrpPaise, pack.unitPricePaise),
+          // The cheapest published slab WITH the quantity that unlocks it.
+          lowestRateText = lowestRateLabel(
+            tiers = pack.tiers,
+            basePricePaise = pack.unitPricePaise,
+            moq = pack.moq,
+          ),
+          // The minimum AND the next slab, when the server published one.
+          // Both are server figures: the MOQ from the pack row, and the slab
+          // from the same tiers the cart prices with — so the card never
+          // advertises a rate checkout would refuse.
+          caption = buildList {
+            pack.moq?.let { moq -> add("Min order $moq pcs") }
+            nextSlabHint(tiers = pack.tiers, quantity = quickAddQuantity(pack))
+              ?.takeIf { lowestRateLabel(pack.tiers, pack.unitPricePaise, pack.moq) == null }
+              ?.let { add(it) }
+          }.joinToString(" · ").takeIf { it.isNotEmpty() },
+          casePricePaise = pack.derivedCasePricePaise,
+          unitsPerCase = pack.unitsPerCase,
+          modifier = Modifier
+            .fillMaxWidth()
+            .testTag(CatalogTags.PRICE),
+        )
+
+        StockBadge(
+          availability = pack.availability,
+          compact = true,
+          modifier = Modifier.testTag(CatalogTags.AVAILABILITY),
+        )
 
         // The catalogue opens a quantity selector; compact rails and saved
         // products may retain a one-tap MOQ add. Both routes use the same cart
@@ -304,7 +317,10 @@ fun ProductCard(
                   color = MaterialTheme.colorScheme.onPrimary,
                 )
               } else if (onSelectQuantity != null) {
-                Text("Select Qty")
+                // Every cart entry from a card goes through the quantity sheet, so
+                // the label is the action the shopper expects ("Add to Cart") and
+                // the sheet — not the card — decides the quantity.
+                Text("Add to Cart")
               } else {
                 Text("Add ${quickAddQuantity(addablePack)} to cart")
               }

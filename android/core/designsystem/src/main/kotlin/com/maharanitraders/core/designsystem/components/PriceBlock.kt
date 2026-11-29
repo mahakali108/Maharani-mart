@@ -1,6 +1,8 @@
 package com.maharanitraders.core.designsystem.components
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.MaterialTheme
@@ -32,6 +34,12 @@ const val PRICE_BLOCK_TAG = "price_block"
 /** Test tag of the case-price line, present only when the server published one. */
 const val PRICE_BLOCK_CASE_TAG = "price_block_case"
 
+/** Test tag of the "lowest ₹…/pc at N+ pcs" line. */
+const val PRICE_BLOCK_LOWEST_TAG = "price_block_lowest"
+
+/** Test tag of the discount badge, present only for a genuine discount. */
+const val PRICE_BLOCK_DISCOUNT_TAG = "price_block_discount"
+
 /**
  * One honest price block: the server's GST-inclusive per-piece rate, an
  * optional printed MRP struck through beside it, and an optional caption line
@@ -48,6 +56,7 @@ const val PRICE_BLOCK_CASE_TAG = "price_block_case"
  *    fraction omitted) with the "/pc" unit kept in a smaller style so a large
  *    number and its unit cannot collide on a narrow card.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun PriceBlock(
   unitPricePaise: Long?,
@@ -66,6 +75,18 @@ fun PriceBlock(
    */
   casePricePaise: Long? = null,
   unitsPerCase: Int? = null,
+  /**
+   * "20% OFF", computed by the caller from a server MRP and this same selling
+   * price (see [discountLabel]). Null when there is no genuine discount, and the
+   * badge is then simply absent rather than showing 0%.
+   */
+  badgeLabel: String? = null,
+  /**
+   * "Lowest ₹105/pc at 24+ pcs" from [lowestRateLabel] — the cheapest published
+   * slab together with the quantity that unlocks it. The two travel in one
+   * string so a layout change cannot print the price without its condition.
+   */
+  lowestRateText: String? = null,
 ) {
   val priceStyle = when (emphasis) {
     PriceEmphasis.Card -> MaterialTheme.typography.titleMedium
@@ -82,9 +103,15 @@ fun PriceBlock(
     modifier = modifier,
     verticalArrangement = Arrangement.spacedBy(MaharaniDimens.spaceXxs),
   ) {
-    Row(
-      verticalAlignment = Alignment.Bottom,
+    // A FlowRow, not a Row: at 158dp a four-figure price, its "/pc" unit, a
+    // struck-through MRP and a discount badge cannot share one line, and the
+    // old Row answered that by ellipsising the price itself — which is how a
+    // card came to read "₹1,494 / c…". Wrapping keeps every figure whole; the
+    // unit and the MRP simply move to the next line on a narrow card.
+    FlowRow(
+      verticalArrangement = Arrangement.Bottom,
       horizontalArrangement = Arrangement.spacedBy(6.dp),
+      itemVerticalAlignment = Alignment.CenterVertically,
     ) {
       if (unitPricePaise == null) {
         Text(
@@ -101,11 +128,12 @@ fun PriceBlock(
           style = priceStyle,
           fontWeight = FontWeight.Bold,
           color = MaterialTheme.colorScheme.onSurface,
+          // Never ellipsised: the selling price is the one figure on a card that
+          // must be readable in full. It is short enough to fit at 360dp; if a
+          // future typography scale makes it not, the row wraps around it.
           maxLines = 1,
-          overflow = TextOverflow.Ellipsis,
-          modifier = Modifier
-            .weight(1f, fill = false)
-            .testTag(PRICE_BLOCK_TAG),
+          softWrap = false,
+          modifier = Modifier.testTag(PRICE_BLOCK_TAG),
         )
         Text(
           text = "/pc",
@@ -123,6 +151,9 @@ fun PriceBlock(
             maxLines = 1,
           )
         }
+        badgeLabel?.let { label ->
+          DiscountTag(text = label)
+        }
       }
     }
 
@@ -136,9 +167,21 @@ fun PriceBlock(
         text = "${MoneyFormat.formatPaiseShort(casePrice)} / case of $caseSize",
         style = MaterialTheme.typography.labelSmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
+        // Two lines and a wrap rather than an ellipsis: the case figure and its
+        // case size are one fact, and "₹1,494 / c…" told the shopper neither.
+        maxLines = 2,
         modifier = Modifier.testTag(PRICE_BLOCK_CASE_TAG),
+      )
+    }
+
+    lowestRateText?.let { text ->
+      Text(
+        text = text,
+        style = MaterialTheme.typography.labelSmall,
+        fontWeight = FontWeight.SemiBold,
+        color = MaterialTheme.colorScheme.primary,
+        maxLines = 2,
+        modifier = Modifier.testTag(PRICE_BLOCK_LOWEST_TAG),
       )
     }
 

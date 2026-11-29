@@ -14,12 +14,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridItemSpanScope
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -29,6 +29,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -44,12 +47,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.maharanitraders.core.designsystem.MoneyFormat
 import com.maharanitraders.core.designsystem.components.AccentIcon
 import com.maharanitraders.core.designsystem.components.BellGlyph
-import com.maharanitraders.core.designsystem.components.BookmarkGlyph
-import com.maharanitraders.core.designsystem.components.ChatGlyph
 import com.maharanitraders.core.designsystem.components.BoltGlyph
+import com.maharanitraders.core.designsystem.components.BookmarkGlyph
 import com.maharanitraders.core.designsystem.components.BrandGlyph
 import com.maharanitraders.core.designsystem.components.CartGlyph
 import com.maharanitraders.core.designsystem.components.CategoryGlyph
+import com.maharanitraders.core.designsystem.components.ChatGlyph
 import com.maharanitraders.core.designsystem.components.CoinGlyph
 import com.maharanitraders.core.designsystem.components.CrownGlyph
 import com.maharanitraders.core.designsystem.components.EmptyState
@@ -58,10 +61,10 @@ import com.maharanitraders.core.designsystem.components.HeartGlyph
 import com.maharanitraders.core.designsystem.components.HomeGlyph
 import com.maharanitraders.core.designsystem.components.HomeSkeleton
 import com.maharanitraders.core.designsystem.components.MetricTile
-import com.maharanitraders.core.designsystem.components.OfflineState
-import com.maharanitraders.core.designsystem.components.ProductRailSkeleton
 import com.maharanitraders.core.designsystem.components.OfferGlyph
+import com.maharanitraders.core.designsystem.components.OfflineState
 import com.maharanitraders.core.designsystem.components.OrdersGlyph
+import com.maharanitraders.core.designsystem.components.ProductRailSkeleton
 import com.maharanitraders.core.designsystem.components.QuickActionTile
 import com.maharanitraders.core.designsystem.components.RefreshGlyph
 import com.maharanitraders.core.designsystem.components.SectionHeader
@@ -85,11 +88,12 @@ import com.maharanitraders.feature.catalog.HomeQuickActionIcon
 import com.maharanitraders.feature.catalog.HomeUiState
 import com.maharanitraders.feature.catalog.HomeViewModel
 import com.maharanitraders.feature.catalog.RecentlyViewedProduct
-import com.maharanitraders.feature.catalog.ui.components.BrandTile
 import com.maharanitraders.feature.catalog.ui.components.BannerCarousel
+import com.maharanitraders.feature.catalog.ui.components.BrandTile
 import com.maharanitraders.feature.catalog.ui.components.CategoryTile
 import com.maharanitraders.feature.catalog.ui.components.ProductCard
 import com.maharanitraders.feature.catalog.ui.components.ProductImage
+import com.maharanitraders.feature.catalog.ui.components.QuantitySelectorSheet
 import com.maharanitraders.feature.catalog.ui.components.productCardItems
 import com.maharanitraders.feature.catalog.ui.components.quickAddQuantity
 
@@ -205,6 +209,13 @@ fun RetailerHomeScreen(
   val state by viewModel.state.collectAsStateWithLifecycle()
   val favorites by viewModel.favoriteState.collectAsStateWithLifecycle()
 
+  // Every home card sells through the same MOQ/slab-aware sheet the catalogue
+  // uses. The card used to post a fixed MOQ quantity in one tap, which made home
+  // the only place in the app where a shopper could buy without choosing a
+  // quantity — and without seeing the slab that a bigger order would earn.
+  var quantityProduct by remember { mutableStateOf<CatalogProduct?>(null) }
+
+  Box(modifier = modifier.fillMaxSize()) {
   HomeContent(
     state = state,
     isFavorite = { product -> favorites.isFavorite(product.id, product.isFavorite) },
@@ -229,8 +240,19 @@ fun RetailerHomeScreen(
     onOpenOrder = onOpenOrder,
     onQuickAddToCart = onQuickAddToCart,
     quickAddPackId = quickAddPackId,
-    modifier = modifier,
+    onSelectQuantity = onQuickAddToCart?.let { { product -> quantityProduct = product } },
   )
+
+  val selected = quantityProduct
+  if (selected != null && onQuickAddToCart != null) {
+    QuantitySelectorSheet(
+      product = selected,
+      submittingPackId = quickAddPackId,
+      onDismiss = { quantityProduct = null },
+      onConfirm = onQuickAddToCart,
+    )
+  }
+  }
 }
 
 /**
@@ -276,6 +298,11 @@ fun HomeContent(
   onOpenOrder: (String) -> Unit = {},
   onQuickAddToCart: ((String, Int) -> Unit)? = null,
   quickAddPackId: String? = null,
+  /**
+   * Open the quantity sheet for a card. Null hides the card's order control
+   * altogether — the cart is the sheet's job, not the card's.
+   */
+  onSelectQuantity: ((CatalogProduct) -> Unit)? = null,
   modifier: Modifier = Modifier,
 ) {
   LazyVerticalGrid(
@@ -518,7 +545,7 @@ fun HomeContent(
                   isFavorite = isFavorite,
                   isFavoritePending = isFavoritePending,
                   onToggleFavorite = onToggleFavorite,
-                  onQuickAddToCart = onQuickAddToCart,
+                  onSelectQuantity = onSelectQuantity,
                   quickAddPackId = quickAddPackId,
                 )
               }
@@ -554,7 +581,7 @@ fun HomeContent(
                   isFavorite = isFavorite,
                   isFavoritePending = isFavoritePending,
                   onToggleFavorite = onToggleFavorite,
-                  onQuickAddToCart = onQuickAddToCart,
+                  onSelectQuantity = onSelectQuantity,
                   quickAddPackId = quickAddPackId,
                 )
               }
@@ -576,7 +603,7 @@ fun HomeContent(
               isFavorite = isFavorite,
               isFavoritePending = isFavoritePending,
               onToggleFavorite = onToggleFavorite,
-              onQuickAddToCart = onQuickAddToCart,
+              onSelectQuantity = onSelectQuantity,
               quickAddPackId = quickAddPackId,
             )
           }
@@ -708,7 +735,7 @@ private fun HomeProductRail(
   isFavorite: (CatalogProduct) -> Boolean,
   isFavoritePending: (CatalogProduct) -> Boolean,
   onToggleFavorite: ((String) -> Unit)?,
-  onQuickAddToCart: ((String, Int) -> Unit)? = null,
+  onSelectQuantity: ((CatalogProduct) -> Unit)? = null,
   quickAddPackId: String? = null,
   modifier: Modifier = Modifier,
 ) {
@@ -725,12 +752,8 @@ private fun HomeProductRail(
         isFavorite = isFavorite(product),
         favoritePending = isFavoritePending(product),
         onToggleFavorite = onToggleFavorite?.let { toggle -> { toggle(product.id) } },
-        onAddToCart = onQuickAddToCart?.let { add ->
-          {
-            val pack = product.pack
-            if (pack != null) add(pack.packId, quickAddQuantity(pack))
-          }
-        },
+        // The card opens the sheet; the sheet posts the quantity.
+        onSelectQuantity = onSelectQuantity?.let { select -> { select(product) } },
         addPending = quickAddPackId != null && quickAddPackId == product.pack?.packId,
         modifier = Modifier.width(MaharaniDimens.railCardWidth),
       )

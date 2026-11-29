@@ -688,7 +688,8 @@ private fun CatalogProductsPane(
       isFavorite = { product -> favorites.isFavorite(product.id, product.isFavorite) },
       isFavoritePending = { product -> favorites.isPending(product.id) },
       onToggleFavorite = onToggleFavorite,
-      onQuickAddToCart = onQuickAddToCart,
+      // The grid has no direct-add path any more: cards sell through the sheet,
+      // and the selector is only offered when a cart exists behind it.
       onSelectQuantity = if (onQuickAddToCart != null) onSelectQuantity else null,
       quickAddPackId = quickAddPackId,
       header = {

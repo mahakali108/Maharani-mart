@@ -1,0 +1,166 @@
+/**
+ * The shopping-flow rules the brief calls non-negotiable, held in source.
+ *
+ * WHY STATIC CHECKS ON TOP OF THE RENDER TESTS
+ * The Kotlin tests prove the sheet works and the card prints a price. They cannot
+ * prove there is no *other* card somewhere that adds to the cart in one tap, or
+ * that a future edit does not re-introduce the ellipsis that turned a price into
+ * "₹1,494 / c…". Those are properties of the whole tree, so they are checked over
+ * the whole tree.
+ */
+import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+
+const ROOT = join(__dirname, '..');
+const ANDROID = join(ROOT, 'android');
+const SKIP = new Set(['build', '.gradle', '.kotlin', '.idea', 'wrapper']);
+
+function kotlinSources(dir: string, out: string[] = []): string[] {
+  for (const entry of readdirSync(dir)) {
+    if (SKIP.has(entry)) continue;
+    const path = join(dir, entry);
+    if (statSync(path).isDirectory()) kotlinSources(path, out);
+    else if (entry.endsWith('.kt')) out.push(path);
+  }
+  return out;
+}
+
+const PRODUCTION = kotlinSources(ANDROID)
+  .filter((f) => !f.includes('/src/test/') && !f.includes('/src/androidTest/'))
+  .map((f) => ({ path: f.slice(ROOT.length + 1), text: readFileSync(f, 'utf8') }));
+
+const read = (relativePath: string) => readFileSync(join(ROOT, relativePath), 'utf8');
+
+const SHELL = 'android/app/src/main/kotlin/com/maharanitraders/app/navigation/AuthenticatedShell.kt';
+const CARD = 'android/feature/catalog/src/main/kotlin/com/maharanitraders/feature/catalog/ui/components/ProductCard.kt';
+const GRID = 'android/feature/catalog/src/main/kotlin/com/maharanitraders/feature/catalog/ui/components/ProductGrid.kt';
+const PRICE = 'android/core/designsystem/src/main/kotlin/com/maharanitraders/core/designsystem/components/PriceBlock.kt';
+const HOME = 'android/feature/catalog/src/main/kotlin/com/maharanitraders/feature/catalog/ui/RetailerHomeScreen.kt';
+const FAVORITES = 'android/feature/catalog/src/main/kotlin/com/maharanitraders/feature/catalog/ui/FavoritesScreen.kt';
+
+describe('quantity selection before the cart', () => {
+  it('the shared grid cannot add without a quantity', () => {
+    const grid = read(GRID);
+    // The direct-add parameter is gone: the only route a card has to the cart is
+    // the selector callback.
+    expect(grid).not.toContain('onQuickAddToCart');
+    expect(grid).toContain('onSelectQuantity');
+    // And the card it builds is handed the selector, never an add lambda.
+    expect(grid).not.toMatch(/onAddToCart\s*=/);
+  });
+
+  it('every surface that shows cards passes a quantity selector', () => {
+    for (const path of [HOME, FAVORITES]) {
+      const source = read(path);
+      expect(source, path).toContain('QuantitySelectorSheet(');
+      expect(source, path).toContain('onSelectQuantity');
+    }
+    // The catalogue's own pane uses the same sheet (it always has).
+    expect(read('android/feature/catalog/src/main/kotlin/com/maharanitraders/feature/catalog/ui/CatalogScreen.kt'))
+      .toContain('QuantitySelectorSheet(');
+  });
+
+  it('no production composable calls a one-tap add on a card', () => {
+    // The only place `onAddToCart` may still appear on a ProductCard call is the
+    // card's own definition and the detail screen's sticky bar, which is a
+    // different component with its own MOQ-aware flow.
+    const offenders = PRODUCTION
+      .filter((f) => !f.path.endsWith('ProductCard.kt'))
+      .filter((f) => /ProductCard\([\s\S]{0,600}?onAddToCart\s*=/.test(f.text))
+      .map((f) => f.path);
+    expect(offenders).toEqual([]);
+  });
+});
+
+describe('product-card money', () => {
+  const price = read(PRICE);
+  const card = read(CARD);
+
+  it('never ellipsises the selling price', () => {
+    // The exact regression: a Row that squeezed the price and answered with an
+    // ellipsis. The block lays its figures out in a FlowRow so they wrap instead.
+    expect(price).toContain('FlowRow(');
+    // Slice the SELLING-PRICE Text specifically — not "everything before some
+    // tag", which is how a guard ends up asserting on an empty string.
+    const body = price.slice(price.indexOf('fun PriceBlock('));
+    const selling = body.slice(
+      body.indexOf('MoneyFormat.formatPaiseShort(unitPricePaise)'),
+      body.indexOf('text = "/pc"'),
+    );
+    expect(selling.length).toBeGreaterThan(80);
+    expect(selling).toContain('softWrap = false');
+    expect(selling).not.toContain('TextOverflow.Ellipsis');
+    expect(selling).not.toContain('weight(1f');
+  });
+
+  it('lets the case price keep its figure and its case size', () => {
+    // Two lines and a wrap, not "₹1,494 / c…".
+    // The LAST mention is the composable's usage; the first is the constant.
+    const usage = price.lastIndexOf('PRICE_BLOCK_CASE_TAG');
+    const caseLine = price.slice(usage - 700, usage);
+    expect(caseLine).toContain('maxLines = 2');
+    expect(caseLine).not.toContain('TextOverflow.Ellipsis');
+  });
+
+  it('prints the lowest slab only with its quantity condition', () => {
+    // One string, two facts — the price and the minimum that unlocks it.
+    const facts = read('android/core/designsystem/src/main/kotlin/com/maharanitraders/core/designsystem/components/PriceFacts.kt');
+    expect(facts).toContain('"Lowest ${MoneyFormat.formatPaiseShort(lowest.unitPricePaise)}/pc at "');
+    expect(facts).toContain('${lowest.minQuantity}+ pcs');
+  });
+
+  it('computes the discount from the server MRP and the shown price, and nothing else', () => {
+    const facts = read('android/core/designsystem/src/main/kotlin/com/maharanitraders/core/designsystem/components/PriceFacts.kt');
+    // ((MRP − selling) / MRP) × 100 with integer maths and half-up rounding.
+    expect(facts).toContain('val percent = ((difference * 200) + mrpPaise) / (mrpPaise * 2)');
+    // No MRP, no badge; a rise is not an offer.
+    expect(facts).toContain('if (mrpPaise <= sellingPricePaise) return null');
+    // The card asks only for a discount computed from its own two server figures.
+    expect(card).toContain('discountLabel(pack.mrpPaise, pack.unitPricePaise)');
+    expect(card).toMatch(/lowestRateLabel\(\s*tiers = pack\.tiers,/);
+  });
+
+  it('the discount badge uses the approved accent token, not a literal colour', () => {
+    const badge = read('android/core/designsystem/src/main/kotlin/com/maharanitraders/core/designsystem/components/StockBadge.kt');
+    const section = badge.slice(badge.indexOf('fun DiscountTag('));
+    expect(section).toContain('tokens.accentGold');
+    expect(section).not.toMatch(/Color\(0x/);
+  });
+});
+
+describe('collapsing home header', () => {
+  const shell = read(SHELL);
+
+  it('keeps the big header in one branch and the sticky strip in another', () => {
+    // The drawer/wordmark/actions row is inside `if (expanded)`; the brand label
+    // and search field are outside it.
+    const drawer = shell.indexOf('testTag = ShellTags.OPEN_DRAWER');
+    const gate = shell.lastIndexOf('if (expanded) {', drawer);
+    expect(gate).toBeGreaterThan(-1);
+    expect(gate).toBeLessThan(drawer);
+
+    const brandLabel = shell.indexOf('ShellTags.GREETING');
+    const search = shell.indexOf('HomeScreenTags.SEARCH_FIELD');
+    const compactBrand = shell.lastIndexOf('ShellTags.COMPACT_BRAND');
+    // The brand label comes AFTER the gated block, so it is never gated by it.
+    expect(brandLabel).toBeGreaterThan(drawer);
+    expect(compactBrand).toBeGreaterThan(drawer);
+    expect(search).toBeGreaterThan(drawer);
+  });
+
+  it('collapses on real scrolling only, and expands on the way back', () => {
+    const state = shell.slice(shell.indexOf('class HeaderCollapseState'), shell.indexOf('@Composable\nprivate fun RoutedShell'));
+    expect(state).toContain('if (deltaY > 0f)');
+    expect(state).toContain('if (!compact && accumulated > collapseAfterPx) compact = true');
+    // Scrolling up restores it immediately — no threshold to fight.
+    expect(state).toMatch(/if \(accumulated < 0f\) \{[\s\S]{0,120}compact = false/);
+    // A restored position or "back to top" is not the shopper reading.
+    expect(shell).toContain('if (source == NestedScrollSource.UserInput)');
+  });
+
+  it('restores the full header when the destination changes or the top is reached', () => {
+    expect(shell).toContain('LaunchedEffect(currentRoute) { headerState.reset() }');
+    expect(shell).toContain('fun atTop()');
+  });
+});

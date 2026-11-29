@@ -199,6 +199,12 @@ function declaredSymbols(): Map<string, Set<string>> {
     /^(?:@\w+(?:\([^)]*\))?\s*)*(?:\w+\s+)*fun\s+(?:<[^>]*>\s*)?[\w.]+(?:<[^>]*>)?\.([A-Za-z_]\w*)\s*\(/,
     // top-level functions: `fun health()`, `suspend fun login(...)`
     /^(?:@\w+(?:\([^)]*\))?\s*)*(?:\w+\s+)*fun\s+(?:<[^>]*>\s*)?([A-Za-z_]\w*)\s*\(/,
+    // top-level `val` / `const val`, e.g. `const val PRICE_BLOCK_TAG = "…"`.
+    // Anchored at column 0, so a property inside a class is not mistaken for a
+    // top-level declaration. Without this the guard reported a real import of a
+    // top-level constant as unresolved, which is a false failure that trains
+    // people to ignore the check.
+    /^(?:@\w+(?:\([^)]*\))?\s*)*(?:const\s+)?(?:internal\s+|public\s+|private\s+)?val\s+([A-Za-z_]\w*)\s*[:=]/,
   ];
 
   for (const file of kotlinFiles()) {

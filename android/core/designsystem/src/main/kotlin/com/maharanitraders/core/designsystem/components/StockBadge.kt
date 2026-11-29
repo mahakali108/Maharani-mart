@@ -18,8 +18,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.maharanitraders.core.designsystem.theme.MaharaniPalette
 import com.maharanitraders.core.designsystem.labels.label
 import com.maharanitraders.core.designsystem.theme.MaharaniDimens
 import com.maharanitraders.core.designsystem.theme.MaharaniThemeTokens
@@ -118,6 +120,38 @@ fun FactChip(
       // out of its card: it ellipsises inside the width the row gives it.
       overflow = TextOverflow.Ellipsis,
       modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+    )
+  }
+}
+
+/**
+ * The discount badge: "20% OFF" in the approved gold, on the surface's own ink.
+ *
+ * Gold is used here and nowhere else in the price block so a saving reads as an
+ * accent rather than as a second body colour. The text is the caller's — this
+ * component never computes a percentage, because a badge that invented one would
+ * be a money claim dressed as decoration.
+ */
+@Composable
+fun DiscountTag(
+  text: String,
+  modifier: Modifier = Modifier,
+) {
+  val tokens = MaharaniThemeTokens.colors
+  Surface(
+    color = tokens.accentGold,
+    // The approved Dark ink (#160D20) on the approved Gold (#FFD84D): 13.65:1,
+    // so the badge is legible at the small size it is printed at.
+    contentColor = MaharaniPalette.Violet950,
+    shape = RoundedCornerShape(MaharaniDimens.radiusChip),
+    modifier = modifier,
+  ) {
+    Text(
+      text = text,
+      style = MaterialTheme.typography.labelSmall,
+      fontWeight = FontWeight.Bold,
+      maxLines = 1,
+      modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
     )
   }
 }

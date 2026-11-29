@@ -22,7 +22,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -34,11 +36,13 @@ import com.maharanitraders.core.designsystem.components.ErrorState
 import com.maharanitraders.core.designsystem.components.OfflineState
 import com.maharanitraders.core.designsystem.components.ProductGridSkeleton
 import com.maharanitraders.core.designsystem.theme.MaharaniDimens
+import com.maharanitraders.core.model.CatalogProduct
 import com.maharanitraders.feature.catalog.FavoritesSnapshot
 import com.maharanitraders.feature.catalog.FavoritesSort
 import com.maharanitraders.feature.catalog.FavoritesUiState
 import com.maharanitraders.feature.catalog.FavoritesViewModel
 import com.maharanitraders.feature.catalog.ui.components.ProductGrid
+import com.maharanitraders.feature.catalog.ui.components.QuantitySelectorSheet
 
 /** Test tags for the favourites surface. */
 object FavoritesScreenTags {
@@ -103,6 +107,10 @@ fun FavoritesScreen(
     }
   }
 
+  // Same MOQ/slab-aware sheet as the catalogue and the home rails: saved
+  // products must not be the one place that adds without asking a quantity.
+  var quantityProduct by remember { mutableStateOf<CatalogProduct?>(null) }
+
   Scaffold(
     snackbarHost = { SnackbarHost(snackbarHostState) },
     modifier = modifier,
@@ -117,12 +125,22 @@ fun FavoritesScreen(
       onToggleInStockOnly = viewModel::toggleInStockOnly,
       onRetry = viewModel::retry,
       onLoadMore = viewModel::loadMore,
-      onQuickAddToCart = onQuickAddToCart,
+      onSelectQuantity = onQuickAddToCart?.let { { product -> quantityProduct = product } },
       quickAddPackId = quickAddPackId,
       modifier = Modifier
         .fillMaxSize()
         .padding(padding),
     )
+
+    val selected = quantityProduct
+    if (selected != null && onQuickAddToCart != null) {
+      QuantitySelectorSheet(
+        product = selected,
+        submittingPackId = quickAddPackId,
+        onDismiss = { quantityProduct = null },
+        onConfirm = onQuickAddToCart,
+      )
+    }
   }
 }
 
@@ -137,7 +155,7 @@ fun FavoritesContent(
   onToggleInStockOnly: () -> Unit = {},
   onRetry: () -> Unit,
   onLoadMore: () -> Unit,
-  onQuickAddToCart: ((String, Int) -> Unit)? = null,
+  onSelectQuantity: ((CatalogProduct) -> Unit)? = null,
   quickAddPackId: String? = null,
   modifier: Modifier = Modifier,
 ) {
@@ -209,7 +227,7 @@ fun FavoritesContent(
         isFavorite = { product -> favorites.isFavorite(product.id, product.isFavorite) },
         isFavoritePending = { product -> favorites.isPending(product.id) },
         onToggleFavorite = onToggleFavorite,
-        onQuickAddToCart = onQuickAddToCart,
+        onSelectQuantity = onSelectQuantity,
         quickAddPackId = quickAddPackId,
         header = {
           item(span = { GridItemSpan(maxLineSpan) }) {

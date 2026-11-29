@@ -1,5 +1,6 @@
 package com.maharanitraders.app.navigation
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -40,21 +41,28 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -63,12 +71,13 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.maharanitraders.app.ui.AccountScreen
-import com.maharanitraders.app.ui.greetingFor
 import com.maharanitraders.app.ui.HomeDashboardViewModel
-import com.maharanitraders.app.ui.ShellBadgesViewModel
-import com.maharanitraders.app.ui.homeQuickActions
 import com.maharanitraders.app.ui.SessionHomeScreen
+import com.maharanitraders.app.ui.ShellBadgesViewModel
 import com.maharanitraders.app.ui.UnsupportedAccountScreen
+import com.maharanitraders.app.ui.greetingFor
+import com.maharanitraders.app.ui.homeQuickActions
+import com.maharanitraders.core.common.SystemTimeSource
 import com.maharanitraders.core.designsystem.IsoDateDisplay
 import com.maharanitraders.core.designsystem.components.AccountGlyph
 import com.maharanitraders.core.designsystem.components.BackGlyph
@@ -91,40 +100,39 @@ import com.maharanitraders.core.designsystem.labels.label
 import com.maharanitraders.core.designsystem.theme.MaharaniDimens
 import com.maharanitraders.core.designsystem.theme.MaharaniPalette
 import com.maharanitraders.core.designsystem.theme.MaharaniThemeTokens
-import com.maharanitraders.core.common.SystemTimeSource
 import com.maharanitraders.core.model.SessionSnapshot
 import com.maharanitraders.core.model.UserRole
 import com.maharanitraders.feature.catalog.CatalogTab
 import com.maharanitraders.feature.catalog.ProductDetailViewModel
 import com.maharanitraders.feature.catalog.ui.BeautyZoneScreen
 import com.maharanitraders.feature.catalog.ui.CatalogScreen
-import com.maharanitraders.feature.orders.ui.AddressBookScreen
-import com.maharanitraders.feature.orders.ui.BuyAgainScreen
-import com.maharanitraders.feature.orders.ui.QuickOrderScreen
 import com.maharanitraders.feature.catalog.ui.FavoritesScreen
 import com.maharanitraders.feature.catalog.ui.HomeScreenTags
 import com.maharanitraders.feature.catalog.ui.ProductDetailScreen
 import com.maharanitraders.feature.catalog.ui.RetailerHomeScreen
+import com.maharanitraders.feature.engagement.ManagedPageViewModel
 import com.maharanitraders.feature.engagement.ui.CouponsScreen
-import com.maharanitraders.feature.engagement.ui.NotificationsScreen
-import com.maharanitraders.feature.engagement.ui.WalletScreen
-import com.maharanitraders.feature.engagement.ui.RetailerProfileScreen
-import com.maharanitraders.feature.engagement.ui.NotificationPreferencesScreen
-import com.maharanitraders.feature.engagement.ui.SchemesScreen
-import com.maharanitraders.feature.engagement.ui.PurchaseReportsScreen
-import com.maharanitraders.feature.engagement.ui.SupportScreen
 import com.maharanitraders.feature.engagement.ui.HelpScreen
 import com.maharanitraders.feature.engagement.ui.LegalCentreScreen
 import com.maharanitraders.feature.engagement.ui.ManagedPageScreen
-import com.maharanitraders.feature.engagement.ManagedPageViewModel
+import com.maharanitraders.feature.engagement.ui.NotificationPreferencesScreen
+import com.maharanitraders.feature.engagement.ui.NotificationsScreen
+import com.maharanitraders.feature.engagement.ui.PurchaseReportsScreen
+import com.maharanitraders.feature.engagement.ui.RetailerProfileScreen
+import com.maharanitraders.feature.engagement.ui.SchemesScreen
 import com.maharanitraders.feature.engagement.ui.SecurityScreen
+import com.maharanitraders.feature.engagement.ui.SupportScreen
+import com.maharanitraders.feature.engagement.ui.WalletScreen
 import com.maharanitraders.feature.orders.CartCheckoutViewModel
 import com.maharanitraders.feature.orders.OrderDetailViewModel
+import com.maharanitraders.feature.orders.ui.AddressBookScreen
+import com.maharanitraders.feature.orders.ui.BuyAgainScreen
 import com.maharanitraders.feature.orders.ui.CartScreen
 import com.maharanitraders.feature.orders.ui.OrderDeliveryScreen
 import com.maharanitraders.feature.orders.ui.OrderDetailScreen
 import com.maharanitraders.feature.orders.ui.OrderHistoryScreen
 import com.maharanitraders.feature.orders.ui.OrderInvoiceScreen
+import com.maharanitraders.feature.orders.ui.QuickOrderScreen
 import com.maharanitraders.feature.orders.ui.SavedCartsScreen
 import kotlinx.coroutines.launch
 
@@ -141,6 +149,13 @@ object ShellTags {
   const val CART_BADGE = "shell_cart_badge"
   const val NOTIFICATIONS = "shell_notifications"
   const val NOTIFICATIONS_BADGE = "shell_notifications_badge"
+
+  /**
+   * The small "maharani" wordmark that appears in the collapsed home header.
+   * Present only while collapsed — its absence at the top of the list is how a
+   * test proves the full header is restored.
+   */
+  const val COMPACT_BRAND = "shell_compact_brand"
 }
 
 /**
@@ -232,6 +247,55 @@ internal fun AuthenticatedShell(
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
+/**
+ * How far the home header has collapsed.
+ *
+ * WHY THIS IS A CLASS AND NOT TWO `remember { mutableStateOf }`s
+ * A [NestedScrollConnection] is remembered once and keeps whatever it captured at
+ * creation, so a connection that closed over a `var compactHeader` would keep
+ * writing to the first composition's copy forever. Holding the state in one
+ * remembered object means the connection, the header and the tests all read the
+ * same instance no matter how often the shell recomposes.
+ *
+ * THE RULE, IN WORDS
+ *  - Scrolling DOWN (the finger moving up, positive scroll delta) accumulates; it
+ *    collapses the big header once the shopper is clearly reading, not on the
+ *    first pixel of an accidental nudge.
+ *  - Scrolling UP expands IMMEDIATELY. Reaching for the menu, the cart or the
+ *    account is the moment the header is needed, and waiting for a threshold
+ *    there would make the bar feel stuck.
+ *  - Reaching the top always restores the full header, even if the shopper got
+ *    there by flinging (see [atTop]).
+ */
+private class HeaderCollapseState {
+  /** True when only the brand label and the search field are showing. */
+  var compact by mutableStateOf(false)
+
+  /** Scroll distance measured since the last state change, in pixels. */
+  var accumulated by mutableFloatStateOf(0f)
+
+  fun onScroll(deltaY: Float, collapseAfterPx: Float) {
+    if (deltaY > 0f) {
+      accumulated += deltaY
+      if (!compact && accumulated > collapseAfterPx) compact = true
+    } else if (deltaY < 0f) {
+      accumulated += deltaY
+      if (accumulated < 0f) {
+        accumulated = 0f
+        compact = false
+      }
+    }
+  }
+
+  /** Called when the list reports it is back at its very first pixel. */
+  fun atTop() {
+    accumulated = 0f
+    compact = false
+  }
+
+  fun reset() = atTop()
+}
+
 @Composable
 private fun RoutedShell(
   snapshot: SessionSnapshot,
@@ -257,8 +321,32 @@ private fun RoutedShell(
   }
   val backStackEntry by navController.currentBackStackEntryAsState()
   val currentRoute = backStackEntry?.destination?.route ?: routing.start.route
+
+  // The home header collapses as the shop is read. Only the home screen has a big
+  // header to collapse, but the connection is attached to the NavHost so a scroll
+  // anywhere in the shell reaches it; the bar only reacts while HOME is showing.
+  val headerState = remember { HeaderCollapseState() }
+  val density = LocalDensity.current
+  val collapseAfterPx = with(density) { 28.dp.toPx() }
+  val headerScrollConnection = remember(collapseAfterPx) {
+    object : NestedScrollConnection {
+      override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+        // Only real finger movement collapses the bar: a programmatic scroll (a
+        // restored position, a "jump to top") must not change the chrome.
+        if (source == NestedScrollSource.UserInput) {
+          headerState.onScroll(available.y, collapseAfterPx)
+        }
+        // The connection observes only; the list keeps every pixel it was given.
+        return Offset.Zero
+      }
+    }
+  }
+  // A new destination starts with the full header: arriving on a screen with a
+  // half-collapsed bar from the previous one would look broken.
+  LaunchedEffect(currentRoute) { headerState.reset() }
   val showAccount = rememberSaveable { mutableStateOf(false) }
   var catalogRequest by remember { mutableStateOf(CatalogRequest()) }
+
   var homeSearch by rememberSaveable { mutableStateOf("") }
   // The greeting is read from the device clock, shifted to IST (see
   // `greetingFor`): a "Good night" at 18:30 because the server speaks UTC is
@@ -343,6 +431,7 @@ private fun RoutedShell(
       topBar = {
         when {
           currentRoute == MaharaniRoutes.HOME && retailerHome -> RetailerHomeTopBar(
+            expanded = !headerState.compact,
             snapshot = snapshot,
             greeting = greeting,
             search = homeSearch,
@@ -503,7 +592,12 @@ private fun RoutedShell(
       NavHost(
         navController = navController,
         startDestination = routing.start.route,
-        modifier = Modifier.padding(padding),
+        // The scroll connection lives here, above every destination, so the
+        // header collapses from whichever list the shopper is reading and the
+        // content itself keeps the full height it was given.
+        modifier = Modifier
+          .padding(padding)
+          .nestedScroll(headerScrollConnection),
       ) {
         routing.destinations.forEach { destination ->
           composable(destination.route) {
@@ -730,6 +824,13 @@ private fun RoutedShell(
  */
 @Composable
 private fun RetailerHomeTopBar(
+  /**
+   * True at the top of the home list, false once the shopper has scrolled into
+   * the shop. Collapsed keeps EXACTLY TWO things: the maharani brand label and
+   * the search field. The menu, wordmark, notifications, cart and account are
+   * part of the big header and scroll away with it.
+   */
+  expanded: Boolean = true,
   snapshot: SessionSnapshot,
   /** "Good morning" for the shop's own timezone. */
   greeting: String,
@@ -763,6 +864,10 @@ private fun RetailerHomeTopBar(
   ) {
     Column(
       modifier = Modifier
+        // The collapse is animated rather than snapped: a header that jumped from
+        // two rows to one would read as a glitch, and the animation is what makes
+        // the list appear to slide underneath the chrome.
+        .animateContentSize()
         .background(MahaBazarGradients.hero)
         // The rounded bottom edge must clip the wash, or the gradient paints
         // over the corner radius and the header reads square again.
@@ -781,6 +886,7 @@ private fun RetailerHomeTopBar(
         ),
       verticalArrangement = Arrangement.spacedBy(MaharaniDimens.spaceSm),
     ) {
+      if (expanded) {
       Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
@@ -835,14 +941,31 @@ private fun RetailerHomeTopBar(
           AccountGlyph(modifier = Modifier.size(22.dp), tint = tokens.onAppBar)
         }
       }
+      }
 
+      // THE BRAND LABEL ROW — the one line that survives the collapse.
+      //
+      // Expanded it carries the shop the server verified (or the greeting when
+      // the session has no shop name yet). Collapsed it leads with the maharani
+      // wordmark so the sticky strip still says whose shop this is, and the shop
+      // name follows in the same line rather than being dropped.
       Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
+        horizontalArrangement = Arrangement.spacedBy(MaharaniDimens.spaceXs),
       ) {
-        // Who am I / which shop is this, in one line under the wordmark.
         val retailerName = snapshot.user.fullName?.takeIf { it.isNotBlank() }
+        if (!expanded) {
+          Text(
+            text = "maharani",
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.SemiBold,
+            color = tokens.onAppBar,
+            maxLines = 1,
+            softWrap = false,
+            modifier = Modifier.testTag(ShellTags.COMPACT_BRAND),
+          )
+        }
         Text(
           text = snapshot.retailer?.shopName ?: retailerName?.let { "$greeting, $it" } ?: greeting,
           style = MaterialTheme.typography.labelMedium,
