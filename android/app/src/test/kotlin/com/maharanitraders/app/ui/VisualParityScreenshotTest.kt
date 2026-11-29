@@ -157,18 +157,22 @@ class VisualParityScreenshotTest {
     }
     compose.waitForIdle()
 
-    try {
-      val bitmap = compose.onRoot().captureToImage().asAndroidBitmap()
-      val file = File(evidenceDir, "$label.png")
-      file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
-      assertTrue("screenshot $label was written", file.length() > 0)
+    // DIAGNOSTIC BUILD: a capture that cannot rasterise is reported as a test
+    // failure so the CI annotation carries the cause. This is temporary - once
+    // the cause is known the graceful path below is restored, because a missing
+    // raster is not a reason to withhold an APK.
+    val bitmap = try {
+      compose.onRoot().captureToImage().asAndroidBitmap()
     } catch (error: Throwable) {
-      // Recorded, not swallowed: the artifact directory states what happened.
-      File(evidenceDir, "CAPTURE-FAILED-$label.txt").writeText(
-        "Raster capture failed for '$label'. The layout and semantics assertions " +
-          "above still ran. Cause: ${error::class.java.name}: ${error.message}",
+      throw AssertionError(
+        "Raster capture failed for '$label': ${error::class.java.name}: ${error.message} " +
+          "| cause: ${error.cause?.let { it::class.java.name + ': ' + it.message }}",
+        error,
       )
     }
+    val file = File(evidenceDir, "$label.png")
+    file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    assertTrue("screenshot $label was written", file.length() > 0)
   }
 
   @Test
