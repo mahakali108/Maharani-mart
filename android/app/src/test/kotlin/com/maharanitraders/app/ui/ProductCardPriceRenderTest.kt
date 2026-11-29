@@ -109,7 +109,7 @@ class ProductCardPriceRenderTest {
 
     // "₹1,494 / c…" was the broken form; the whole fact must be on screen.
     compose.onNodeWithText("₹17,928 / case of 12").assertIsDisplayed()
-    compose.onNodeWithTag(PRICE_BLOCK_CASE_TAG).assertIsDisplayed()
+    compose.onNodeWithTag(PRICE_BLOCK_CASE_TAG, useUnmergedTree = true).assertIsDisplayed()
   }
 
   @Test
@@ -119,15 +119,15 @@ class ProductCardPriceRenderTest {
     // (186800 − 149400) / 186800 = 20.0%
     compose.onNodeWithText("₹1,868").assertIsDisplayed()
     compose.onNodeWithText("20% OFF").assertIsDisplayed()
-    compose.onNodeWithTag(PRICE_BLOCK_DISCOUNT_TAG).assertIsDisplayed()
+    compose.onNodeWithTag(PRICE_BLOCK_DISCOUNT_TAG, useUnmergedTree = true).assertIsDisplayed()
   }
 
   @Test
   fun `no MRP means no discount badge at all`() {
     render(product(mrpPaise = null))
 
-    assertThat(compose.onAllNodesWithTag(PRICE_BLOCK_DISCOUNT_TAG).fetchSemanticsNodes()).isEmpty()
-    compose.onNodeWithTag(PRICE_BLOCK_TAG).assertIsDisplayed()
+    assertThat(compose.onAllNodesWithTag(PRICE_BLOCK_DISCOUNT_TAG, useUnmergedTree = true).fetchSemanticsNodes()).isEmpty()
+    compose.onNodeWithTag(PRICE_BLOCK_TAG, useUnmergedTree = true).assertIsDisplayed()
   }
 
   @Test
@@ -146,7 +146,7 @@ class ProductCardPriceRenderTest {
     )
 
     compose.onNodeWithText("Lowest ₹105/pc at 24+ pcs").assertIsDisplayed()
-    compose.onNodeWithTag(PRICE_BLOCK_LOWEST_TAG).assertIsDisplayed()
+    compose.onNodeWithTag(PRICE_BLOCK_LOWEST_TAG, useUnmergedTree = true).assertIsDisplayed()
   }
 
   @Test
@@ -159,7 +159,7 @@ class ProductCardPriceRenderTest {
       ),
     )
 
-    assertThat(compose.onAllNodesWithTag(PRICE_BLOCK_LOWEST_TAG).fetchSemanticsNodes()).isEmpty()
+    assertThat(compose.onAllNodesWithTag(PRICE_BLOCK_LOWEST_TAG, useUnmergedTree = true).fetchSemanticsNodes()).isEmpty()
   }
 
   @Test
@@ -174,7 +174,7 @@ class ProductCardPriceRenderTest {
     render(product(unitPricePaise = null, mrpPaise = null))
 
     compose.onNodeWithText("Price unavailable").assertIsDisplayed()
-    assertThat(compose.onAllNodesWithTag(PRICE_BLOCK_DISCOUNT_TAG).fetchSemanticsNodes()).isEmpty()
+    assertThat(compose.onAllNodesWithTag(PRICE_BLOCK_DISCOUNT_TAG, useUnmergedTree = true).fetchSemanticsNodes()).isEmpty()
   }
 
   @Test

@@ -151,10 +151,12 @@ describe('collapsing home header', () => {
 
   it('collapses on real scrolling only, and expands on the way back', () => {
     const state = shell.slice(shell.indexOf('class HeaderCollapseState'), shell.indexOf('@Composable\nprivate fun RoutedShell'));
-    expect(state).toContain('if (deltaY > 0f)');
+    // Compose reports drag distance (finger space): negative is a finger moving
+    // up, which scrolls the list forwards — that is the collapse.
+    expect(state).toContain('if (deltaY < 0f)');
     expect(state).toContain('if (!compact && accumulated > collapseAfterPx) compact = true');
     // Scrolling up restores it immediately — no threshold to fight.
-    expect(state).toMatch(/if \(accumulated < 0f\) \{[\s\S]{0,120}compact = false/);
+    expect(state).toMatch(/if \(accumulated <= 0f\) \{[\s\S]{0,120}compact = false/);
     // A restored position or "back to top" is not the shopper reading.
     expect(shell).toContain('if (source == NestedScrollSource.UserInput)');
   });

@@ -10,6 +10,7 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollToNode
@@ -160,7 +161,7 @@ class HeaderCollapseRenderTest {
     compose.onNodeWithTag(ShellTags.NOTIFICATIONS).assertIsDisplayed()
     compose.onNodeWithTag(ShellTags.OPEN_ACCOUNT).assertIsDisplayed()
     // Nothing is collapsed yet.
-    assertThat(compose.onAllNodesWithTag(ShellTags.COMPACT_BRAND).fetchSemanticsNodes()).isEmpty()
+    assertThat(compose.onAllNodesWithTag(ShellTags.COMPACT_BRAND, useUnmergedTree = true).fetchSemanticsNodes()).isEmpty()
   }
 
   @Test
@@ -169,10 +170,10 @@ class HeaderCollapseRenderTest {
     scrollDown()
 
     // The big header is gone: menu, wordmark, notifications and account action.
-    assertThat(compose.onAllNodesWithTag(ShellTags.OPEN_DRAWER).fetchSemanticsNodes()).isEmpty()
-    assertThat(compose.onAllNodesWithTag(ShellTags.BRAND).fetchSemanticsNodes()).isEmpty()
-    assertThat(compose.onAllNodesWithTag(ShellTags.NOTIFICATIONS).fetchSemanticsNodes()).isEmpty()
-    assertThat(compose.onAllNodesWithTag(ShellTags.OPEN_ACCOUNT).fetchSemanticsNodes()).isEmpty()
+    assertThat(compose.onAllNodesWithTag(ShellTags.OPEN_DRAWER, useUnmergedTree = true).fetchSemanticsNodes()).isEmpty()
+    assertThat(compose.onAllNodesWithTag(ShellTags.BRAND, useUnmergedTree = true).fetchSemanticsNodes()).isEmpty()
+    assertThat(compose.onAllNodesWithTag(ShellTags.NOTIFICATIONS, useUnmergedTree = true).fetchSemanticsNodes()).isEmpty()
+    assertThat(compose.onAllNodesWithTag(ShellTags.OPEN_ACCOUNT, useUnmergedTree = true).fetchSemanticsNodes()).isEmpty()
   }
 
   @Test
@@ -200,14 +201,14 @@ class HeaderCollapseRenderTest {
   fun `scrolling back to the top restores the full header`() {
     render()
     scrollDown()
-    assertThat(compose.onAllNodesWithTag(ShellTags.OPEN_DRAWER).fetchSemanticsNodes()).isEmpty()
+    assertThat(compose.onAllNodesWithTag(ShellTags.OPEN_DRAWER, useUnmergedTree = true).fetchSemanticsNodes()).isEmpty()
 
     scrollUp()
 
     compose.onNodeWithTag(ShellTags.OPEN_DRAWER).assertIsDisplayed()
     compose.onNodeWithTag(ShellTags.BRAND).assertIsDisplayed()
     compose.onNodeWithTag(HomeScreenTags.SEARCH_FIELD).assertIsDisplayed()
-    assertThat(compose.onAllNodesWithTag(ShellTags.COMPACT_BRAND).fetchSemanticsNodes()).isEmpty()
+    assertThat(compose.onAllNodesWithTag(ShellTags.COMPACT_BRAND, useUnmergedTree = true).fetchSemanticsNodes()).isEmpty()
   }
 
   @Test
@@ -220,7 +221,9 @@ class HeaderCollapseRenderTest {
     // card is therefore still fully inside the window.
     compose.onNodeWithTag(HomeScreenTags.PRODUCT_GRID).assertExists()
     compose.onNodeWithTag(HomeScreenTags.SEARCH_FIELD).assertIsDisplayed()
-    compose.onNodeWithTag(com.maharanitraders.feature.catalog.ui.components.PRODUCT_CARD_TAG)
+    // Several cards are on screen; the first one is the one that must be whole.
+    compose.onAllNodesWithTag(com.maharanitraders.feature.catalog.ui.components.PRODUCT_CARD_TAG)
+      .onFirst()
       .assertIsDisplayed()
   }
 

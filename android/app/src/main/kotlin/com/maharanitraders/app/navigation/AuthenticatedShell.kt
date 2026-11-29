@@ -273,13 +273,22 @@ private class HeaderCollapseState {
   /** Scroll distance measured since the last state change, in pixels. */
   var accumulated by mutableFloatStateOf(0f)
 
+  /**
+   * @param deltaY the nested-scroll delta in FINGER space: negative when the
+   *   finger moves up (which scrolls the list forwards) and positive when it
+   *   moves down. Compose reports drag distance, not scroll offset, so the sign
+   *   is the opposite of "how far down the list am I".
+   */
   fun onScroll(deltaY: Float, collapseAfterPx: Float) {
-    if (deltaY > 0f) {
-      accumulated += deltaY
+    if (deltaY < 0f) {
+      // Reading down the shop: collapse once the movement is clearly a scroll.
+      accumulated += -deltaY
       if (!compact && accumulated > collapseAfterPx) compact = true
-    } else if (deltaY < 0f) {
-      accumulated += deltaY
-      if (accumulated < 0f) {
+    } else if (deltaY > 0f) {
+      // Any upward drag restores it: reaching for the menu or the cart is the
+      // moment the header is needed, and a threshold there would feel stuck.
+      accumulated -= deltaY
+      if (accumulated <= 0f) {
         accumulated = 0f
         compact = false
       }
