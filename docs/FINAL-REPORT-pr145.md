@@ -166,25 +166,59 @@ for `release-assets.githubusercontent.com` fails, so a JDK download is impossibl
 So the build is executed in CI instead: `.github/workflows/android-apk.yml`
 (JDK 17, `android-actions/setup-android`, `platforms;android-36`,
 `build-tools;36.0.0`, then `./gradlew --no-daemon testDebugUnitTest lintDebug
-assembleDebug`). Two things were needed to make it useful:
+assembleDebug`).
 
-1. The previous dispatch **failed before reaching Android** — the web job in the
-   same workflow failed at lint, and the Android job was skipped. That lint failure
-   was mine (`require()` in a test, an unused state variable) and is fixed.
-2. The run on this commit is **`46250192795`**. Its real conclusion is reported in
-   the PR conversation and below, appended from the actual run — not inferred.
+**Result on `e3f8114` — CI run `46252503513`, all three jobs green:**
 
-What that run does and does not prove: it compiles the Kotlin, runs the unit tests
-and produces a debug APK. It does **not** constitute verification on a device or
-emulator. Home, banner carousel, brand showcase, quantity sheet, cart editing and
-dark/light themes remain **unverified on hardware** in this session, and the report
-says so rather than implying otherwise.
+| job | result |
+|---|---|
+| Web typecheck, lint, tests, build | **success** |
+| Production probe | success |
+| Android unit tests, lint, debug APK | **success** |
+
+Gradle steps that actually ran: `Validate Gradle wrapper` → `Set up JDK 17` →
+`Set up Android SDK` → `Install pinned Android SDK packages` → `testDebugUnitTest`
++ `lintDebug` + `assembleDebug` → `Verify debug APK identity, version, and signing`
+→ `Build unsigned release APK and AAB` → `Upload debug APK`.
+
+Artifacts produced: `maharani-traders-debug-apk` (**15.78 MB**),
+`maharani-traders-release-artifacts` (8.76 MB), `android-reports` (458 KB).
+65 Kotlin test source files / 561 `@Test` cases compile and pass in that run.
+
+### Getting there took four runs, and three of the failures were real bugs
+
+This is the part that matters, because a green tick that arrived on the first try
+would have proved nothing:
+
+1. `ProductGrid.kt` had **three stray commas** in its parameter list. A syntax
+   error — and it made four unrelated screens report the misleading
+   `No value passed for parameter '<no name provided>'`. The screens were fine;
+   the signature was broken.
+2. `PromoBanner` declared **six** fields while `PromoBannerDto` carried the whole
+   studio payload, and `CatalogMapper.banner` copied six and discarded the rest.
+   So on Android the mobile rendition, countdown, focal point and layout **never
+   reached the UI at all** — the studio was inert on the native app.
+3. `BannerCarousel` referenced `imageUrlMobile` before the model had it.
+4. Two CI configuration faults made these invisible at first: the web job failing
+   at lint **skipped the Android job entirely**, and the Android job itself
+   declared `needs: web`. Both fixed — the two jobs no longer gate each other, so
+   a native compile error can never again be hidden by a web lint slip.
+
+New Kotlin tests: `BannerMapperTest` (6) asserts on the MAPPING, because the JSON
+always parsed — a serialization test could never have caught the dropped fields.
+
+**What this does NOT prove.** It compiles the Kotlin, runs the unit tests and
+produces a signed-status-verified debug APK. It is **not** verification on a
+device or emulator. Home, banner carousel, all placements, brand showcase, brand
+detail, quantity sheet, cart quantity editing, orders navigation, bottom nav and
+dark/light themes remain **unverified on hardware** in this session. The APK
+exists and can be installed; nobody has installed it here.
 
 ## 11. Known blockers and what would unblock them
 
 | blocker | unblocks with |
 |---|---|
-| Android verification on a device | an emulator/device in an environment with the Android SDK, or the APK from CI run `46250192795` installed and smoke-tested by a human |
+| Android verification on a device | install `maharani-traders-debug-apk` from CI run `46252503513` and smoke-test it by hand; no emulator exists in this sandbox |
 | 0114/0115 live | owner approval (see `docs/MIGRATION-0114-0115-REVIEW.md`, option a/b/c) |
 | banner analytics showing anything | real traffic after 0114 is applied; the page correctly reports "no data yet" before that |
 | brand showcase with real records | brands and logos entered through the admin UI; no fixtures were invented |
