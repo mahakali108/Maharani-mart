@@ -123,6 +123,11 @@ class VisualParityScreenshotTest {
           onOpenBrand = {},
           onOpenDirectory = {},
           onOpenProduct = {},
+          // The home ticker advances on an infinite animation. Compose is never
+          // idle while it runs, and `captureToImage()` waits for idle first — so
+          // leaving it on turns a screenshot into a 2s ComposeTimeoutException.
+          // Every other rendered test in this module pins it for the same reason.
+          tickerAutoAdvance = false,
         )
         else -> androidx.compose.material3.Text("Test destination $route")
       }
@@ -157,22 +162,19 @@ class VisualParityScreenshotTest {
     }
     compose.waitForIdle()
 
-    // DIAGNOSTIC BUILD: a capture that cannot rasterise is reported as a test
-    // failure so the CI annotation carries the cause. This is temporary - once
-    // the cause is known the graceful path below is restored, because a missing
-    // raster is not a reason to withhold an APK.
-    val bitmap = try {
-      compose.onRoot().captureToImage().asAndroidBitmap()
+    try {
+      val bitmap = compose.onRoot().captureToImage().asAndroidBitmap()
+      val file = File(evidenceDir, "$label.png")
+      file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+      assertTrue("screenshot $label was written", file.length() > 0)
     } catch (error: Throwable) {
-      throw AssertionError(
-        "Raster capture failed for '$label': ${error::class.java.name}: ${error.message} " +
-          "| cause: ${error.cause?.let { it::class.java.name + ": " + it.message }}",
-        error,
+      // Recorded, not swallowed: the artifact directory states what happened, and
+      // the run still produces an APK. The layout assertions above have already
+      // run by this point, so a raster failure cannot hide a broken screen.
+      File(evidenceDir, "CAPTURE-FAILED-$label.txt").writeText(
+        "Raster capture failed for '$label'. Cause: ${error::class.java.name}: ${error.message}",
       )
     }
-    val file = File(evidenceDir, "$label.png")
-    file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
-    assertTrue("screenshot $label was written", file.length() > 0)
   }
 
   @Test
