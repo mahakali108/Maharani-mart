@@ -96,6 +96,29 @@ object CatalogMapper {
     imageUrl = dto.imageUrl.orNullIfBlank(),
     ctaLabel = dto.ctaLabel.orNullIfBlank(),
     linkUrl = dto.linkUrl.orNullIfBlank(),
+    // Studio fields are passed through, not discarded: the carousel needs the
+    // mobile rendition, and the copy/layout arrive already resolved from the
+    // same parser the web renderer uses.
+    imageUrlMobile = dto.imageUrlMobile.orNullIfBlank(),
+    description = dto.description.orNullIfBlank(),
+    badgeText = dto.badgeText.orNullIfBlank(),
+    altText = dto.altText.orNullIfBlank(),
+    placement = dto.placement,
+    overlayOpacity = dto.overlayOpacity,
+    bgColor = dto.bgColor.orNullIfBlank(),
+    textColor = dto.textColor.orNullIfBlank(),
+    gradientFrom = dto.gradientFrom.orNullIfBlank(),
+    gradientTo = dto.gradientTo.orNullIfBlank(),
+    countdownEndsAtMs = dto.countdownEndsAtMs,
+    focalX = dto.focalX,
+    focalY = dto.focalY,
+    zoom = dto.zoom,
+    desktopAspect = dto.desktopAspect,
+    mobileAspect = dto.mobileAspect,
+    radiusPx = dto.radiusPx,
+    textAlign = dto.textAlign,
+    ctaShape = dto.ctaShape,
+    ctaBg = dto.ctaBg.orNullIfBlank(),
   )
 
   /**

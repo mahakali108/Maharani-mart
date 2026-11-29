@@ -44,7 +44,7 @@ fun LazyGridScope.productCardItems(
   /** Opens a quantity selector for this product instead of adding its MOQ directly. */
   onSelectQuantity: ((CatalogProduct) -> Unit)? = null,
   /** The pack whose add is in flight, so exactly one card shows a spinner. */
-  quickAddPackId: String? = null,,,
+  quickAddPackId: String? = null,
 ) {
   items(products, key = { it.id }) { product ->
     ProductCard(
@@ -94,7 +94,7 @@ fun ProductGrid(
   onQuickAddToCart: ((String, Int) -> Unit)? = null,
   /** Opens a quantity selector for this product instead of adding its MOQ directly. */
   onSelectQuantity: ((CatalogProduct) -> Unit)? = null,
-  quickAddPackId: String? = null,,,
+  quickAddPackId: String? = null,
   /**
    * A slot drawn ABOVE the first card, inside the same scroller.
    *
