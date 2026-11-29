@@ -166,7 +166,7 @@ class VisualParityScreenshotTest {
     } catch (error: Throwable) {
       throw AssertionError(
         "Raster capture failed for '$label': ${error::class.java.name}: ${error.message} " +
-          "| cause: ${error.cause?.let { it::class.java.name + ': ' + it.message }}",
+          "| cause: ${error.cause?.let { it::class.java.name + ": " + it.message }}",
         error,
       )
     }
