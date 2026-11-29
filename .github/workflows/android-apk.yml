@@ -27,7 +27,8 @@ name: Native Android Debug APK
 # reproducible — they are simply manual now. Web checks moved to ci.yml, which
 # is the only workflow that runs on normal developer activity.
 #
-#   * the `web` job stays because `android` declares `needs: web`
+#   * the `web` job stays as an independent check; `android` no longer waits on
+#     it, because a web lint failure used to skip the native build entirely
 #   * `production-probe` no longer runs on pull requests; production is probed
 #     by production-health.yml (push to main + daily schedule + manual)
 #
@@ -88,7 +89,10 @@ jobs:
     # but those events must not build an APK or unsigned release artifact.
     # A separate manual dispatch is required for any native investigation.
     if: github.event_name == 'workflow_dispatch'
-    needs: web
+    # Deliberately NOT `needs: web`. The Android build used to be skipped
+    # whenever the web job failed — which is exactly when a native compile error
+    # most needs to be reported. The two are independent checks that happen to
+    # share a workflow, and CI should always report both.
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:

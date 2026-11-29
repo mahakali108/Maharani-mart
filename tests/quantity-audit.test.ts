@@ -38,7 +38,7 @@ const tiers = [
 ];
 
 const build = (quantity: number) =>
-  buildQuantityOfferRows({ tiers, unitsPerCase: UNITS, quantity, basePrice: 10 });
+  buildQuantityOfferRows({ tiers, unitsPerCase: UNITS, quantity, derivedPiecePrice: 10 });
 
 describe('a slab never spans a case', () => {
   it('keeps every advertised slab inside one case', () => {
@@ -109,7 +109,7 @@ describe('the table shows real, inclusive rates', () => {
       ],
       unitsPerCase: 100,
       quantity: 20,
-      basePrice: 10,
+      derivedPiecePrice: 10,
     });
     expect(sparse).toHaveLength(2);
     expect(sparse.map((row) => row.minQuantity)).toEqual([20, 50]);
@@ -179,7 +179,7 @@ describe('the sheet and the cart apply the same rules', () => {
   });
 
   it('summarises only what the engine will charge', () => {
-    const summary = buildQuantityOfferSummary({ tiers, unitsPerCase: UNITS, quantity: 12, basePrice: 10 });
+    const summary = buildQuantityOfferSummary({ tiers, unitsPerCase: UNITS, quantity: 12, derivedPiecePrice: 10, mrp: 12 });
     expect(summary).toBeTruthy();
   });
 });
