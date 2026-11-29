@@ -203,3 +203,130 @@ finished:
 - Home hero carousel, banner presentation, product-card restyle as a system
   (the cards still render the token palette, unchanged in shape).
 4. Sign off on the remaining screens in §2 before calling the redesign complete.
+
+---
+
+## 5. Parts 2–6 of the master brief: what changed, and how each claim is proven
+
+This section was written after the parts below went green in CI. Every claim has
+a test or a build behind it; nothing here is a plan.
+
+### 5.1 The collapsing header (Part 2)
+
+| Requirement | Where | Proven by |
+|---|---|---|
+| Hamburger, wordmark, tagline, notification, cart with live count, profile, `maharani` label and search sit in the gradient header at rest | `RetailerHomeTopBar`, `MahaBazarChrome` | `HeaderCollapseRenderTest` (7), `VisualParityScreenshotTest` |
+| Scrolling down leaves **only** the `maharani` label and the search field | `HeaderCollapseState.onScroll` | `HeaderCollapseRenderTest`: after a downward drag the compact strip is displayed and the full header's menu/notification/profile are gone |
+| Scrolling back up restores the full header | same | `HeaderCollapseRenderTest`: after a drag back, `shell_open_drawer`, `shell_notifications`, `shell_open_account` are displayed again |
+| Reaching the top restores the header even after a fling | `onPostScroll` → `atTop()` | The unconsumed-upward-scroll rule; assertion above plus the guard in `tests/android-shopping-flow.test.ts` |
+| The list keeps scrolling under the sticky strip, no overlap | header is an `animateContentSize` child of the shell's `topBar`, not an overlay | `RetailerRenderedLayoutTest` (content bounds vs bar bounds at 360/393/412dp) |
+
+**The sign convention matters and is now documented in the code.** Compose hands
+nested scroll a *finger-space* delta — negative when the finger moves up and the
+list scrolls forward. The first implementation read it as a scroll offset, so the
+bar never collapsed; the rendered test caught it. Do not "fix" the `< 0f` branch
+back.
+
+### 5.2 Product cards (Part 3)
+
+- `PriceBlock` lays the money row out as a `FlowRow`: the selling price is
+  `maxLines = 1, softWrap = false` and never ellipsised, so `₹1,494 / c…` cannot
+  come back; the unit, the struck MRP, the badge and the lowest-rate line wrap
+  instead. The case line wraps to two lines.
+- The lowest rate is printed **with the quantity that unlocks it**
+  (`24+ pcs: ₹105/pc`). `PriceFactsTest` (14 JUnit tests) holds the rules: a rate
+  is only "lowest" when its slab requires more than the MOQ *and* is strictly
+  cheaper than the shown price; a discount is only printed when MRP and selling
+  price both exist, is null at or below zero, and is capped at 90%.
+- `ProductCardPriceRenderTest` (9) renders the real card at 360dp and asserts the
+  complete strings, the struck MRP, the discount badge, the lowest-rate copy, and
+  — with `useUnmergedTree` — the tags themselves.
+
+### 5.3 Quantity before cart (Part 4)
+
+One-tap add was removed **at the API level**: `ProductGrid` no longer has an
+`onQuickAddToCart` parameter, so no card anywhere can add without a sheet. Home,
+Browse Products, the listing, favourites, Beauty Zone, PDP rails, Similar, More
+from this Brand and You May Also Like all route through `onSelectQuantity` →
+`QuantitySelectorSheet`, whose ADD button sends exactly the quantity on screen
+(`confirmedQuantity`). `QuantitySheetRenderTest` (7) covers default = MOQ,
+clamping at MOQ, slab recalculation, the stock cap and the disabled-while-submitting
+state. `tests/android-shopping-flow.test.ts` (14) holds the tree-wide rule that no
+other card reintroduces a direct add.
+
+### 5.4 Chrome across every other screen (Part 1)
+
+The home header was branded; every other screen still sat on M3's flat `primary`
+fill — the mixed-Material look the brief calls out. `MahaBazarAppBarSurface` now
+paints the identity ramp for **both** non-home app bar branches, with a
+transparent container and white content:
+
+- detail screens (product, order, invoice, delivery),
+- everything else: cart, checkout, order history, catalogue, brands, account,
+  notifications, addresses, saved carts.
+
+`AppBarChromeRenderTest` (2) reads pixels rather than source: the bar must ramp
+left to right (magenta end first, deep purple last) and white must clear
+**4.5:1** at every sample on it. `tests/android-visual-parity.test.ts` blocks a
+return to `containerColor = MaterialTheme.colorScheme.primary`.
+
+### 5.5 Cart and checkout lines (Part 6, partially)
+
+`CartLineFactsRenderTest` (4) renders the real cart and asserts brand, product,
+pack, the per-unit rate **with the line's own unit**, MOQ, the step, the case
+size, GST and the line amount. It also asserts that no saving, case price or
+slab claim appears: a cart line carries none of those from the server, so printing
+one would be invention.
+
+Two hardcoded `"/ piece"` strings were found this way — one in the cart row, one
+in the checkout summary — and both now use the payload's `quantityUnit`. A
+case-counted packing quoted per piece is the wrong number on the screen where the
+shopper is still checking the arithmetic.
+
+**Still missing from Part 6** (and deliberately not faked):
+
+- **Per-line discount / saving in the cart.** The cart payload has no MRP or
+  discount field per line; only the quote has a `discountTotalPaise`. Showing a
+  per-line saving requires the server to return it — see §6.
+- **Slab hint in the cart.** Same reason: no tiers in the cart payload.
+- **Cart/checkout body styling beyond the app bar.** The bodies are unchanged in
+  this pass; they inherit the palette through the theme but have not been
+  re-composed as cards with a sticky payable bar.
+
+### 5.6 Evidence from the runs that closed this section
+
+| Run | Commit | Result |
+|---|---|---|
+| [`46297118406`](https://github.com/mahakali108/Maharani-mart/actions/runs/46297118406) | `e2e1d1c` | **green**: unit tests, `lintDebug`, `assembleDebug`, web, production probe |
+| [`46298068229`](https://github.com/mahakali108/Maharani-mart/actions/runs/46298068229) | `ff9cf9d` | **green** with `AppBarChromeRenderTest` included |
+
+Artifacts at `e2e1d1c`: `maharani-traders-debug-apk` **15,828,464 B**,
+`android-visual-evidence` **1,508,286 B**, `android-reports` **471,203 B**.
+Screenshots are `01`–`03` (home, categories/brands, PDP rails) plus `04`–`13`
+(home expanded, home collapsed, card price, login, register, cart, checkout,
+orders, brands, app-bar gradient).
+
+**Not verified, and not claimed:** the PNGs were never opened — artifact download
+fails in the agent environment — so they are evidence that the layouts render,
+not evidence that they match an approved reference. No device or emulator run has
+happened.
+
+---
+
+## 6. Backend work this brief needs that only the server can provide
+
+None of these have been applied. They are requests for approval, not changes:
+
+1. **Per-line savings in the cart payload.** `mrp_paise` and a computed
+   `discount_paise` per line, or the tier the line was priced at, so the cart can
+   show "you save" without the app deriving it.
+2. **Applicable tiers in the cart payload**, so the row can say
+   "buy 24+ for ₹105/pc" next to the quantity stepper instead of sending the
+   shopper back to the product page.
+3. **A case price** (per pack, server-computed) if the business actually prices
+   cases differently from 12× the piece rate. Until then the app states the case
+   size and prints no case figure, because printing `unit × case` would assert a
+   rate checkout is not obliged to honour.
+
+Migrations `0114`/`0115` already written in this branch remain **unapplied** and
+await explicit approval.
