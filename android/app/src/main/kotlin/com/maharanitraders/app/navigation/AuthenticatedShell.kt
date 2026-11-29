@@ -351,6 +351,26 @@ private fun RoutedShell(
         // The connection observes only; the list keeps every pixel it was given.
         return Offset.Zero
       }
+
+      /**
+       * Restore the full header when the list reaches its top.
+       *
+       * `available.y > 0` after the list has taken its share means an upward drag
+       * went unconsumed: there is nothing above the first item. That is the one
+       * moment the shopper is unambiguously back at the top — including after a
+       * fling they did not steer — so the header comes back even if the drag
+       * itself was too small to cross the expansion threshold.
+       */
+      override fun onPostScroll(
+        consumed: Offset,
+        available: Offset,
+        source: NestedScrollSource,
+      ): Offset {
+        if (source == NestedScrollSource.UserInput && available.y > 0f) {
+          headerState.atTop()
+        }
+        return Offset.Zero
+      }
     }
   }
   // A new destination starts with the full header: arriving on a screen with a

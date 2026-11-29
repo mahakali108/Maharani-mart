@@ -39,6 +39,18 @@ const PRICE = 'android/core/designsystem/src/main/kotlin/com/maharanitraders/cor
 const HOME = 'android/feature/catalog/src/main/kotlin/com/maharanitraders/feature/catalog/ui/RetailerHomeScreen.kt';
 const FAVORITES = 'android/feature/catalog/src/main/kotlin/com/maharanitraders/feature/catalog/ui/FavoritesScreen.kt';
 
+describe('chrome and price facts stay observable', () => {
+  it('attaches the discount tag it declares, and restores the header at the top', () => {
+    // A tag constant that nothing passes to a modifier is invisible to UI tests
+    // and to accessibility tooling: the discount label must carry it.
+    expect(read(PRICE)).toContain('Modifier.testTag(PRICE_BLOCK_DISCOUNT_TAG)');
+
+    // Unconsumed upward scroll = the list is at its top; the full header returns
+    // even if the drag itself was shorter than the expansion threshold.
+    expect(read(SHELL)).toMatch(/override fun onPostScroll\([\s\S]{0,400}headerState\.atTop\(\)/);
+  });
+});
+
 describe('quantity selection before the cart', () => {
   it('the shared grid cannot add without a quantity', () => {
     const grid = read(GRID);

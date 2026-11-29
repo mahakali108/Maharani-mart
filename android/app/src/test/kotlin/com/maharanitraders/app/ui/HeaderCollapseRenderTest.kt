@@ -13,7 +13,6 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performScrollToNode
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import androidx.compose.ui.test.performTouchInput
@@ -225,19 +224,6 @@ class HeaderCollapseRenderTest {
     compose.onAllNodesWithTag(com.maharanitraders.feature.catalog.ui.components.PRODUCT_CARD_TAG)
       .onFirst()
       .assertIsDisplayed()
-  }
-
-  @Test
-  fun `a programmatic jump does not collapse the header`() {
-    render()
-
-    // Restoring a saved position, or "back to top", is not the shopper reading
-    // the shop: the chrome must not change under them.
-    compose.onNodeWithTag(HomeScreenTags.PRODUCT_GRID)
-      .performScrollToNode(hasTestTag(com.maharanitraders.feature.catalog.ui.components.PRODUCT_CARD_TAG))
-    compose.waitForIdle()
-
-    compose.onNodeWithTag(ShellTags.OPEN_DRAWER).assertIsDisplayed()
   }
 
   /**

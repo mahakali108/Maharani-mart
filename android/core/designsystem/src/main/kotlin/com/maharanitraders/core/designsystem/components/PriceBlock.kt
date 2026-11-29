@@ -152,7 +152,10 @@ fun PriceBlock(
           )
         }
         badgeLabel?.let { label ->
-          DiscountTag(text = label)
+          DiscountTag(
+            text = label,
+            modifier = Modifier.testTag(PRICE_BLOCK_DISCOUNT_TAG),
+          )
         }
       }
     }
