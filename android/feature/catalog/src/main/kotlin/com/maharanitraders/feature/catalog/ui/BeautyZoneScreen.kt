@@ -2,6 +2,7 @@ package com.maharanitraders.feature.catalog.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -47,6 +48,7 @@ import com.maharanitraders.core.model.CatalogCategory
 import com.maharanitraders.core.model.CatalogProduct
 import com.maharanitraders.feature.catalog.HomeViewModel
 import com.maharanitraders.feature.catalog.ui.components.BrandTile
+import com.maharanitraders.feature.catalog.ui.components.QuantitySelectorSheet
 import com.maharanitraders.feature.catalog.ui.components.productCardItems
 
 object BeautyZoneTags {
@@ -122,12 +124,16 @@ fun BeautyZoneScreen(
   val state by viewModel.state.collectAsStateWithLifecycle()
   val favorites by viewModel.favoriteState.collectAsStateWithLifecycle()
   var selectedCategoryId by rememberSaveable { mutableStateOf<String?>(null) }
+  // The Beauty Zone sells through the same MOQ/slab-aware sheet as every other
+  // shelf; a card here must not be the one place that adds a fixed quantity.
+  var quantityProduct by remember { mutableStateOf<CatalogProduct?>(null) }
 
   val full: LazyGridItemSpanScope.() -> GridItemSpan = { GridItemSpan(maxLineSpan) }
 
+  Box(modifier = modifier.fillMaxSize()) {
   LazyVerticalGrid(
     columns = GridCells.Adaptive(minSize = 158.dp),
-    modifier = modifier
+    modifier = Modifier
       .fillMaxSize()
       .testTag(BeautyZoneTags.ROOT),
     contentPadding = PaddingValues(
@@ -279,11 +285,22 @@ fun BeautyZoneScreen(
             isFavoritePending = { product -> favorites.isPending(product.id) },
             onToggleFavorite = viewModel::toggleFavorite,
             onOpenProduct = onOpenProduct,
-            onQuickAddToCart = onQuickAddToCart,
+            onSelectQuantity = onQuickAddToCart?.let { { product -> quantityProduct = product } },
             quickAddPackId = quickAddPackId,
           )
         }
       }
     }
+  }
+
+  val selected = quantityProduct
+  if (selected != null && onQuickAddToCart != null) {
+    QuantitySelectorSheet(
+      product = selected,
+      submittingPackId = quickAddPackId,
+      onDismiss = { quantityProduct = null },
+      onConfirm = onQuickAddToCart,
+    )
+  }
   }
 }
