@@ -10,7 +10,7 @@
  */
 
 import { useRef, useState } from 'react';
-import { Upload, Loader2 } from 'lucide-react';
+import { Upload, Loader2, RotateCcw } from 'lucide-react';
 
 import { uploadMediaAction } from '@/lib/media/actions';
 import { optimizeImageForUpload } from '@/lib/media/optimize';
@@ -40,6 +40,13 @@ export interface MediaUploadFieldProps {
   onPreviewUrls?: (urls: string[]) => void;
 }
 
+/** `1.4 MB` from a byte count, so an operator can see what they uploaded. */
+function formatBytes(bytes: number): string {
+  if (!Number.isFinite(bytes) || bytes <= 0) return '0 KB';
+  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
 export function MediaUploadField({
   kind,
   ownerId,
@@ -57,19 +64,42 @@ export function MediaUploadField({
   const [error, setError] = useState<string | null>(null);
   const [progress, setProgress] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  /**
+   * The files that failed, kept so the operator can retry them WITHOUT
+   * re-picking from the file system. A failed upload used to leave only a
+   * message behind, so retrying meant finding the same file again — and on
+   * mobile, often re-downloading it.
+   */
+  const [failedFiles, setFailedFiles] = useState<File[]>([]);
+  /** Size and type of the last successful upload, shown to the operator. */
+  const [lastUpload, setLastUpload] = useState<{ name: string; bytes: number } | null>(null);
 
   const accept = MEDIA_KIND_CONFIG[kind].mimeTypes.join(',');
 
   async function handleChange(event: React.ChangeEvent<HTMLInputElement>) {
     const picked = event.target.files;
     if (!picked || picked.length === 0) return;
-
     const files = Array.from(picked).slice(0, multiple ? maxFiles : 1);
     if (picked.length > maxFiles && multiple) {
       setError(`You can upload up to ${maxFiles} images at once. Only the first ${maxFiles} were taken.`);
     } else {
       setError(null);
     }
+    await uploadFiles(files);
+  }
+
+  /**
+   * Upload one or more already-picked files.
+   *
+   * Split out of `handleChange` so the RETRY control can re-run exactly the
+   * batch that failed without touching the file input (which the browser
+   * clears after every selection, and which a phone user may not be able to
+   * reproduce cheaply).
+   */
+  async function uploadFiles(files: File[]) {
+    if (files.length === 0) return;
+    setError(null);
+    setFailedFiles([]);
     setIsUploading(true);
     setProgress(multiple && files.length > 1 ? `Uploading 1/${files.length}…` : null);
 
@@ -96,11 +126,14 @@ export function MediaUploadField({
 
         if (!result.ok) {
           setError(result.error);
-          // Don't abort the whole batch on one bad file — report and continue
-          // so the admin sees which file failed and can retry just that one.
+          // Keep the failed file so the operator can retry it in place, and
+          // don't abort the whole batch — report and continue so the admin sees
+          // which file failed and can retry just that one.
+          setFailedFiles((current) => (current.some((f) => f === original) ? current : [...current, original]));
           if (!multiple) return;
           continue;
         }
+        setLastUpload({ name: result.fileName ?? original.name, bytes: result.size });
 
         await onUploaded({
           ref: result.ref,
@@ -136,6 +169,27 @@ export function MediaUploadField({
         </div>
       ) : null}
       {progress ? <p className="text-xs font-medium text-ink-500">{progress}</p> : null}
+
+      {/* What was actually stored, in the operator's units. Without this the
+          studio could warn that a 3 MB file "will be compressed" and then give
+          no confirmation of what reached storage. */}
+      {lastUpload && !isUploading ? (
+        <p className="text-xs text-ink-500">
+          Uploaded <span className="font-medium text-ink-700">{lastUpload.name}</span> · {formatBytes(lastUpload.bytes)}
+        </p>
+      ) : null}
+
+      {/* Retry in place: the same files, one tap, no file-system round trip. */}
+      {failedFiles.length > 0 && !isUploading ? (
+        <button
+          type="button"
+          onClick={() => void uploadFiles(failedFiles)}
+          className="inline-flex items-center gap-1.5 rounded-lg border border-primary-300 bg-primary-50 px-3 py-1.5 text-xs font-bold text-primary-700 transition hover:bg-primary-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-600"
+        >
+          <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+          Retry {failedFiles.length === 1 ? 'upload' : `${failedFiles.length} uploads`}
+        </button>
+      ) : null}
 
       <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-dashed border-ink-300 px-4 py-2.5 text-sm font-medium text-ink-600 hover:border-primary-400 hover:text-primary-600">
         {isUploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}

@@ -535,6 +535,64 @@ export function BannerStudioForm({
                   ))}
                 </Select>
               </Field>
+              {/* Click-to-set focal point.
+
+                  The two sliders below still exist for keyboard users and for
+                  fine adjustment, but "pick the part of the photo that must not
+                  be cropped away" is a POINTING task, not a numeric one: an
+                  operator drags nothing and types nothing — they tap the face,
+                  the product or the logo and it stays in frame at every ratio.
+                  The result is stored as the same focalX/focalY percentages the
+                  sliders write, so there is one source of truth, and the server
+                  contract is unchanged. */}
+              <Field label="Focal point — tap the part that must stay in frame">
+                <div
+                  className="relative mt-1 overflow-hidden rounded-xl border border-ink-200 bg-ink-50"
+                  style={{ aspectRatio: '3 / 1' }}
+                  onPointerDown={(event) => {
+                    const box = event.currentTarget.getBoundingClientRect();
+                    if (box.width <= 0 || box.height <= 0) return;
+                    const x = Math.round(((event.clientX - box.left) / box.width) * 100);
+                    const y = Math.round(((event.clientY - box.top) / box.height) * 100);
+                    patchLayout({
+                      focalX: Math.max(0, Math.min(100, x)),
+                      focalY: Math.max(0, Math.min(100, y)),
+                    });
+                  }}
+                >
+                  {imageRef ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={desktopArtwork}
+                      alt=""
+                      className="absolute inset-0 h-full w-full select-none"
+                      style={{
+                        objectFit: 'cover',
+                        objectPosition: `${layout.focalX}% ${layout.focalY}%`,
+                        transform: layout.zoom > 100 ? `scale(${layout.zoom / 100})` : undefined,
+                      }}
+                      draggable={false}
+                    />
+                  ) : (
+                    <p className="absolute inset-0 flex items-center justify-center px-3 text-center text-[11px] text-ink-500">
+                      Upload artwork above, then tap here to choose the focal point.
+                    </p>
+                  )}
+                  {/* The marker is drawn for sighted operators; the percentages
+                      below carry the same information for everyone else. */}
+                  {imageRef ? (
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-primary-600 shadow"
+                      style={{ left: `${layout.focalX}%`, top: `${layout.focalY}%` }}
+                    />
+                  ) : null}
+                </div>
+                <p className="mt-1 text-[11px] text-ink-500">
+                  Focus: {layout.focalX}% across, {layout.focalY}% down · zoom {layout.zoom}%
+                </p>
+              </Field>
+
               <Field label={`Focal point — horizontal ${layout.focalX}%`}>
                 <input
                   type="range"

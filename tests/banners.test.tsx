@@ -4,6 +4,8 @@
 import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { PromoBanner } from '@/components/retailer/promo-banner';
 import { PromoCarousel } from '@/components/retailer/promo-carousel';
 import { BannerPreview } from '@/components/admin/banner-preview';
@@ -15,6 +17,8 @@ import {
   resolveBannerTarget,
   toBannerDateTimeLocal,
 } from '@/lib/retailer/banner-target';
+
+const read = (rel: string) => readFileSync(join(__dirname, '..', rel), 'utf8');
 
 /**
  * BANNERS — scheduling, targeting and the 1080 × 360 (3:1) artwork rule.
@@ -246,5 +250,54 @@ describe('carousel', () => {
     expect(screen.getByRole('link', { name: 'First CTA' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Show promotion 2' }));
     expect(screen.getByRole('link', { name: 'Second CTA' })).toBeTruthy();
+  });
+});
+
+describe('banner crop is a pointing task, not a numeric one', () => {
+  it('offers a clickable focal-point box that writes the same layout fields', () => {
+    const form = read('components/admin/banner-studio-form.tsx');
+    // The tap target exists and derives percentages from the pointer position.
+    expect(form).toContain('Focal point — tap the part that must stay in frame');
+    expect(form).toContain('event.clientX - box.left');
+    expect(form).toContain('event.clientY - box.top');
+    // ...and it writes the SAME focalX/focalY the sliders write, so there is one
+    // source of truth and the server contract is untouched.
+    expect(form).toMatch(/patchLayout\(\{\s*focalX:/);
+    expect(form).toMatch(/focalY:/);
+    // The preview reflects it, so the operator sees the crop immediately.
+    expect(form).toContain('objectPosition: `${layout.focalX}% ${layout.focalY}%`');
+    expect(form).toContain('Focus: {layout.focalX}% across, {layout.focalY}% down');
+  });
+
+  it('keeps the sliders as the keyboard path to the same values', () => {
+    const form = read('components/admin/banner-studio-form.tsx');
+    expect(form).toContain('aria-label="Focal point horizontal position"');
+    expect(form).toContain('aria-label="Focal point vertical position"');
+    expect(form).toContain('aria-label="Crop zoom"');
+  });
+});
+
+describe('banner upload gives the operator a retry and a real size', () => {
+  it('keeps the failed files so a retry does not need the file system again', () => {
+    const field = read('components/media/media-upload-field.tsx');
+    // A failed upload is retained...
+    expect(field).toContain('setFailedFiles');
+    // ...and the retry re-runs that exact batch through the same code path.
+    expect(field).toContain('onClick={() => void uploadFiles(failedFiles)}');
+    expect(field).toContain('async function uploadFiles(files: File[])');
+  });
+
+  it('reports what actually reached storage, in KB or MB', () => {
+    const field = read('components/media/media-upload-field.tsx');
+    expect(field).toContain('function formatBytes(bytes: number)');
+    expect(field).toContain('setLastUpload({ name: result.fileName ?? original.name, bytes: result.size })');
+    expect(field).toContain('{formatBytes(lastUpload.bytes)}');
+  });
+
+  it('still uploads ONLY through the server action, never a browser storage SDK', () => {
+    const field = read('components/media/media-upload-field.tsx');
+    expect(field).toContain("import { uploadMediaAction } from '@/lib/media/actions'");
+    expect(field).not.toMatch(/supabase\.storage/);
+    expect(field).not.toMatch(/createClient/);
   });
 });
