@@ -58,12 +58,24 @@ export interface PlacementBanner {
   layout: ReturnType<typeof parseBannerLayout>['layout'];
 }
 
-/** The columns this module needs; `select('*')` is deliberately avoided. */
-const BANNER_COLUMNS =
+/**
+ * The columns this module needs; `select('*')` is deliberately avoided.
+ *
+ * EXPORTED SO IT CAN BE TESTED. A column missing from this string is not a
+ * type error — Supabase simply returns `undefined` and the mapper reads it as
+ * absent. That silently degrades every guard below it:
+ *   - no `target_devices` → device targeting off, desktop banners on phones
+ *   - no `target_retailer_ids` → a one-shop banner shown to every shop
+ *   - no `image_url_pwa` → the PWA rendition never renders in a placement slot
+ * This omission has now happened twice, so `tests/banner-columns-coverage.test.ts`
+ * asserts the string against the fields the mapper actually reads.
+ */
+export const BANNER_COLUMNS =
   'id,title,subtitle,description,badge_text,alt_text,cta_label,link_url,image_url,image_url_mobile,' +
+  'image_url_pwa,' +
   'bg_color,text_color,gradient_from,gradient_to,overlay_opacity,show_countdown,starts_at,ends_at,' +
   'is_active,status,area_id,placement,sort_order,layout,target_devices,target_audience,' +
-  'target_category_ids,target_brand_ids,target_product_ids';
+  'target_category_ids,target_brand_ids,target_product_ids,target_retailer_ids';
 
 /**
  * Load the banners for one placement.
