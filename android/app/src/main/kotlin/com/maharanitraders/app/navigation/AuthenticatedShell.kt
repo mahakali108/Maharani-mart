@@ -686,6 +686,10 @@ private fun RoutedShell(
               onOpenProduct = { recommendedId ->
                 navController.navigate(MaharaniRoutes.productDetail(recommendedId))
               },
+              // "View all" opens the catalogue on the same server query the rail
+              // was drawn from, so the full list is the rail continued.
+              onViewCategory = { categoryId -> openCatalog(CatalogRequest(categoryId = categoryId)) },
+              onViewBrand = { brandId -> openCatalog(CatalogRequest(brandId = brandId)) },
             )
           } else {
             ProductDetailScreen(

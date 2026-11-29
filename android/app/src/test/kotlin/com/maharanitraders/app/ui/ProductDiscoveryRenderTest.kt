@@ -12,7 +12,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
-import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -105,6 +105,8 @@ class ProductDiscoveryRenderTest {
   )
 
   private var opened: String? = null
+  private var viewedCategory: String? = null
+  private var viewedBrand: String? = null
 
   private fun render(discovery: ProductDiscovery) {
     compose.setContent {
@@ -120,7 +122,12 @@ class ProductDiscoveryRenderTest {
             onBack = {},
             onAddToCart = { _, _ -> },
             canAddToCart = true,
+            // The real call site passes this for a cart-enabled retailer; Buy Now
+            // is not drawn without it, so a bar without it is not the real bar.
+            onBuyNow = { _, _ -> },
             onOpenProduct = { opened = it },
+            onViewCategory = { viewedCategory = it },
+            onViewBrand = { viewedBrand = it },
           )
         }
       }
@@ -162,17 +169,18 @@ class ProductDiscoveryRenderTest {
       ),
     )
 
-    for (tag in listOf(
-      ProductDetailTags.SIMILAR,
-      ProductDetailTags.FROM_BRAND,
-      ProductDetailTags.YOU_MAY_LIKE,
-      ProductDetailTags.RECENTLY_VIEWED,
+    // Each rail is scrolled to before it is asserted: the sections are stacked, so
+    // checking them all as "displayed" at once would only ever be true for the one
+    // under the last scroll position.
+    for ((tag, title) in listOf(
+      ProductDetailTags.SIMILAR to "Similar products",
+      ProductDetailTags.FROM_BRAND to "More from this brand",
+      ProductDetailTags.YOU_MAY_LIKE to "You may also like",
+      ProductDetailTags.RECENTLY_VIEWED to "Recently viewed",
     )) {
       compose.onNodeWithTag(tag).performScrollTo().assertIsDisplayed()
+      compose.onNodeWithText(title).assertIsDisplayed()
     }
-    compose.onNodeWithText("Similar products").assertIsDisplayed()
-    compose.onNodeWithText("More from this brand").assertIsDisplayed()
-    compose.onNodeWithText("You may also like").assertIsDisplayed()
   }
 
   @Test
@@ -332,5 +340,32 @@ class ProductDiscoveryRenderTest {
     File(dir, "03-product-detail-discovery.png").outputStream().use { out ->
       bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
     }
+  }
+
+  @Test
+  fun `view all on the aisle rail opens the catalogue on that aisle`() {
+    render(ProductDiscovery(loaded = true, similar = listOf(product("s1"))))
+
+    // Only one rail is present, so this action is unambiguous.
+    compose.onNodeWithText("View all").performClick()
+    assertThat(viewedCategory).isEqualTo("cat-1")
+  }
+
+  @Test
+  fun `view all on the brand rail carries the brand id, not the aisle`() {
+    render(ProductDiscovery(loaded = true, fromBrand = listOf(product("b1"))))
+
+    compose.onNodeWithText("View all").performClick()
+    assertThat(viewedBrand).isEqualTo("brand-1")
+    assertThat(viewedCategory).isNull()
+  }
+
+  @Test
+  fun `the discount-ordered rail offers no view all it cannot honour`() {
+    // The catalogue request cannot carry the discount ordering, so a "View all"
+    // here would open a list that is not this rail continued.
+    render(ProductDiscovery(loaded = true, youMayLike = listOf(product("y1"))))
+
+    assertThat(compose.onAllNodesWithText("View all").fetchSemanticsNodes()).isEmpty()
   }
 }

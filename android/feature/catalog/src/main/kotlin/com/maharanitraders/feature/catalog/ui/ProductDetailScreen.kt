@@ -120,6 +120,9 @@ fun ProductDetailScreen(
   onBuyNow: ((packId: String, quantity: Int) -> Unit)? = null,
   /** Open a product from a discovery rail (see [ProductDetailContent]). */
   onOpenProduct: (String) -> Unit = {},
+  /** Open the catalogue filtered to an aisle or a brand; null hides "View all". */
+  onViewCategory: ((categoryId: String) -> Unit)? = null,
+  onViewBrand: ((brandId: String) -> Unit)? = null,
 ) {
   val state by viewModel.state.collectAsStateWithLifecycle()
   val favorites by viewModel.favoriteState.collectAsStateWithLifecycle()
@@ -161,6 +164,8 @@ fun ProductDetailScreen(
       favoritePending = productId?.let(favorites::isPending) == true,
       onToggleFavorite = viewModel::toggleFavorite,
       onOpenProduct = onOpenProduct,
+      onViewCategory = onViewCategory,
+      onViewBrand = onViewBrand,
       modifier = Modifier.padding(padding),
     )
   }
@@ -192,10 +197,17 @@ fun ProductDetailContent(
    * to this product — the two never share pack, quantity or price state.
    */
   onOpenProduct: (String) -> Unit = {},
-  /** "View all" for a rail; null hides the action. */
-  onViewSimilar: (() -> Unit)? = null,
-  onViewBrand: (() -> Unit)? = null,
-  onViewYouMayLike: (() -> Unit)? = null,
+  /**
+   * "View all" for the rails, in catalogue terms: the aisle and the brand.
+   *
+   * These are ids, not callbacks, because the rails know WHICH category and brand
+   * they are showing and the shell knows how to open the catalogue filtered by
+   * them. Passing the id keeps the screen free of navigation and means the "View
+   * all" list is the same server query the rail was drawn from — the full list
+   * cannot drift from the rail. Null hides the action.
+   */
+  onViewCategory: ((categoryId: String) -> Unit)? = null,
+  onViewBrand: ((brandId: String) -> Unit)? = null,
 ) {
   when {
     state.loading && state.detail == null -> LoadingState(message = "Loading product…")
@@ -248,9 +260,17 @@ fun ProductDetailContent(
             ProductDiscoveryRails(
               discovery = state.discovery,
               onOpenProduct = onOpenProduct,
-              onViewSimilar = onViewSimilar,
-              onViewBrand = onViewBrand,
-              onViewYouMayLike = onViewYouMayLike,
+              onViewSimilar = detail.categoryId?.let { id ->
+                onViewCategory?.let { open -> { open(id) } }
+              },
+              onViewBrand = detail.brandId?.let { id ->
+                onViewBrand?.let { open -> { open(id) } }
+              },
+              // No "View all" here on purpose: this rail is the aisle in the
+              // server's DISCOUNT order and the catalogue request cannot carry
+              // that ordering, so the action would open a list that is not the
+              // rail continued.
+              onViewYouMayLike = null,
               modifier = Modifier.padding(bottom = MaharaniDimens.spaceLg),
             )
 
