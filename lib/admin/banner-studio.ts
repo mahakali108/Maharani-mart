@@ -439,6 +439,8 @@ export function duplicateBannerFields(row: {
   campaign_name?: string | null;
   image_url: string;
   image_url_mobile?: string | null;
+  image_url_android?: string | null;
+  image_url_pwa?: string | null;
   cta_label?: string | null;
   link_url?: string | null;
   area_id?: string | null;
@@ -449,6 +451,7 @@ export function duplicateBannerFields(row: {
   target_category_ids?: string[] | null;
   target_brand_ids?: string[] | null;
   target_product_ids?: string[] | null;
+  target_retailer_ids?: string[] | null;
   bg_color?: string | null;
   text_color?: string | null;
   gradient_from?: string | null;
@@ -468,6 +471,11 @@ export function duplicateBannerFields(row: {
     campaign_name: row.campaign_name ?? null,
     image_url: row.image_url,
     image_url_mobile: row.image_url_mobile ?? null,
+    // A duplicate is meant to be the same banner with a new title. Dropping the
+    // renditions or the shop scope would silently widen a targeted banner to
+    // every retailer — the opposite of what "duplicate" implies.
+    image_url_android: row.image_url_android ?? null,
+    image_url_pwa: row.image_url_pwa ?? null,
     cta_label: row.cta_label ?? null,
     link_url: row.link_url ?? null,
     area_id: row.area_id ?? null,
@@ -478,6 +486,7 @@ export function duplicateBannerFields(row: {
     target_category_ids: row.target_category_ids ?? [],
     target_brand_ids: row.target_brand_ids ?? [],
     target_product_ids: row.target_product_ids ?? [],
+    target_retailer_ids: row.target_retailer_ids ?? [],
     bg_color: row.bg_color ?? null,
     text_color: row.text_color ?? null,
     gradient_from: row.gradient_from ?? null,

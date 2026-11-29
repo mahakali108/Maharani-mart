@@ -34,8 +34,12 @@ tiers but no merchandising copy.
 exists`:
 
 - presentation: `description`, `badge_text`, `campaign_name`, `alt_text`
-- lifecycle: `status` (CHECK `draft|scheduled|published|archived|paused`),
-  `status_before_archive`
+- lifecycle: `status_before_archive` only. `status` itself is **not** added by
+  this migration — it arrived in `0074_banner_lifecycle_and_variants.sql` as
+  `text not null default 'published'`. 0114 touches it solely to drop and re-add
+  the `banners_status_check` constraint with the four-value set
+  `draft|scheduled|published|archived`. There is no `paused` value in either
+  migration or anywhere in the schema.
 - placement: `placement` (CHECK over the 10 slot keys), `secondary_position`
 - targeting: `target_audience` (`all|guest|retailer`), `target_devices`,
   `target_category_ids`, `target_brand_ids`, `target_product_ids`
@@ -77,8 +81,12 @@ is optional — but the feature is only switched on once 0114 is in.
 ### Compatibility with the current production schema
 
 - Every `alter table` is `add column if not exists`, so a re-run is a no-op.
-- The `status` CHECK is added inside a `do $$` block that drops the old constraint
-  first, so it cannot fail on an unexpected existing value.
+- The `status` CHECK is re-created inside a `do $$` block that drops the old
+  constraint first. This is the one statement in 0114 that is not purely
+  additive: a row holding a status outside `draft|scheduled|published|archived`
+  would make the new constraint fail to validate. The preflight is expected to
+  catch that, and 0074 already pinned the column to `published` by default, so
+  the risk is a hand-edited row rather than an ordinary one.
 - `is_admin_or_above()` and `current_user_role()` are required by the preflight and
   are asserted to exist before anything changes.
 - The preflight also refuses to run if `products`, `product_packs`,
@@ -92,9 +100,9 @@ Every added column is nullable or has a default, so an existing row reads as:
 
 - `placement = 'homepage_hero'` → still the home hero, as it was
 - `target_audience = 'all'`, `target_devices` empty → still shown to everyone
-- `status` defaulting to whatever the data backfill sets → the migration does not
-  invent a status; the storefront treats an unreadable status as `published` so a
-  row cannot vanish because of the migration
+- `status` is unchanged by 0114 (it exists since 0074). The migration does not
+  invent a status; the storefront treats an unreadable status as `published`, so
+  a row cannot vanish because of the migration
 - brands: `is_featured = false`, `display_order = 0` → the brand directory order
   is unchanged
 

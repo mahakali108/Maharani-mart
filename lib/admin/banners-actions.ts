@@ -131,7 +131,16 @@ function parseBannerForm(formData: FormData): ParsedForm | ParsedFailure {
   return { ok: true, data: parsed.data, layoutWarnings: layout.warnings };
 }
 
-function buildPayload(
+/**
+ * The row written to `banners`.
+ *
+ * Exported so a test can assert that EVERY field the form collects actually
+ * reaches the payload. That is not busywork: `image_url_android` and
+ * `image_url_pwa` were missing from this object for a whole commit, so the
+ * pickers rendered, the schema validated, and the upload was silently discarded
+ * on save. A type cannot catch a missing key in a hand-built object.
+ */
+export function buildPayload(
   data: ParsedForm['data'],
   options: { userId: string; status: 'draft' | 'scheduled' | 'published' }
 ): Record<string, unknown> {
@@ -146,6 +155,13 @@ function buildPayload(
     campaign_name: data.campaignName || null,
     image_url: data.imageUrl,
     image_url_mobile: data.imageUrlMobile || null,
+    // Per-surface renditions (0115). Nullable REFERENCES to a file already in the
+    // `banners` bucket — not a second copy. Omitting these from the payload was a
+    // real bug: the pickers rendered, the schema accepted the value, and the row
+    // never changed, so an operator could "save" Android artwork that was
+    // silently discarded.
+    image_url_android: data.imageUrlAndroid || null,
+    image_url_pwa: data.imageUrlPwa || null,
     cta_label: data.ctaLabel || null,
     link_url: checkBannerDestination(data.linkUrl).href,
     area_id: data.areaId || null,
