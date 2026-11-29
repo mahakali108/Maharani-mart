@@ -5,18 +5,15 @@ import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { requirePermission } from '@/lib/admin/guard';
 import { deleteMedia, isRenderableMediaRef } from '@/lib/media';
-import { bannerScheduleInstants } from '@/lib/retailer/banner-target';
 import {
   bannerStudioSchema,
   checklistPasses,
-  checkBannerDestination,
   duplicateBannerFields,
   publishChecklist,
   readLayout,
-  readRecurring,
   restoreStatus,
 } from '@/lib/admin/banner-studio';
-import { isBannerPlacement } from '@/lib/storefront/banner-placements';
+import { buildPayload } from '@/lib/admin/banner-payload';
 import type { Database } from '@/types/database.types';
 
 export type BannerFormState = {
@@ -26,47 +23,6 @@ export type BannerFormState = {
   /** Non-fatal notes from the design parser (a value was replaced by its default). */
   layoutWarnings?: string[];
 } | null;
-
-type BannerInsert = Database['public']['Tables']['banners']['Insert'];
-type BannerUpdate = Database['public']['Tables']['banners']['Update'];
-
-/**
- * Every banner mutation from the Super Admin studio.
- *
- * THE INVARIANTS THIS FILE KEEPS
- *   - every action re-checks `banners.manage` (admin + super_admin) before it
- *     touches a row. RLS is the real wall; this is the readable error message.
- *   - a "publish" is a validated transition, not an update: the checklist must
- *     pass, so an image-less or link-broken banner cannot go live (req. 104–106).
- *   - a delete also removes the underlying artwork, but only objects this module
- *     can confidently identify (`deleteMedia`).
- *   - an archive is reversible; a delete is confirmed by the caller.
- *   - nothing writes analytics. Figures come only from `banner_events`.
- */
-
-const LIST_PATH = '/admin/banners';
-const STOREFRONT_PATHS = ['/retailer/home', '/retailer/catalog', '/retailer/brands', '/retailer/beauty-zone'];
-
-function revalidateBanners(bannerId?: string) {
-  revalidatePath(LIST_PATH);
-  if (bannerId) revalidatePath(`${LIST_PATH}/${bannerId}`);
-  for (const path of STOREFRONT_PATHS) revalidatePath(path);
-}
-
-/** Split a comma-separated placement field into canonical keys. */
-function placementValue(raw: string): string {
-  const keys = raw
-    .split(',')
-    .map((entry) => entry.trim())
-    .filter((entry) => isBannerPlacement(entry));
-  return keys.length ? [...new Set(keys)].join(',') : 'homepage_hero';
-}
-
-function deviceValue(raw: string): string[] {
-  const values = raw.split(',');
-  const cleaned = values.map((value) => value.trim()).filter(Boolean);
-  return cleaned.length ? cleaned : ['mobile', 'tablet', 'desktop'];
-}
 
 interface ParsedForm {
   ok: true;
@@ -131,66 +87,30 @@ function parseBannerForm(formData: FormData): ParsedForm | ParsedFailure {
   return { ok: true, data: parsed.data, layoutWarnings: layout.warnings };
 }
 
+type BannerInsert = Database['public']['Tables']['banners']['Insert'];
+type BannerUpdate = Database['public']['Tables']['banners']['Update'];
+
 /**
- * The row written to `banners`.
+ * Every banner mutation from the Super Admin studio.
  *
- * Exported so a test can assert that EVERY field the form collects actually
- * reaches the payload. That is not busywork: `image_url_android` and
- * `image_url_pwa` were missing from this object for a whole commit, so the
- * pickers rendered, the schema validated, and the upload was silently discarded
- * on save. A type cannot catch a missing key in a hand-built object.
+ * THE INVARIANTS THIS FILE KEEPS
+ *   - every action re-checks `banners.manage` (admin + super_admin) before it
+ *     touches a row. RLS is the real wall; this is the readable error message.
+ *   - a "publish" is a validated transition, not an update: the checklist must
+ *     pass, so an image-less or link-broken banner cannot go live (req. 104–106).
+ *   - a delete also removes the underlying artwork, but only objects this module
+ *     can confidently identify (`deleteMedia`).
+ *   - an archive is reversible; a delete is confirmed by the caller.
+ *   - nothing writes analytics. Figures come only from `banner_events`.
  */
-export function buildPayload(
-  data: ParsedForm['data'],
-  options: { userId: string; status: 'draft' | 'scheduled' | 'published' }
-): Record<string, unknown> {
-  const schedule = bannerScheduleInstants(data.startsAt, data.endsAt);
-  const layout = readLayout(data.layout, data.placement as never).layout;
-  return {
-    title: data.title,
-    subtitle: data.subtitle || null,
-    description: data.description || null,
-    badge_text: data.badgeText || null,
-    alt_text: data.altText || data.title,
-    campaign_name: data.campaignName || null,
-    image_url: data.imageUrl,
-    image_url_mobile: data.imageUrlMobile || null,
-    // Per-surface renditions (0115). Nullable REFERENCES to a file already in the
-    // `banners` bucket — not a second copy. Omitting these from the payload was a
-    // real bug: the pickers rendered, the schema accepted the value, and the row
-    // never changed, so an operator could "save" Android artwork that was
-    // silently discarded.
-    image_url_android: data.imageUrlAndroid || null,
-    image_url_pwa: data.imageUrlPwa || null,
-    cta_label: data.ctaLabel || null,
-    link_url: checkBannerDestination(data.linkUrl).href,
-    area_id: data.areaId || null,
-    sort_order: data.sortOrder,
-    secondary_position: data.secondaryPosition ?? null,
-    placement: placementValue(data.placement),
-    target_devices: deviceValue(data.devices.join(',')),
-    target_audience: data.audience,
-    target_category_ids: data.categoryIds,
-    target_brand_ids: data.brandIds,
-    target_product_ids: data.productIds,
-    // Per-retailer scope (0115). An empty array means every retailer.
-    target_retailer_ids: data.retailerIds,
-    starts_at: schedule.startsAt,
-    ends_at: schedule.endsAt,
-    timezone: data.timezone,
-    show_countdown: !!data.showCountdown,
-    variants_enabled: data.variantsEnabled !== false,
-    bg_color: data.bgColor || null,
-    text_color: data.textColor || null,
-    gradient_from: data.gradientFrom || null,
-    gradient_to: data.gradientTo || null,
-    overlay_opacity: data.overlayOpacity,
-    layout,
-    recurring: readRecurring(data.recurring) ?? {},
-    status: options.status,
-    updated_by: options.userId,
-    updated_at: new Date().toISOString(),
-  };
+
+const LIST_PATH = '/admin/banners';
+const STOREFRONT_PATHS = ['/retailer/home', '/retailer/catalog', '/retailer/brands', '/retailer/beauty-zone'];
+
+function revalidateBanners(bannerId?: string) {
+  revalidatePath(LIST_PATH);
+  if (bannerId) revalidatePath(`${LIST_PATH}/${bannerId}`);
+  for (const path of STOREFRONT_PATHS) revalidatePath(path);
 }
 
 /** Upsert the internal note in its own admin-only table. */

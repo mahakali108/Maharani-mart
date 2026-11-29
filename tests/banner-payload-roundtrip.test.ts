@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { bannerStudioSchema, duplicateBannerFields, readLayout } from '@/lib/admin/banner-studio';
-import { buildPayload } from '@/lib/admin/banners-actions';
+import { buildPayload } from '@/lib/admin/banner-payload';
 
 /**
  * Round-trip guard: every field the admin form collects must reach the row.
