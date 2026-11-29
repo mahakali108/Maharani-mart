@@ -23,6 +23,29 @@
   --palette-violet-900-rgb: 36 21 47;
   --palette-violet-950: #160D20;
   --palette-violet-950-rgb: 22 13 32;
+  /* Maha Bazar identity magenta (#E6008D). Mirrors the approved Theme 8 `berry` ramp in design/marketing-tokens.json verbatim, so the native gradient and the marketing surfaces cannot drift apart. Use 500 for the hero gradient start and the brand accent; use the light stops for pink surfaces behind dark plum text. Never use it for error states. */
+  --palette-magenta-50: #FFF0F8;
+  --palette-magenta-50-rgb: 255 240 248;
+  --palette-magenta-100: #FCE4F3;
+  --palette-magenta-100-rgb: 252 228 243;
+  --palette-magenta-200: #F9C6E5;
+  --palette-magenta-200-rgb: 249 198 229;
+  --palette-magenta-300: #F581C8;
+  --palette-magenta-300-rgb: 245 129 200;
+  --palette-magenta-400: #F04DB0;
+  --palette-magenta-400-rgb: 240 77 176;
+  --palette-magenta-500: #E6008D;
+  --palette-magenta-500-rgb: 230 0 141;
+  --palette-magenta-600: #C40078;
+  --palette-magenta-600-rgb: 196 0 120;
+  --palette-magenta-700: #7900B8;
+  --palette-magenta-700-rgb: 121 0 184;
+  --palette-magenta-800: #4B126F;
+  --palette-magenta-800-rgb: 75 18 111;
+  --palette-magenta-900: #24152F;
+  --palette-magenta-900-rgb: 36 21 47;
+  --palette-magenta-950: #160D20;
+  --palette-magenta-950-rgb: 22 13 32;
   /* Low-chroma supporting surfaces for selected rows, calm error notices, account shortcuts, and premium merchandising. Dark stops are reserved for contrast, not large decorative fills. */
   --palette-lavender-50: #FBFAFF;
   --palette-lavender-50-rgb: 251 250 255;
@@ -365,4 +388,7 @@
   /* Disabled control surface. */
   --color-disabled-surface: var(--palette-slate-100);
   --color-disabled-surface-rgb: var(--palette-slate-100-rgb);
+  /* Maha Bazar identity magenta — hero gradient start and brand accent. Pair with white or violet.600. */
+  --color-brand-magenta: var(--palette-magenta-500);
+  --color-brand-magenta-rgb: var(--palette-magenta-500-rgb);
 }

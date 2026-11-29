@@ -148,7 +148,7 @@ fun BeautyZoneScreen(
             .background(
               Brush.linearGradient(
                 colors = listOf(
-                  Color(0xFFE6008D),
+                  MaharaniPalette.BrandMagenta,
                   MaharaniPalette.ActionPrimary,
                   MaharaniPalette.Violet800,
                 ),

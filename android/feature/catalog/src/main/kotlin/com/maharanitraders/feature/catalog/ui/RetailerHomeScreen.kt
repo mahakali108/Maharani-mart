@@ -1113,7 +1113,7 @@ private fun BeautyZoneHomeSpotlight(
         .background(
           Brush.horizontalGradient(
             colors = listOf(
-              Color(0xFFE6008D),
+              MaharaniPalette.BrandMagenta,
               MaharaniPalette.ActionPrimary,
               MaharaniPalette.Violet800,
             ),

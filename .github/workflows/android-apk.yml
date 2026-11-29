@@ -816,6 +816,18 @@ jobs:
           # comment from this bot that carries the same heading.
           echo "posted diagnostics for ${GITHUB_SHA:0:7} to #$PR"
 
+      - name: Upload rendered screen evidence
+        if: always()
+        uses: actions/upload-artifact@v7.0.1
+        with:
+          name: android-visual-evidence
+          # Rasterised by VisualParityScreenshotTest through Robolectric's native
+          # graphics path. `always()` because a capture is most useful when a
+          # layout elsewhere in the run has just failed.
+          path: android/app/build/visual-evidence
+          if-no-files-found: warn
+          retention-days: 7
+
       - name: Upload Gradle test and lint reports
         if: always()
         uses: actions/upload-artifact@v7.0.1

@@ -119,13 +119,13 @@ describe('shared web and Compose design-token contract', () => {
   const generatedCss = read('app/design-tokens.generated.css');
   const generatedKotlin = read('android/core/designsystem/src/main/kotlin/com/maharanitraders/core/designsystem/theme/Color.kt');
 
-  it('keeps the documented 117 palette values, 12 families and 39 semantic aliases', () => {
+  it('keeps the documented 128 palette values, 13 families and 40 semantic aliases', () => {
     const familyCount = Object.keys(registry.families).length;
     const paletteCount = Object.values(registry.families).reduce((total, family) => total + Object.keys(family.tokens).length, 0);
-    expect(familyCount).toBe(12);
-    expect(paletteCount).toBe(117);
-    expect(Object.keys(registry.semantic)).toHaveLength(39);
-    expect(read('docs/design-system.md')).toContain('117 documented palette tokens across 12 coherent families');
+    expect(familyCount).toBe(13);
+    expect(paletteCount).toBe(128);
+    expect(Object.keys(registry.semantic)).toHaveLength(40);
+    expect(read('docs/design-system.md')).toContain('128 documented palette tokens across 13 coherent families');
   });
 
   it('matches every canonical palette hex in generated CSS and Kotlin', () => {
@@ -142,7 +142,7 @@ describe('shared web and Compose design-token contract', () => {
     }
   });
 
-  it('matches all 39 semantic aliases in web CSS and Compose', () => {
+  it('matches all 40 semantic aliases in web CSS and Compose', () => {
     for (const [name, definition] of Object.entries(registry.semantic)) {
       const [family, shade] = definition.ref.split('.');
       const cssAlias = new RegExp(`--color-${kebab(name)}:\\s*var\\(--palette-${kebab(family!)}-${kebab(shade!)}\\);`);
@@ -150,7 +150,7 @@ describe('shared web and Compose design-token contract', () => {
       expect(generatedCss, `missing CSS alias ${name}`).toMatch(cssAlias);
       expect(generatedKotlin, `missing Compose alias ${name}`).toMatch(kotlinAlias);
     }
-    expect([...generatedCss.matchAll(/^\s*(--color-[\w-]+):\s*var\(/gm)].filter((match) => !match[1]!.endsWith('-rgb'))).toHaveLength(39);
+    expect([...generatedCss.matchAll(/^\s*(--color-[\w-]+):\s*var\(/gm)].filter((match) => !match[1]!.endsWith('-rgb'))).toHaveLength(40);
   });
 
   it('passes every documented WCAG contrast pair in light and dark roles', () => {

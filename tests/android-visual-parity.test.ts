@@ -1,0 +1,162 @@
+/**
+ * Android visual-parity contracts.
+ *
+ * WHY THIS FILE EXISTS
+ * The redesign's failure mode is not a compile error — it is a screen that
+ * quietly keeps its own copy of the brand. A hardcoded `Color(0xFFE6008D)` and a
+ * token-driven magenta render identically today, and diverge the moment the
+ * approved palette moves: one surface follows, the other stays behind, and
+ * nobody notices until a reviewer holds two phones side by side. The same is true
+ * of the tagline: a literal string silently stops following the Hindi locale.
+ *
+ * These are static checks over `android/**` and the token registry. They are
+ * complementary to the Robolectric render tests (which prove the layout
+ * assembles) and to the Gradle job (which proves it compiles). A green run here
+ * says the identity comes from one place; it does not say the screen looks right.
+ */
+import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+
+const ROOT = join(__dirname, '..');
+const ANDROID = join(ROOT, 'android');
+const SKIP_DIRS = new Set(['build', '.gradle', '.kotlin', '.idea', 'wrapper']);
+
+function kotlinSources(dir: string, out: string[] = []): string[] {
+  for (const entry of readdirSync(dir)) {
+    if (SKIP_DIRS.has(entry)) continue;
+    const path = join(dir, entry);
+    if (statSync(path).isDirectory()) kotlinSources(path, out);
+    else if (entry.endsWith('.kt')) out.push(path);
+  }
+  return out;
+}
+
+const SOURCES = kotlinSources(ANDROID)
+  .filter((file) => !file.includes('/src/test/') && !file.includes('/src/androidTest/'))
+  .map((file) => ({ path: file.slice(ROOT.length + 1), text: readFileSync(file, 'utf8') }));
+
+const read = (relativePath: string) => readFileSync(join(ROOT, relativePath), 'utf8');
+
+/** Strip block and line comments: a KDoc that names the tagline is documentation, not a rendered literal. */
+const stripComments = (source: string) =>
+  source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+
+describe('brand identity comes from the token registry, not from screens', () => {
+  it('has no hardcoded Theme 8 magenta outside the generated palette', () => {
+    // The generated Color.kt at .../theme/Color.kt is the one legal home for a hex.
+    const offenders = SOURCES.filter(
+      (file) =>
+        !file.path.endsWith('core/designsystem/theme/Color.kt') &&
+        /0xFFE6008D/i.test(stripComments(file.text)),
+    ).map((file) => file.path);
+
+    expect(offenders).toEqual([]);
+  });
+
+  it('declares magenta as a registry family with the approved hex', () => {
+    const tokens = JSON.parse(read('design/tokens.json')) as {
+      families: Record<string, { tokens: Record<string, string> }>;
+    };
+    expect(tokens.families.magenta?.tokens['500']?.toUpperCase()).toBe('#E6008D');
+  });
+
+  it('generates the magenta ramp into both the Compose palette and the web CSS', () => {
+    const kotlin = read('android/core/designsystem/src/main/kotlin/com/maharanitraders/core/designsystem/theme/Color.kt');
+    const css = read('app/design-tokens.generated.css');
+    expect(kotlin).toMatch(/val Magenta500 = Color\(0xFFE6008D\)/);
+    expect(css).toMatch(/--palette-magenta-500:\s*#E6008D/i);
+    // The semantic alias the header gradient reads.
+    expect(kotlin).toMatch(/val BrandMagenta = Magenta500/);
+    expect(css).toMatch(/--color-brand-magenta:\s*var\(--palette-magenta-500\)/i);
+  });
+
+  it('routes the app-bar gradient through the token, not a literal', () => {
+    const extra = read(
+      'android/core/designsystem/src/main/kotlin/com/maharanitraders/core/designsystem/theme/ExtraColors.kt',
+    );
+    expect(extra).toMatch(/appBarStart = MaharaniPalette\.BrandMagenta/);
+    expect(extra).toMatch(/brandMagenta = MaharaniPalette\.BrandMagenta/);
+  });
+
+  it('keeps one identity ramp for every gradient surface', () => {
+    const chrome = read(
+      'android/core/designsystem/src/main/kotlin/com/maharanitraders/core/designsystem/components/MahaBazarChrome.kt',
+    );
+    // All three stops are palette tokens; a literal here is the drift this guards against.
+    expect(chrome).toContain('MahaBazarGradients')
+    for (const stop of ['BrandMagenta', 'Violet600', 'Violet800']) {
+      expect(chrome).toContain(`MaharaniPalette.${stop}`)
+    }
+  });
+
+  it('takes the brand name and tagline from the bilingual string table', () => {
+    const chrome = read(
+      'android/core/designsystem/src/main/kotlin/com/maharanitraders/core/designsystem/components/MahaBazarChrome.kt',
+    );
+    expect(chrome).toContain('MaharaniText.current.shortName')
+    expect(chrome).toContain('MaharaniText.current.tagline')
+    // The English tagline may appear in the string table only.
+    const literalOffenders = SOURCES.filter(
+      (file) =>
+        !file.path.endsWith('i18n/MaharaniStrings.kt') &&
+        stripComments(file.text).includes('Shop Smart. Live Better.'),
+    ).map((file) => file.path);
+    expect(literalOffenders).toEqual([]);
+  });
+});
+
+describe('the premium chrome is actually the one the shell uses', () => {
+  const shell = read('android/app/src/main/kotlin/com/maharanitraders/app/navigation/AuthenticatedShell.kt');
+
+  it('draws the header with the shared identity gradient', () => {
+    expect(shell).toContain('MahaBazarGradients.hero');
+    expect(shell).toContain('MahaBazarWordmark');
+    // The flat two-stop bar is what this replaced; it must not come back.
+    expect(shell).not.toMatch(/Brush\.verticalGradient\(listOf\(tokens\.appBarStart/);
+  });
+
+  it('uses the premium bottom bar instead of the stock M3 navigation bar', () => {
+    expect(shell).toContain('MahaBazarBottomBar');
+    expect(shell).toContain('MahaBazarBottomBarItem');
+    expect(shell).not.toMatch(/\bNavigationBarItemDefaults\b/);
+    expect(shell).not.toMatch(/^\s*NavigationBar\(/m);
+  });
+
+  it('keeps the tab and header test tags the rendered shell test drives', () => {
+    for (const tag of [
+      'ShellTags.BOTTOM_BAR',
+      'ShellTags.BRAND',
+      'ShellTags.GREETING',
+      'ShellTags.OPEN_DRAWER',
+      'ShellTags.OPEN_ACCOUNT',
+      'ShellTags.NOTIFICATIONS',
+    ]) {
+      expect(shell, `${tag} must survive the redesign`).toContain(tag);
+    }
+    expect(shell).toContain('"shell_tab_${destination.route}"');
+  });
+
+  it('gives a selected tab Role.Tab semantics so assertIsSelected still works', () => {
+    const chrome = read(
+      'android/core/designsystem/src/main/kotlin/com/maharanitraders/core/designsystem/components/MahaBazarChrome.kt',
+    );
+    expect(chrome).toContain('role = Role.Tab');
+    expect(chrome).toContain('selectableGroup()');
+  });
+});
+
+describe('visual evidence is produced by the pipeline', () => {
+  it('ships a screenshot test that rasterises the real shell', () => {
+    const test = read('android/app/src/test/kotlin/com/maharanitraders/app/ui/VisualParityScreenshotTest.kt');
+    expect(test).toContain('captureToImage');
+    expect(test).toContain('GraphicsMode.Mode.NATIVE');
+    expect(test).toContain('AuthenticatedShell');
+  });
+
+  it('uploads the rendered evidence as a CI artifact', () => {
+    const workflow = read('.github/workflows/android-apk.yml');
+    expect(workflow).toContain('android-visual-evidence');
+    expect(workflow).toContain('android/app/build/visual-evidence');
+  });
+});

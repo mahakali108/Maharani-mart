@@ -1,0 +1,122 @@
+# Android visual parity — Maha Bazar premium redesign
+
+Scope: the **native Kotlin + Jetpack Compose** app in `android/`. Not the PWA.
+
+Status of this document: it records what changed in this pass, what was already
+in place before it, and what is still not done. Every "done" below points at a
+file that exists. Nothing here is a claim of device acceptance.
+
+---
+
+## 1. What this pass actually changed
+
+The app had already been through a redesign phase (`docs/NATIVE_UI_REDESIGN.md`),
+so most of the requested sections — hero carousel, Beauty Zone, quick actions,
+Coins, circular categories, brand rail, deals, product rails — were already
+implemented. The gap was the **chrome**: the surfaces that make an app read as a
+premium product rather than a stock Material app. Four things were wrong, and all
+four were structural, not cosmetic:
+
+| # | Before | After | Why it mattered |
+|---|---|---|---|
+| 1 | The brand magenta was a literal `Color(0xFFE6008D)` in **7 places** — the theme file and six screens. | One generated token: `magenta.500` in `design/tokens.json` → `MaharaniPalette.Magenta500` + `--color-brand-magenta`. Zero literals outside the generated palette. | Seven copies drift. The web `--color-brand-magenta` and the app could hold different pinks and no test would notice. |
+| 2 | The home header was a **flat two-stop `verticalGradient` on a square `Surface`**. | The three-stop identity ramp (magenta → royal purple → deep purple) on a **rounded, elevated** header carrying the wordmark and tagline, with translucent icon discs. | The square coloured rectangle on top is exactly what made the redesigned screens still look stock. |
+| 3 | The bottom bar was **M3 `NavigationBar`** with a tonal indicator. | `MahaBazarBottomBar`: a lifted, rounded bar with the identity gradient on the selected tab and equal-width tabs. | The bar is on screen on every tab; a stock bar keeps the whole app looking stock. |
+| 4 | The wordmark was a hardcoded `"Maharani Traders"` string in the header. | `MahaBazarWordmark` reading `MaharaniText.current.shortName` / `.tagline`. | The Hindi locale now reads `महा बाज़ार` / `स्मार्ट खरीदारी। बेहतर ज़िंदगी।` without a second composable. |
+
+Files:
+
+- `design/tokens.json` — new `magenta` family (11 stops, mirroring the approved
+  `berry` ramp in `design/marketing-tokens.json`) and the `brand.magenta` alias.
+  Registry is now **128 palette values / 13 families / 40 aliases**, and the
+  generated web CSS + Compose palette are in sync (contract test).
+- `android/core/designsystem/theme/ExtraColors.kt` — `appBarStart` and
+  `brandMagenta` now read the token.
+- `android/core/designsystem/components/MahaBazarChrome.kt` — **new**: the
+  identity gradients, `MahaBazarWordmark`, `HeaderIconButton`, `MahaBazarBottomBar`,
+  `MahaBazarBottomBarItem`.
+- `android/app/.../navigation/AuthenticatedShell.kt` — header and bottom bar
+  rewired; every test tag and every `Role.Tab` semantic preserved.
+- Six screens de-hardcoded: `BrandSplash`, `WelcomeScreen`, `LoginScreen`,
+  `BeautyZoneScreen`, `RetailerHomeScreen`, `ExtraColors`.
+
+Business logic untouched: no Supabase query, DTO, mapper, price, MOQ, cart,
+checkout, permission or navigation route changed. This pass edits colour sources
+and chrome only.
+
+---
+
+## 2. Screen-by-screen status
+
+**Verified by a rendered test** = a Robolectric test composes, measures and lays
+the screen out on the JVM. **Restyled** = shares the chrome/token changes above.
+**Unchanged** = deliberately not touched in this pass.
+
+| Screen | New header/chrome | Status |
+|---|---|---|
+| Home | Yes | **Rendered + restyled.** `RetailerRenderedLayoutTest` (360/393/412dp), `VisualParityScreenshotTest` |
+| Bottom navigation (all tabs) | Yes | **Rendered + restyled.** Every tab selected and asserted in `RetailerRenderedLayoutTest` |
+| Login | Gradient present, tokenised | **Rendered** (`LoginScreen`; magenta now the token) |
+| Registration | No | Unchanged this pass |
+| Category listing | No | **Rendered** (`CatalogContent`, 3 widths) |
+| Product listing | No | **Rendered** (`CatalogContent`, 3 widths) |
+| Product detail | No | **Rendered** (add-to-cart ≥48dp asserted) |
+| Quantity selection sheet | No | **Rendered** (existing sheet tests) |
+| Cart | No | **Rendered** (existing cart tests) |
+| Checkout | No | **Planned** — no rendered test in this pass |
+| Order history | No | **Rendered** (`OrderHistoryContent`) |
+| Retailer dashboard | No | **Planned** — not touched |
+| Brand directory / brand details | No | **Rendered** (`CatalogTab.BRANDS`) |
+| Beauty Zone | Tokenised gradient only | **Rendered** |
+
+### Still on the old design
+
+- **Checkout** and the **retailer dashboard** have no chrome of their own beyond
+  the shared app bar; their bodies are unchanged in this pass.
+- Registration, Forgot-password and Password-reset screens were not touched.
+- The home **hero carousel, Beauty Zone spotlight, quick-action grid, Coins tile**
+  and **product cards** already existed and were not re-skinned; they inherit the
+  token change but were not otherwise redesigned.
+
+---
+
+## 3. Evidence
+
+### Rendered screenshots
+
+`VisualParityScreenshotTest` rasterises the **real** `AuthenticatedShell` at
+393×852dp through Robolectric's native graphics path and writes PNGs to
+`android/app/build/visual-evidence/`. CI uploads them as the
+`android-visual-evidence` artifact on every run.
+
+These are **not device screenshots**. They are the Android graphics stack
+rendering the actual composables on the JVM: real layout, real text metrics for
+the bundled font, no OEM substitution, no notch, no real insets. They show what
+the layout produces; they cannot show touch behaviour or a physical screen.
+
+### Tests added or extended
+
+| Check | What it proves |
+|---|---|
+| `VisualParityScreenshotTest` | The redesigned header and bar compose and lay out; wordmark + tagline + search + bottom bar exist; PNG written |
+| `tests/android-visual-parity.test.ts` (12) | No brand magenta literal outside the generated palette; one identity ramp; wordmark/tagline from the string table; the shell uses the new chrome; M3 `NavigationBar` cannot return; tags and `Role.Tab` semantics survive; screenshots are produced and uploaded |
+| `tests/android-project-integrity.test.ts` | Every new Kotlin import resolves to a declared symbol (this caught two wrong packages during this pass) |
+| `tests/design-system-contract.test.ts` | 128/13/40 registry counts, every hex present in CSS **and** Compose, 40 aliases, WCAG pairs |
+
+### Not verified
+
+- **No device or emulator run.** Nothing has been installed on hardware.
+- Responsiveness is asserted by measuring laid-out nodes at 360/393/412dp, not on
+  a physical screen.
+- Compose UI tests run on the JVM under Robolectric; they are not
+  `androidTest` instrumentation tests.
+
+---
+
+## 4. What is still required for acceptance
+
+1. Run the CI job and pull the `android-visual-evidence` artifact.
+2. Compare the PNGs against the approved references, screen by screen.
+3. Install the debug APK on a phone and walk the checklist in
+   `docs/FINAL-REPORT-pr145.md` §5.
+4. Sign off on the remaining screens in §2 before calling the redesign complete.

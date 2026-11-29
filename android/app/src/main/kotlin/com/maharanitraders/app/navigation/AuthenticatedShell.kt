@@ -23,12 +23,10 @@ import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalDrawerSheet
 import androidx.compose.material3.ModalNavigationDrawer
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.NavigationDrawerItem
 import androidx.compose.material3.NavigationDrawerItemDefaults
 import androidx.compose.material3.Scaffold
@@ -39,6 +37,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -50,7 +49,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -76,7 +77,12 @@ import com.maharanitraders.core.designsystem.components.BrandGlyph
 import com.maharanitraders.core.designsystem.components.CartGlyph
 import com.maharanitraders.core.designsystem.components.CategoryGlyph
 import com.maharanitraders.core.designsystem.components.CrownGlyph
+import com.maharanitraders.core.designsystem.components.HeaderIconButton
 import com.maharanitraders.core.designsystem.components.HomeGlyph
+import com.maharanitraders.core.designsystem.components.MahaBazarBottomBar
+import com.maharanitraders.core.designsystem.components.MahaBazarBottomBarItem
+import com.maharanitraders.core.designsystem.components.MahaBazarGradients
+import com.maharanitraders.core.designsystem.components.MahaBazarWordmark
 import com.maharanitraders.core.designsystem.components.MaharaniSearchBar
 import com.maharanitraders.core.designsystem.components.MenuGlyph
 import com.maharanitraders.core.designsystem.components.OrdersGlyph
@@ -445,16 +451,32 @@ private fun RoutedShell(
       },
       bottomBar = {
         if (showBottomBar && bottomItems.isNotEmpty()) {
-          NavigationBar(
-            modifier = Modifier.testTag(ShellTags.BOTTOM_BAR),
-            containerColor = MaterialTheme.colorScheme.surface,
-          ) {
+          // Premium chrome: a lifted, rounded bar with the identity gradient on
+          // the selected tab, instead of M3's flat container + tonal indicator.
+          // The tags and the `Role.Tab` selectable semantics are unchanged, so
+          // the shell's rendered navigation test still drives this bar.
+          MahaBazarBottomBar(testTag = ShellTags.BOTTOM_BAR) {
             bottomItems.forEach { destination ->
-              NavigationBarItem(
-                modifier = Modifier.testTag("shell_tab_${destination.route}"),
-                selected = destination.route == selectedTabRoute,
+              val isSelected = destination.route == selectedTabRoute
+              MahaBazarBottomBarItem(
+                selected = isSelected,
                 onClick = { selectTab(destination) },
-                icon = {
+                label = destination.label,
+                testTag = "shell_tab_${destination.route}",
+                // Equal shares of the row: the bar is a five-way split, not a
+                // left-packed list, and this is what keeps "Orders" inside 360dp.
+                modifier = Modifier.weight(1f),
+              ) {
+                // On the gradient pill the glyph must be white; the local
+                // content colour is what every Glyph tints from, so selecting a
+                // tab repaints its mark without a second parameter on each one.
+                CompositionLocalProvider(
+                  LocalContentColor provides if (isSelected) {
+                    MaharaniPalette.FoundationWhite
+                  } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                  },
+                ) {
                   if (destination.route == MaharaniRoutes.CART) {
                     BadgedBox(
                       badge = {
@@ -470,23 +492,8 @@ private fun RoutedShell(
                   } else {
                     BottomBarIcon(route = destination.route)
                   }
-                },
-                label = {
-                  Text(
-                    text = destination.label,
-                    style = MaterialTheme.typography.labelSmall,
-                    maxLines = 1,
-                  )
-                },
-                alwaysShowLabel = true,
-                colors = NavigationBarItemDefaults.colors(
-                  selectedIconColor = MaterialTheme.colorScheme.primary,
-                  selectedTextColor = MaterialTheme.colorScheme.primary,
-                  indicatorColor = MaterialTheme.colorScheme.primaryContainer,
-                  unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                  unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                ),
-              )
+                }
+              }
             }
           }
         }
@@ -723,10 +730,32 @@ private fun RetailerHomeTopBar(
 ) {
   val tokens = MaharaniThemeTokens.colors
 
-  Surface(modifier = modifier.fillMaxWidth()) {
+  // Premium header: the approved three-stop identity wash (magenta → royal
+  // purple → deep purple) on a rounded, lifted surface, carrying the Maha Bazar
+  // wordmark and tagline. The bar used to be a flat two-stop verticalGradient on
+  // a square surface, which is why the redesigned screens still looked like a
+  // stock app with a coloured rectangle on top.
+  Surface(
+    modifier = modifier
+      .fillMaxWidth()
+      .shadow(elevation = MaharaniDimens.appBarElevation + 4.dp, clip = false),
+    color = Color.Transparent,
+    shape = RoundedCornerShape(
+      bottomStart = MaharaniDimens.radiusHero,
+      bottomEnd = MaharaniDimens.radiusHero,
+    ),
+  ) {
     Column(
       modifier = Modifier
-        .background(Brush.verticalGradient(listOf(tokens.appBarStart, tokens.appBarEnd)))
+        .background(MahaBazarGradients.hero)
+        // The rounded bottom edge must clip the wash, or the gradient paints
+        // over the corner radius and the header reads square again.
+        .clip(
+          RoundedCornerShape(
+            bottomStart = MaharaniDimens.radiusHero,
+            bottomEnd = MaharaniDimens.radiusHero,
+          ),
+        )
         .windowInsetsPadding(
           WindowInsets.statusBars.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
         )
@@ -741,48 +770,30 @@ private fun RetailerHomeTopBar(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(MaharaniDimens.spaceXs),
       ) {
-        IconButton(onClick = onOpenDrawer, modifier = Modifier.testTag(ShellTags.OPEN_DRAWER)) {
+        HeaderIconButton(
+          onClick = onOpenDrawer,
+          testTag = ShellTags.OPEN_DRAWER,
+        ) {
           MenuGlyph(modifier = Modifier.size(22.dp), tint = tokens.onAppBar)
         }
 
-        // No separate brand mark here: the title beside it already says
-        // "Maharani Traders", and the 34dp badge it replaced was the reason the
-        // shop's name ellipsised at 360dp. The bar now gives its width to the
-        // name, the bell and the account action, in that order.
-        Column(
-          modifier = Modifier.weight(1f),
-          verticalArrangement = Arrangement.spacedBy(MaharaniDimens.spaceXxs),
+        // The wordmark takes the leftover width; the three actions are fixed
+        // 40dp discs, so at 360dp the lockup still has ~150dp and never
+        // ellipsises the shop's name below it.
+        Box(
+          modifier = Modifier
+            .weight(1f)
+            .padding(horizontal = MaharaniDimens.spaceXs)
+            .testTag(ShellTags.BRAND),
         ) {
-          // The greeting carries the shopkeeper's own name when the server sent
-          // one, and the shop's name stays underneath: "who am I" and "which
-          // shop is this" are both answered without a second row of chrome.
-          val retailerName = snapshot.user.fullName?.takeIf { it.isNotBlank() }
-          Text(
-            text = "Maharani Traders",
-            style = MaterialTheme.typography.titleMedium,
-            color = tokens.onAppBar,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.testTag(ShellTags.BRAND),
-          )
-          Text(
-            text = snapshot.retailer?.shopName ?: retailerName?.let { "$greeting, $it" } ?: greeting,
-            style = MaterialTheme.typography.labelSmall,
-            color = tokens.onAppBarMuted,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.testTag(ShellTags.GREETING),
-          )
+          MahaBazarWordmark(onDark = true)
         }
 
-        IconButton(
-          onClick = onOpenNotifications,
-          modifier = Modifier.testTag(ShellTags.NOTIFICATIONS),
-        ) {
+        HeaderIconButton(onClick = onOpenNotifications, testTag = ShellTags.NOTIFICATIONS) {
           BadgedBox(
             badge = {
-              // Same rule as the standard bar: only a server-reported count is
-              // ever drawn, and 99+ caps the bubble.
+              // Same rule as before: only a server-reported count is ever drawn,
+              // and 99+ caps the bubble.
               if (unreadCount != null && unreadCount!! > 0) {
                 Badge(modifier = Modifier.testTag(ShellTags.NOTIFICATIONS_BADGE)) {
                   Text(if (unreadCount!! > 99) "99+" else unreadCount.toString())
@@ -794,7 +805,7 @@ private fun RetailerHomeTopBar(
           }
         }
 
-        IconButton(onClick = onOpenCart) {
+        HeaderIconButton(onClick = onOpenCart) {
           BadgedBox(badge = {
             if (cartLineCount != null && cartLineCount > 0) Badge {
               Text(if (cartLineCount > 99) "99+" else cartLineCount.toString())
@@ -804,12 +815,28 @@ private fun RetailerHomeTopBar(
           }
         }
 
-        IconButton(
-          onClick = onOpenAccount,
-          modifier = Modifier.testTag(ShellTags.OPEN_ACCOUNT),
-        ) {
+        HeaderIconButton(onClick = onOpenAccount, testTag = ShellTags.OPEN_ACCOUNT) {
           AccountGlyph(modifier = Modifier.size(22.dp), tint = tokens.onAppBar)
         }
+      }
+
+      Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+      ) {
+        // Who am I / which shop is this, in one line under the wordmark.
+        val retailerName = snapshot.user.fullName?.takeIf { it.isNotBlank() }
+        Text(
+          text = snapshot.retailer?.shopName ?: retailerName?.let { "$greeting, $it" } ?: greeting,
+          style = MaterialTheme.typography.labelMedium,
+          color = tokens.onAppBarMuted,
+          maxLines = 1,
+          overflow = TextOverflow.Ellipsis,
+          modifier = Modifier
+            .weight(1f)
+            .testTag(ShellTags.GREETING),
+        )
       }
 
       MaharaniSearchBar(

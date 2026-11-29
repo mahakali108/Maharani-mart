@@ -18,6 +18,19 @@ object MaharaniPalette {
   val Violet900 = Color(0xFF24152F)
   val Violet950 = Color(0xFF160D20)
 
+  // Maha Bazar identity magenta (#E6008D). Mirrors the approved Theme 8 `berry` ramp in design/marketing-tokens.json verbatim, so the native gradient and the marketing surfaces cannot drift apart. Use 500 for the hero gradient start and the brand accent; use the light stops for pink surfaces behind dark plum text. Never use it for error states.
+  val Magenta50 = Color(0xFFFFF0F8)
+  val Magenta100 = Color(0xFFFCE4F3)
+  val Magenta200 = Color(0xFFF9C6E5)
+  val Magenta300 = Color(0xFFF581C8)
+  val Magenta400 = Color(0xFFF04DB0)
+  val Magenta500 = Color(0xFFE6008D)
+  val Magenta600 = Color(0xFFC40078)
+  val Magenta700 = Color(0xFF7900B8)
+  val Magenta800 = Color(0xFF4B126F)
+  val Magenta900 = Color(0xFF24152F)
+  val Magenta950 = Color(0xFF160D20)
+
   // Low-chroma supporting surfaces for selected rows, calm error notices, account shortcuts, and premium merchandising. Dark stops are reserved for contrast, not large decorative fills.
   val Lavender50 = Color(0xFFFBFAFF)
   val Lavender100 = Color(0xFFF3F0FF)
@@ -225,4 +238,6 @@ object MaharaniPalette {
   val DisabledText = Slate600
   /** Disabled control surface. */
   val DisabledSurface = Slate100
+  /** Maha Bazar identity magenta — hero gradient start and brand accent. Pair with white or violet.600. */
+  val BrandMagenta = Magenta500
 }

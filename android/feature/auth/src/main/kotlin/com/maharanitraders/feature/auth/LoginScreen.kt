@@ -100,7 +100,7 @@ fun LoginScreen(
         .clip(RoundedCornerShape(18.dp))
         .background(
           Brush.linearGradient(
-            colors = listOf(Color(0xFFE6008D), MaharaniPalette.ActionPrimary, MaharaniPalette.Violet800),
+            colors = listOf(MaharaniPalette.BrandMagenta, MaharaniPalette.ActionPrimary, MaharaniPalette.Violet800),
           ),
         ),
       contentAlignment = Alignment.Center,
