@@ -160,3 +160,39 @@ describe('visual evidence is produced by the pipeline', () => {
     expect(workflow).toContain('android/app/build/visual-evidence');
   });
 });
+
+/**
+ * A symbol can be *used* without being imported, and that is invisible to a test
+ * that only validates the imports which do exist — it surfaced as a real
+ * `Unresolved reference 'MaharaniPalette'` in `:app:compileDebugKotlin` after a
+ * full CI cycle. This closes that gap for the design-system surface the redesign
+ * depends on: use without import, outside the owning package, is an error here.
+ */
+describe('design-system symbols are imported where they are used', () => {
+  const SYMBOLS: Record<string, string> = {
+    MaharaniPalette: 'com.maharanitraders.core.designsystem.theme',
+    MaharaniDimens: 'com.maharanitraders.core.designsystem.theme',
+    MaharaniText: 'com.maharanitraders.core.designsystem.i18n',
+    MahaBazarGradients: 'com.maharanitraders.core.designsystem.components',
+    MahaBazarWordmark: 'com.maharanitraders.core.designsystem.components',
+    HeaderIconButton: 'com.maharanitraders.core.designsystem.components',
+    MahaBazarBottomBar: 'com.maharanitraders.core.designsystem.components',
+    MahaBazarBottomBarItem: 'com.maharanitraders.core.designsystem.components',
+  };
+
+  it('has no unimported design-system reference', () => {
+    const offenders: string[] = [];
+    for (const file of SOURCES) {
+      const body = stripComments(file.text);
+      const packageName = /^package\s+([\w.]+)/m.exec(body)?.[1] ?? '';
+      for (const [symbol, owner] of Object.entries(SYMBOLS)) {
+        const used = new RegExp(`\\b${symbol}\\s*[.(]`).test(body);
+        if (!used) continue;
+        if (packageName === owner) continue; // same package: no import needed
+        const imported = new RegExp(`^import\\s+${owner.replace(/\./g, '\\.')}\\.${symbol}$`, 'm').test(body);
+        if (!imported) offenders.push(`${file.path} uses ${symbol} without importing ${owner}.${symbol}`);
+      }
+    }
+    expect(offenders).toEqual([]);
+  });
+});
