@@ -503,7 +503,11 @@ private fun CartLineCard(
       ) {
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
           Text(
-            text = line.unitPricePaise?.let { "${MoneyFormat.formatPaise(it)} / piece" }
+            // The unit the shopper is buying, spelled by the server's own
+            // `quantityUnit` — "pieces", "cases", whatever this pack is counted in.
+            // Saying "/ piece" over a case-counted line would be a quiet lie about
+            // the rate, and the rate is the number a shopkeeper compares.
+            text = line.unitPricePaise?.let { "${MoneyFormat.formatPaise(it)} / ${line.quantityUnit}" }
               ?: "Current price unavailable",
             style = MaterialTheme.typography.bodyMedium,
           )
@@ -537,6 +541,17 @@ private fun CartLineCard(
       }
       line.moq?.let {
         Text("MOQ $it pcs · increment ${line.quantityIncrement}", style = MaterialTheme.typography.labelSmall)
+      }
+      line.unitsPerCase?.takeIf { it > 1 }?.let { perCase ->
+        // Pack size only. A cart line carries no separate case price from the
+        // server, and printing unit × case here would state a rate the checkout is
+        // under no obligation to charge — the summary is the only place a rupee
+        // figure may come from, and it comes from the quote.
+        Text(
+          "Case of $perCase ${line.quantityUnit}",
+          style = MaterialTheme.typography.labelSmall,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
       }
       TextButton(
         onClick = onSaveForLater,
@@ -906,7 +921,12 @@ private fun CheckoutContent(
             Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
               Text(line.productName, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
               Text("${line.packName} · ${line.quantity} ${line.quantityUnit}", style = MaterialTheme.typography.bodySmall)
-              Text("${MoneyFormat.formatPaise(line.unitPricePaise)} / piece", style = MaterialTheme.typography.bodySmall)
+              // Same rule as the cart row: the unit comes from the line, so a
+              // case-counted pack is never quoted as if it were single pieces.
+              Text(
+                "${MoneyFormat.formatPaise(line.unitPricePaise)} / ${line.quantityUnit}",
+                style = MaterialTheme.typography.bodySmall,
+              )
               Text("Line amount ${MoneyFormat.formatPaise(line.lineTotalPaise)} · GST ${formatPercent(line.gstPercent)}", style = MaterialTheme.typography.bodySmall)
               Text(
                 when (line.availability) {

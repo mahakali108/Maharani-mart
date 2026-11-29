@@ -51,6 +51,25 @@ describe('chrome and price facts stay observable', () => {
   });
 });
 
+describe('the cart states facts, not opinions', () => {
+  const CART = 'android/feature/orders/src/main/kotlin/com/maharanitraders/feature/orders/ui/CartScreen.kt';
+
+  it('prints the rate with the unit the server counted in', () => {
+    const cart = read(CART);
+    // A hardcoded "piece" is wrong for a case-counted pack and quietly misstates
+    // the rate, so the row must use the payload's own unit.
+    expect(cart).toContain('${line.quantityUnit}');
+    expect(cart).not.toContain(' / piece"');
+  });
+
+  it('states the case size but never prices a case the server did not quote', () => {
+    const cart = read(CART);
+    expect(cart).toContain('Case of $perCase ${line.quantityUnit}');
+    // No multiplication into a case figure: the cart payload has no case price.
+    expect(cart).not.toMatch(/unitsPerCase[\s\S]{0,120}\*\s*line\.unitPricePaise/);
+  });
+});
+
 describe('quantity selection before the cart', () => {
   it('the shared grid cannot add without a quantity', () => {
     const grid = read(GRID);
