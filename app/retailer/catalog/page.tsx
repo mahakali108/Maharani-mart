@@ -6,6 +6,8 @@ import { createClient } from '@/lib/supabase/server';
 import { requireUser } from '@/lib/auth/session';
 import { AdminEmptyState } from '@/components/admin/empty-state';
 import { CatalogGrid } from '@/components/retailer/catalog-grid';
+import { BannerSlot } from '@/components/retailer/banner-slot';
+import { loadPlacementBanners } from '@/lib/retailer/placement-banners';
 import { CatalogFilters } from '@/components/retailer/catalog-filters';
 import { SearchField } from '@/components/retailer/search-field';
 import { cn } from '@/lib/utils/cn';
@@ -145,6 +147,19 @@ export default async function RetailerCatalogPage({
     );
     return { items: batch.cards, nextCursor: batch.nextCursor };
   }
+
+  // The `category` slot belongs on a category page. It is loaded only when one
+  // is actually open, so the general catalog does not pay for a query whose
+  // answer it would never render. A banner with no target list runs on every
+  // category page; one with targets runs only on those categories.
+  const areaId = retailer?.area_id ?? null;
+  const categoryBanners = selectedCategory
+    ? await loadPlacementBanners(supabase, {
+        placement: 'category',
+        areaId,
+        context: { categoryId: selectedCategory.id },
+      })
+    : [];
 
   return (
     <div className="space-y-4 sm:space-y-6">
@@ -362,6 +377,15 @@ export default async function RetailerCatalogPage({
           Showing the first <span className="font-bold">{CATALOG_MAX_ROWS}</span> products that match, ranked by your
           price filter. Narrow the search or pick a category to see the rest.
         </p>
+      ) : null}
+
+      {/* The category slot. Renders nothing at all when the operator has not
+          filled it, so an unfilled placement never leaves a hole in the page. */}
+      {categoryBanners.length > 0 ? (
+        <BannerSlot
+          banners={categoryBanners.map((banner) => ({ ...banner, placement: 'category' }))}
+          className="overflow-hidden rounded-2xl"
+        />
       ) : null}
 
       {cards.length === 0 ? (

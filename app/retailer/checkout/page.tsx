@@ -13,6 +13,8 @@ import {
   ShoppingCart,
   Truck,
 } from 'lucide-react';
+import { BannerSlot } from '@/components/retailer/banner-slot';
+import { loadPlacementBanners } from '@/lib/retailer/placement-banners';
 import { createClient } from '@/lib/supabase/server';
 import { requireUser } from '@/lib/auth/session';
 import { getProductPriceOverrides, resolvePackPrice } from '@/lib/retailer/effective-price';
@@ -231,6 +233,18 @@ export default async function CheckoutPage() {
   const coinsUsedRupees = coinPayment.usedPaise / 100;
   const payableOnDeliveryRupees = coinPayment.remainingPaise / 100;
 
+  /**
+   * The `checkout_strip` slot: the last chance to tell a shopkeeper something
+   * before they pay. Loaded last and rendered COMPACT (no dot rail), because a
+   * carousel competing for attention beside a payment button is a liability.
+   * It renders nothing at all when the operator has not filled it.
+   */
+  const checkoutBanners = await loadPlacementBanners(supabase, {
+    placement: 'checkout_strip',
+    areaId: retailer?.area_id ?? null,
+    limit: 1,
+  });
+
   return (
     <CheckoutAddressProvider defaultAddressId={defaultAddress?.id ?? null}>
     <div className="space-y-5 sm:space-y-6">
@@ -242,6 +256,14 @@ export default async function CheckoutPage() {
         <ChevronRight className="h-3 w-3" />
         <span className="text-slate-800">Checkout</span>
       </div>
+
+      {checkoutBanners.length > 0 ? (
+        <BannerSlot
+          banners={checkoutBanners.map((banner) => ({ ...banner, placement: 'checkout_strip' }))}
+          compact
+          className="overflow-hidden rounded-xl"
+        />
+      ) : null}
 
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="shop-intro">

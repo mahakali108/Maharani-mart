@@ -1123,6 +1123,34 @@ describe('mobile catalogue mapping', () => {
     expect(toMobileBanners([{ ...base, ends_at: '2026-06-15' }], AREA, now)).toHaveLength(1);
   });
 
+  it('keeps a product-page or desktop-only banner off the Android home carousel', () => {
+    // The app home is ONE slot. A banner an operator scoped to a product page,
+    // or restricted to desktop, or aimed at guests, must not be pushed into it
+    // — before this filter `toMobileBanners` returned every eligible row.
+    const now = Date.parse('2026-06-15T00:00:00.000Z');
+    const base = {
+      id: 'b2', title: 'T', subtitle: null, image_url: IMAGE, cta_label: null,
+      link_url: null, is_active: true, area_id: null, starts_at: null, ends_at: null,
+    };
+    // Home slots are served…
+    expect(toMobileBanners([{ ...base, placement: 'app_home' }], AREA, now)).toHaveLength(1);
+    expect(toMobileBanners([{ ...base, placement: 'homepage_hero' }], AREA, now)).toHaveLength(1);
+    expect(toMobileBanners([{ ...base, placement: 'homepage_secondary' }], AREA, now)).toHaveLength(1);
+    // …and other slots are not.
+    expect(toMobileBanners([{ ...base, placement: 'product' }], AREA, now)).toHaveLength(0);
+    expect(toMobileBanners([{ ...base, placement: 'category' }], AREA, now)).toHaveLength(0);
+    expect(toMobileBanners([{ ...base, placement: 'beauty_zone' }], AREA, now)).toHaveLength(0);
+
+    // Device targeting: an empty list means every device, never none.
+    expect(toMobileBanners([{ ...base, target_devices: ['desktop'] }], AREA, now)).toHaveLength(0);
+    expect(toMobileBanners([{ ...base, target_devices: ['android'] }], AREA, now)).toHaveLength(1);
+    expect(toMobileBanners([{ ...base, target_devices: [] }], AREA, now)).toHaveLength(1);
+
+    // Audience: the app always carries a retailer session.
+    expect(toMobileBanners([{ ...base, target_audience: 'guest' }], AREA, now)).toHaveLength(0);
+    expect(toMobileBanners([{ ...base, target_audience: 'retailer' }], AREA, now)).toHaveLength(1);
+  });
+
   it('parses and validates the catalogue query string', () => {
     expect(parseCatalogQuery('https://x/api?q=rice&sort=name').ok).toBe(true);
     const parsed = parseCatalogQuery('https://x/api?q=rice&sort=name');

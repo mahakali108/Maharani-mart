@@ -9,7 +9,7 @@ import { BrandRail } from '@/components/retailer/brand-rail';
 import { CategoryCard } from '@/components/retailer/category-card';
 import { ProductCard } from '@/components/retailer/product-card';
 import { ProductRail } from '@/components/retailer/product-rail';
-import { PromoCarousel } from '@/components/retailer/promo-carousel';
+import { PromoCarousel, type PromoBannerData } from '@/components/retailer/promo-carousel';
 import { RecentlyViewedRail } from '@/components/retailer/recently-viewed';
 import { SectionHeading } from '@/components/retailer/section-heading';
 import { HomeQuickActions } from '@/components/retailer/home-quick-actions';
@@ -17,6 +17,8 @@ import { HomeCartSummary } from '@/components/retailer/home-cart-summary';
 import { HomeReorderCard } from '@/components/retailer/home-reorder-card';
 import { HomeRefreshButton } from '@/components/retailer/home-refresh-button';
 import { WholesaleDealCard } from '@/components/retailer/wholesale-deal-card';
+import { BannerSlot } from '@/components/retailer/banner-slot';
+import type { StudioBannerData } from '@/components/retailer/studio-banner';
 import type { RetailerHomeData } from '@/lib/retailer/home-data';
 import type { HomeService } from '@/lib/retailer/home-services';
 import type { WalletSummary } from '@/lib/retailer/wallet';
@@ -41,6 +43,36 @@ export interface HomeContentProps {
 
 /** Presentational server component. All business records/terms come from the
  * request's live data loader; no fixtures, database SDK or duplicate fetches. */
+/**
+ * `RetailerHomeData` carries promo banners in the SERVER's snake_case shape
+ * (`image_url`, `bg_color`, …) because the same objects feed the legacy
+ * `PromoCarousel` props. `BannerSlot` speaks the camelCase studio shape, so this
+ * is the one place the two meet — no field is dropped, and a missing column
+ * stays `null` rather than becoming an empty string.
+ */
+function dealBannerForSlot(banner: PromoBannerData): StudioBannerData & { placement: string } {
+  return {
+    id: banner.id,
+    title: banner.title,
+    subtitle: banner.subtitle ?? null,
+    description: banner.description ?? null,
+    badgeText: banner.badge_text ?? null,
+    altText: banner.alt_text ?? null,
+    imageUrl: banner.image_url,
+    imageUrlMobile: banner.image_url_mobile ?? null,
+    linkUrl: banner.link_url ?? null,
+    ctaLabel: banner.cta_label ?? null,
+    layout: banner.layout ?? null,
+    bgColor: banner.bg_color ?? null,
+    textColor: banner.text_color ?? null,
+    gradientFrom: banner.gradient_from ?? null,
+    gradientTo: banner.gradient_to ?? null,
+    overlayOpacity: banner.overlay_opacity ?? 0,
+    countdown: banner.countdown ?? null,
+    placement: 'deals',
+  };
+}
+
 export function HomeContent({
   branding,
   locale = 'en',
@@ -269,6 +301,17 @@ export function HomeContent({
                   ))}
                 </div>
               </>
+            ) : null}
+            {/* The `deals` slot sits INSIDE the offers section, beside the real
+                quantity offers and wholesale deal cards. It renders nothing when
+                the operator has not filled it, so it never becomes a gap above
+                the empty state. */}
+            {data.dealBanners.length ? (
+              <BannerSlot
+                banners={data.dealBanners.map(dealBannerForSlot)}
+                compact
+                className="mt-3 overflow-hidden rounded-2xl"
+              />
             ) : null}
             {!data.schemes.length && !deals.length ? (
               <HomeEmptyState

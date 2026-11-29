@@ -6,6 +6,8 @@ import { getRetailerShoppingContext } from '@/lib/retailer/shopping-context';
 import { ProductCard } from '@/components/retailer/product-card';
 import { StoredImage } from '@/components/media/stored-image';
 import { BrandProductToolbar } from '@/components/retailer/brand-product-toolbar';
+import { BannerSlot } from '@/components/retailer/banner-slot';
+import { loadPlacementBanners } from '@/lib/retailer/placement-banners';
 import { loadBrandProducts } from '@/lib/retailer/brand-detail';
 import { brandMonogram, parseBrandSort, sortBrandProducts } from '@/lib/retailer/brand-showcase';
 import { resolveBannerTarget } from '@/lib/retailer/banner-target';
@@ -79,6 +81,15 @@ export default async function RetailerBrandDetailPage({
     };
   }
 
+  // The `brand` slot: a promotion scoped to this brand, or an unscoped one that
+  // runs on every brand page. Loaded after the brand is known so the scoped
+  // target list can be honoured.
+  const brandBanners = await loadPlacementBanners(supabase, {
+    placement: 'brand',
+    areaId: retailer?.area_id ?? null,
+    context: { brandId: brand.id },
+  });
+
   return (
     <div className="space-y-5 pb-24 sm:space-y-7 lg:pb-0">
       <div className="flex items-center gap-1.5 text-[10px] font-semibold text-slate-500 sm:text-xs" aria-label="Breadcrumb">
@@ -88,6 +99,15 @@ export default async function RetailerBrandDetailPage({
         <ChevronRight className="h-3 w-3" aria-hidden="true" />
         <span className="truncate text-slate-800">{brand.name}</span>
       </div>
+
+      {/* The `brand` slot: a promotion scoped to this brand, or an unscoped one
+          that runs on every brand page. Renders nothing when unfilled. */}
+      {brandBanners.length > 0 ? (
+        <BannerSlot
+          banners={brandBanners.map((banner) => ({ ...banner, placement: 'brand' }))}
+          className="overflow-hidden rounded-2xl"
+        />
+      ) : null}
 
       <Link
         href="/retailer/brands"

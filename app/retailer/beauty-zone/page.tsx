@@ -17,8 +17,8 @@ import {
   toPricedCard,
   type CatalogProductRow,
 } from '@/lib/retailer/catalog';
-import { isBannerVisible, resolveBannerTarget, type ScheduledBanner } from '@/lib/retailer/banner-target';
-import { PromoCarousel, type PromoBannerData } from '@/components/retailer/promo-carousel';
+import { BannerSlot } from '@/components/retailer/banner-slot';
+import { loadPlacementBanners } from '@/lib/retailer/placement-banners';
 import { CategoryCard } from '@/components/retailer/category-card';
 import { BrandCard, type BrandCardData } from '@/components/retailer/brand-card';
 import { ProductCard } from '@/components/retailer/product-card';
@@ -48,10 +48,7 @@ export default async function RetailerBeautyZonePage({
   const areaId = retailer?.area_id ?? null;
   const nowMs = currentEpochMs();
 
-  let bannerQuery = supabase.from('banners').select('*').eq('is_active', true).eq('status', 'published');
-  bannerQuery = areaId ? bannerQuery.or(`area_id.is.null,area_id.eq.${areaId}`) : bannerQuery.is('area_id', null);
-
-  const [catRes, brandRes, bannerRes, favIds, topSalesRes] = await Promise.all([
+  const [catRes, brandRes, favIds, topSalesRes] = await Promise.all([
     supabase
       .from('categories')
       .select('id, name, image_url, parent_id, compliance_scope')
@@ -64,7 +61,6 @@ export default async function RetailerBeautyZonePage({
       .eq('is_active', true)
       .order('name')
       .returns<BrandCardData[]>(),
-    bannerQuery.order('sort_order').returns<(PromoBannerData & ScheduledBanner)[]>(),
     loadFavoriteIds(supabase, user.id),
     Promise.resolve(
       supabase
@@ -147,17 +143,23 @@ export default async function RetailerBeautyZonePage({
     .filter((c) => c.bestSlab && c.availability !== 'out_of_stock')
     .slice(0, 4);
 
-  const beautyBanners = (bannerRes.data ?? [])
-    .filter((b) => isBannerVisible(b, areaId, nowMs))
-    .filter((b) => /beauty|cosmetic|skin|makeup|personal/i.test(`${b.title ?? ''} ${b.subtitle ?? ''} ${b.link_url ?? ''}`))
-    .map((b) => ({
-      id: b.id,
-      title: b.title,
-      subtitle: b.subtitle,
-      image_url: b.image_url,
-      cta_label: b.cta_label,
-      link_url: resolveBannerTarget(b.link_url, process.env.NEXT_PUBLIC_SITE_URL)?.href ?? null,
-    }));
+  /**
+   * Beauty Zone promotions come from the `beauty_zone` placement now, so an
+   * operator can schedule and target them like any other slot, and the device /
+   * audience / area rules are the same ones every other slot uses.
+   *
+   * The historical keyword rule is kept as an ADDITIONAL filter (`matchText`):
+   * banners that only ever appeared here because their title said "skin" must
+   * keep appearing, and a banner an operator targets at this slot must appear
+   * too. Either way the destination still goes through `resolveBannerTarget`,
+   * so a `javascript:` link remains null.
+   */
+  const beautyZoneBanners = await loadPlacementBanners(supabase, {
+    placement: 'beauty_zone',
+    areaId,
+    nowMs,
+    matchText: /beauty|cosmetic|skin|makeup|personal/i,
+  });
 
   return (
     <div className="shop-page">
@@ -201,7 +203,12 @@ export default async function RetailerBeautyZonePage({
         </div>
       </section>
 
-      {beautyBanners.length > 0 && <PromoCarousel banners={beautyBanners} />}
+      {beautyZoneBanners.length > 0 ? (
+        <BannerSlot
+          banners={beautyZoneBanners.map((banner) => ({ ...banner, placement: 'beauty_zone' }))}
+          className="overflow-hidden rounded-3xl"
+        />
+      ) : null}
 
       {/* Makeup / Skincare / Personal Care Category Tiles + Filter Chips */}
       {beautyCategories.length > 0 && (

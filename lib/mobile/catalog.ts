@@ -34,6 +34,7 @@ import { toPaise } from '@/lib/retailer/case-pricing';
 import { resolveMediaUrl } from '@/lib/media/refs';
 import { isBannerVisible, resolveBannerTarget } from '@/lib/retailer/banner-target';
 import { parseBannerLayout } from '@/lib/storefront/banner-design';
+import { bannerPlacementKeys } from '@/lib/storefront/banner-eligibility';
 import { isBannerPlacement } from '@/lib/storefront/banner-placements';
 import { bannerCountdown } from '@/lib/storefront/banner-schedule';
 import type { PricedCatalogCard } from '@/lib/retailer/catalog';
@@ -402,6 +403,9 @@ export interface MobileBannerRow {
   gradient_to?: string | null;
   show_countdown?: boolean | null;
   layout?: unknown;
+  /** Studio targeting (0114). Absent on rows written before the studio. */
+  target_devices?: string[] | null;
+  target_audience?: string | null;
 }
 
 export interface MobileBanner {
@@ -450,7 +454,20 @@ export interface MobileBanner {
  *
  * An empty array is a legitimate answer: the app then shows its own fallback
  * rather than a fabricated promotion.
+ *
+ * PLACEMENT AND DEVICE STILL APPLY. This payload feeds the Android HOME
+ * carousel, so a banner an operator scoped to a product page, or restricted to
+ * desktop, or aimed at guests, must not appear there. Before this filter the
+ * app showed every eligible row — which meant a desktop-only promotion rendered
+ * on a phone and a product-page banner appeared on the home screen.
+ *
+ * The home slots are `app_home`, `homepage_hero` and `homepage_secondary`: the
+ * two web hero slots are included because a banner created before the app slot
+ * existed is still meant for "the top of the shop", and excluding them would
+ * empty the app's carousel overnight.
  */
+const MOBILE_HOME_PLACEMENTS = ['app_home', 'homepage_hero', 'homepage_secondary'] as const;
+
 export function toMobileBanners(
   rows: MobileBannerRow[],
   areaId: string | null,
@@ -459,6 +476,22 @@ export function toMobileBanners(
 ): MobileBanner[] {
   return rows
     .filter((banner) => isBannerVisible(banner, areaId, nowMs))
+    .filter((banner) => {
+      // Placement: the row must claim a home slot. `bannerPlacementKeys` splits
+      // the comma-separated column and defaults a blank value to the hero.
+      const slots = bannerPlacementKeys(banner.placement);
+      if (!slots.some((slot) => (MOBILE_HOME_PLACEMENTS as readonly string[]).includes(slot))) return false;
+
+      // Device: an empty/unreadable list means "every device".
+      const devices = Array.isArray(banner.target_devices) ? banner.target_devices : [];
+      if (devices.length > 0 && !devices.includes('android')) return false;
+
+      // Audience: the app always has a retailer session, so a retailer-only
+      // banner is fine and a guest-only one must not show.
+      if ((banner.target_audience ?? 'all') === 'guest') return false;
+
+      return true;
+    })
     .map((banner) => {
       // The SAME parser the web renderer uses. A corrupt `layout` therefore
       // degrades to the documented 3:1 hero on the app too, instead of throwing
