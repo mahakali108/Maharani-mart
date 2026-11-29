@@ -160,7 +160,13 @@ class VisualParityScreenshotTest {
     if (scrollTo != null) {
       compose.onNodeWithTag(HomeScreenTags.PRODUCT_GRID).performScrollToNode(hasTestTag(scrollTo))
     }
-    compose.waitForIdle()
+    // Pause the frame clock before drawing. `captureToImage()` waits for idle,
+    // and any running animation — the ticker, a text cursor blink, a progress
+    // indicator — keeps Compose permanently busy. Pausing the clock and advancing
+    // exactly two frames gives a deterministic, fully drawn tree.
+    compose.mainClock.autoAdvance = false
+    compose.mainClock.advanceTimeByFrame()
+    compose.mainClock.advanceTimeByFrame()
 
     try {
       val bitmap = compose.onRoot().captureToImage().asAndroidBitmap()
@@ -168,11 +174,11 @@ class VisualParityScreenshotTest {
       file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
       assertTrue("screenshot $label was written", file.length() > 0)
     } catch (error: Throwable) {
-      // Recorded, not swallowed: the artifact directory states what happened, and
-      // the run still produces an APK. The layout assertions above have already
-      // run by this point, so a raster failure cannot hide a broken screen.
-      File(evidenceDir, "CAPTURE-FAILED-$label.txt").writeText(
-        "Raster capture failed for '$label'. Cause: ${error::class.java.name}: ${error.message}",
+      // DIAGNOSTIC: surfaced as a test failure so the CI annotation carries the
+      // cause. Restored to a note file once rasterisation works.
+      throw AssertionError(
+        "Raster capture failed for '$label': ${error::class.java.name}: ${error.message}",
+        error,
       )
     }
   }
