@@ -1,6 +1,9 @@
 package com.maharanitraders.core.designsystem
 
-import com.google.common.truth.Truth.assertThat
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Assert.assertNull
 import com.maharanitraders.core.designsystem.components.discountLabel
 import com.maharanitraders.core.designsystem.components.discountPercent
 import com.maharanitraders.core.designsystem.components.lowestEligibleRate
@@ -22,6 +25,15 @@ class PriceFactsTest {
   private fun tier(min: Int, price: Long, max: Int? = null) =
     PriceTier(minQuantity = min, maxQuantity = max, unitPricePaise = price)
 
+  private fun assertPercent(expected: Int, mrp: Long?, sell: Long?) =
+    assertEquals("mrp=$mrp sell=$sell", Integer.valueOf(expected), discountPercent(mrp, sell))
+
+  private fun assertNoPercent(mrp: Long?, sell: Long?) =
+    assertNull("mrp=$mrp sell=$sell", discountPercent(mrp, sell))
+
+  private fun assertNoLowest(tiers: List<PriceTier>, base: Long?, moq: Int?) =
+    assertNull("base=$base moq=$moq", lowestEligibleRate(tiers, base, moq))
+
   // ---------------------------------------------------------------- lowest rate
 
   @Test
@@ -29,9 +41,9 @@ class PriceFactsTest {
     val tiers = listOf(tier(1, 120), tier(12, 112), tier(24, 105), tier(48, 101))
     val lowest = lowestEligibleRate(tiers, basePricePaise = 120, moq = 1)
 
-    assertThat(lowest).isNotNull()
-    assertThat(lowest!!.unitPricePaise).isEqualTo(101)
-    assertThat(lowest.minQuantity).isEqualTo(48)
+    assertNotNull(lowest)
+    assertEquals(101L, lowest!!.unitPricePaise)
+    assertEquals(48, lowest.minQuantity)
   }
 
   @Test
@@ -40,23 +52,23 @@ class PriceFactsTest {
     val tiers = listOf(tier(24, 105), tier(48, 101))
     val lowest = lowestEligibleRate(tiers, basePricePaise = 105, moq = 24)
 
-    assertThat(lowest!!.unitPricePaise).isEqualTo(101)
-    assertThat(lowest.minQuantity).isEqualTo(48)
+    assertEquals(101L, lowest!!.unitPricePaise)
+    assertEquals(48, lowest.minQuantity)
   }
 
   @Test
   fun `says nothing when no slab is cheaper than the price shown`() {
     // A ladder that is flat or rises: configuration, not an offer.
-    assertThat(lowestEligibleRate(listOf(tier(12, 120), tier(24, 130)), 120, 1)).isNull()
-    assertThat(lowestEligibleRate(listOf(tier(24, 120)), 120, 1)).isNull()
-    assertThat(lowestEligibleRate(emptyList(), 120, 1)).isNull()
+    assertNoLowest(listOf(tier(12, 120), tier(24, 130)), 120, 1)
+    assertNoLowest(listOf(tier(24, 120)), 120, 1)
+    assertNoLowest(emptyList(), 120, 1)
   }
 
   @Test
   fun `says nothing when the pack has no price at all`() {
     // No rate means no claim: a null base price must never produce a saving.
-    assertThat(lowestEligibleRate(listOf(tier(24, 105)), null, 1)).isNull()
-    assertThat(lowestEligibleRate(listOf(tier(24, 105)), 0, 1)).isNull()
+    assertNoLowest(listOf(tier(24, 105)), null, 1)
+    assertNoLowest(listOf(tier(24, 105)), 0, 1)
   }
 
   @Test
@@ -64,22 +76,22 @@ class PriceFactsTest {
     val tiers = listOf(tier(24, 105), tier(48, 105))
     val lowest = lowestEligibleRate(tiers, basePricePaise = 120, moq = 1)
 
-    assertThat(lowest!!.minQuantity).isEqualTo(24)
+    assertEquals(24, lowest!!.minQuantity)
   }
 
   @Test
   fun `the label never prints the price without its quantity`() {
     val label = lowestRateLabel(listOf(tier(12, 112), tier(24, 105)), 120, 1)
 
-    assertThat(label).isEqualTo("Lowest ₹105/pc at 24+ pcs")
+    assertEquals("Lowest ₹105/pc at 24+ pcs", label)
     // Both facts in one string is the point: no layout can show half of it.
-    assertThat(label).contains("24+")
+    assertTrue(label!!.contains("24+"))
   }
 
   @Test
   fun `the label is absent when there is no lower rate`() {
-    assertThat(lowestRateLabel(listOf(tier(24, 130)), 120, 1)).isNull()
-    assertThat(lowestRateLabel(emptyList(), 120, 1)).isNull()
+    assertNull(lowestRateLabel(listOf(tier(24, 130)), 120, 1))
+    assertNull(lowestRateLabel(emptyList(), 120, 1))
   }
 
   // ------------------------------------------------------------------- discount
@@ -87,50 +99,50 @@ class PriceFactsTest {
   @Test
   fun `computes the discount from a real MRP and the same selling price`() {
     // ₹300 MRP, ₹240 selling = 20% off.
-    assertThat(discountPercent(30000, 24000)).isEqualTo(20)
-    assertThat(discountLabel(30000, 24000)).isEqualTo("20% OFF")
+    assertPercent(20, 30000, 24000)
+    assertEquals("20% OFF", discountLabel(30000, 24000))
   }
 
   @Test
   fun `rounds to the nearest whole percent`() {
     // 100 → 66 = 34%; 1000 → 667 = 33.3% → 33.
-    assertThat(discountPercent(10000, 6600)).isEqualTo(34)
-    assertThat(discountPercent(100000, 66700)).isEqualTo(33)
+    assertPercent(34, 10000, 6600)
+    assertPercent(33, 100000, 66700)
   }
 
   @Test
   fun `shows nothing without an MRP`() {
-    assertThat(discountPercent(null, 24000)).isNull()
-    assertThat(discountLabel(null, 24000)).isNull()
+    assertNoPercent(null, 24000)
+    assertNull(discountLabel(null, 24000))
   }
 
   @Test
   fun `shows nothing when the price equals or exceeds the MRP`() {
-    assertThat(discountPercent(24000, 24000)).isNull()
+    assertNoPercent(24000, 24000)
     // A price RISE is not an offer, and must never print as one.
-    assertThat(discountPercent(24000, 30000)).isNull()
+    assertNoPercent(24000, 30000)
   }
 
   @Test
   fun `shows nothing for a saving that rounds to zero`() {
     // 0.4% is not a badge.
-    assertThat(discountPercent(100000, 99600)).isNull()
+    assertNoPercent(100000, 99600)
   }
 
   @Test
   fun `refuses an implausible discount instead of shouting it`() {
     // 95% usually means an MRP entered per case against a per-piece rate.
-    assertThat(discountPercent(100000, 5000)).isNull()
+    assertNoPercent(100000, 5000)
     // 90% is the loudest a genuine badge is allowed to be.
-    assertThat(discountPercent(100000, 10000)).isEqualTo(90)
-    assertThat(discountPercent(100000, 20000)).isEqualTo(80)
+    assertPercent(90, 100000, 10000)
+    assertPercent(80, 100000, 20000)
   }
 
   @Test
   fun `ignores zero and negative inputs`() {
-    assertThat(discountPercent(0, 24000)).isNull()
-    assertThat(discountPercent(-100, 24000)).isNull()
-    assertThat(discountPercent(30000, 0)).isNull()
-    assertThat(discountPercent(30000, -1)).isNull()
+    assertNoPercent(0, 24000)
+    assertNoPercent(-100, 24000)
+    assertNoPercent(30000, 0)
+    assertNoPercent(30000, -1)
   }
 }
