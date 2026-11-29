@@ -81,7 +81,9 @@ class PriceFactsTest {
 
   @Test
   fun `the label never prints the price without its quantity`() {
-    val label = lowestRateLabel(listOf(tier(12, 112), tier(24, 105)), 120, 1)
+    // Real money: 10500 paise is ₹105. (105 paise is ₹1.05 — the formatter is
+    // right to keep the paise, which is why the fixture has to use rupees.)
+    val label = lowestRateLabel(listOf(tier(12, 11200), tier(24, 10500)), 12000, 1)
 
     assertEquals("Lowest ₹105/pc at 24+ pcs", label)
     // Both facts in one string is the point: no layout can show half of it.
@@ -90,8 +92,8 @@ class PriceFactsTest {
 
   @Test
   fun `the label is absent when there is no lower rate`() {
-    assertNull(lowestRateLabel(listOf(tier(24, 130)), 120, 1))
-    assertNull(lowestRateLabel(emptyList(), 120, 1))
+    assertNull(lowestRateLabel(listOf(tier(24, 13000)), 12000, 1))
+    assertNull(lowestRateLabel(emptyList(), 12000, 1))
   }
 
   // ------------------------------------------------------------------- discount
