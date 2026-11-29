@@ -139,9 +139,14 @@ Three gaps were found by auditing 0114 against the running storefront:
    A `3:1` hero that works on a laptop is not what a phone should draw.
 2. **No per-retailer targeting.** A local offer for one shop could only be
    broadcast to every shop.
-3. **`banners_write` was `is_staff_or_above()`** (0001). Any staff member could
-   publish a storefront-wide banner with a raw client. The admin UI required
-   `banners.manage`, but a UI permission is not a database boundary.
+3. **`banners_write` policy shape.** `0001` created it as `is_staff_or_above()`,
+   which let any staff member publish a storefront-wide banner with a raw
+   client. **`0074` already replaced it with `is_admin_or_above()`**, so on any
+   database at 0074 or later the narrowing described here has effectively
+   happened. `0115` re-asserts the same rule under a new name
+   (`banners_admin_write`) and drops the old one. Its net security effect on a
+   current database is **nil**; it is a rename, not a new restriction, and the
+   claim that 0115 itself narrows access should not be repeated.
 
 ### Exactly what it changes
 
@@ -153,7 +158,10 @@ Three gaps were found by auditing 0114 against the running storefront:
   `banners_pwa_artwork_check`) requiring `/…` or `http(s)://`, which is what
   stops `javascript:` or `data:` being stored as artwork
 - `drop policy "banners_write"` → `create policy "banners_admin_write"`
-  (`is_admin_or_above()`, `for all`, both `using` and `with check`)
+  (`is_admin_or_above()`, `for all`, both `using` and `with check`). Both run in
+  one transaction, so there is no window in which writes are unguarded. Because
+  `0074` already set `banners_write` to `is_admin_or_above()`, this changes the
+  policy's *name*, not its membership. `banners_read` is untouched.
 
 **No new bucket and no second copy of any image**: the rendition columns hold a
 *reference* to an object already in the `banners` bucket, chosen with the same
