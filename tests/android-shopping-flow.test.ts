@@ -300,7 +300,9 @@ describe('catalogue chrome and direct quantity entry', () => {
   it('collapses the brand header only through the shared scroll state', () => {
     // One state machine serves both headers, so the two cannot disagree about
     // what a scroll means.
-    expect(read(SHELL)).toContain('brandCompact = headerState.compact');
+    const shellText = read(SHELL);
+    expect(shellText).toContain('compact = headerState.compact');
+    expect(shellText).toContain('brandCompact = catalogChrome.compact');
     expect(catalog).toContain('compact: Boolean');
     expect(catalog).toContain('AnimatedVisibility(');
   });
