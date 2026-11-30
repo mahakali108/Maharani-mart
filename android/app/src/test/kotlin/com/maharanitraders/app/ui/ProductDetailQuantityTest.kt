@@ -233,9 +233,7 @@ class ProductDetailQuantityTest {
     compose.onNodeWithTag(QuantitySelectorTags.SHEET).assertIsDisplayed()
 
     // Back dismisses the sheet — the product is still the one behind it.
-    compose.activityRule.scenario.onActivity { activity ->
-      activity.onBackPressedDispatcher.onBackPressed()
-    }
+    compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
     compose.waitForIdle()
 
     compose.onNodeWithTag(QuantitySelectorTags.SHEET).assertDoesNotExist()

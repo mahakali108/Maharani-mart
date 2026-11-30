@@ -2,7 +2,7 @@ package com.maharanitraders.app.ui
 
 import android.graphics.Bitmap
 import android.graphics.Canvas
-import android.graphics.Insets
+import androidx.core.graphics.Insets
 import android.view.View
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -12,7 +12,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
-import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
@@ -342,7 +341,7 @@ class ProductDetailQuantityEvidenceTest {
       }
       compose.waitForIdle()
       val before = compose.onNodeWithTag(CatalogHeaderTags.BRAND_TITLE)
-        .getBoundsInRoot().top.value
+        .fetchSemanticsNode().boundsInRoot.top
 
       // A real system-bar inset, dispatched the way the framework does it.
       val insets = WindowInsetsCompat.Builder()
@@ -352,12 +351,12 @@ class ProductDetailQuantityEvidenceTest {
       compose.waitForIdle()
 
       val after = compose.onNodeWithTag(CatalogHeaderTags.BRAND_TITLE)
-        .getBoundsInRoot().top.value
+        .fetchSemanticsNode().boundsInRoot.top
 
       // The title moved down by the inset: the gradient is behind the status bar,
       // not below it, and the pinned tabs follow it down.
-      // 72px at xhdpi is 36dp; a pixel of layout rounding is allowed for.
-      assertThat(after - before).isAtLeast(34f)
+      // Bounds are in pixels, and xhdpi is two pixels per dp.
+      assertThat(after - before).isAtLeast(statusBarPx - 4f)
       write(draw(activity.window.decorView), "w393-catalog-status-insets.png")
     } finally {
       controller.pause().stop().destroy()
