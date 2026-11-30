@@ -15,6 +15,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
@@ -66,6 +69,7 @@ class CatalogCollapseRenderTest {
   private val widths = listOf(360, 393, 412)
 
   private var searchChanges = 0
+  private var selectedTab: com.maharanitraders.feature.catalog.CatalogTab? = null
   private var confirmedQuantity: Int? = null
 
   private fun product(index: Int) = CatalogProduct(
@@ -167,7 +171,10 @@ class CatalogCollapseRenderTest {
       onSearchChange = { searchChanges++ },
       onDirectoryFilterChange = {},
       onRetryDirectories = {},
-      onSelectTab = { tab = it },
+      onSelectTab = {
+        selectedTab = it
+        tab = it
+      },
       onSelectCategory = {},
       onSelectSuggestedProduct = {},
       onSelectSuggestedCategory = {},
@@ -243,8 +250,11 @@ class CatalogCollapseRenderTest {
   @Test
   fun `search keeps accepting text while the header is collapsed`() {
     assertOnly({ Catalog(compact = true) }) {
-      compose.onNodeWithTag(CatalogScreenTags.SEARCH_FIELD).performClick()
-      compose.onNodeWithTag(CatalogScreenTags.SEARCH_FIELD).performTextInput("rice")
+      // The tag belongs to the decorated field container; the node that accepts
+      // text is the editable box inside it.
+      compose.onNode(
+        hasSetTextAction() and hasAnyAncestor(hasTestTag(CatalogScreenTags.SEARCH_FIELD)),
+      ).performTextInput("rice")
       compose.waitForIdle()
 
       // The field kept the term and reported it: the query is not reset by the
@@ -259,7 +269,7 @@ class CatalogCollapseRenderTest {
       compose.onNodeWithTag(CatalogScreenTags.TAB_CATEGORIES).performClick()
       compose.waitForIdle()
       compose.onNodeWithTag(CatalogScreenTags.TAB_CATEGORIES).assertIsDisplayed()
-      assertThat(searchTab)
+      assertThat(selectedTab)
         .isEqualTo(com.maharanitraders.feature.catalog.CatalogTab.CATEGORIES)
     }
   }
