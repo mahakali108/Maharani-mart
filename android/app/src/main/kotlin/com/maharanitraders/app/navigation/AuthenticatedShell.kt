@@ -686,6 +686,17 @@ private fun RoutedShell(
 
             DestinationSurface(
               destination = destination,
+              catalogChrome = CatalogChrome(
+                compact = headerState.compact,
+                unreadCount = unreadCount,
+                onOpenDrawer = { scope.launch { drawerState.open() } },
+                onOpenNotifications = {
+                  navController.navigate(MaharaniRoutes.NOTIFICATIONS) { launchSingleTop = true }
+                },
+                onOpenAccount = {
+                  navController.navigate(MaharaniRoutes.ACCOUNT) { launchSingleTop = true }
+                },
+              ),
               snapshot = snapshot,
               availableRoutes = routing.destinations.mapTo(mutableSetOf()) { it.route },
               retailerHome = retailerHome,
@@ -1222,6 +1233,21 @@ private data class QuickAddCartHandle(
   val onMessageShown: () -> Unit,
 )
 
+/**
+ * What the catalogue's own brand header needs from the shell.
+ *
+ * A bundle rather than five parameters because the five travel together and mean
+ * one thing: the collapsing chrome the catalogue draws above its pinned controls.
+ * The shell owns the scroll state and the navigation; the screen only paints.
+ */
+private data class CatalogChrome(
+  val compact: Boolean,
+  val unreadCount: Int?,
+  val onOpenDrawer: () -> Unit,
+  val onOpenNotifications: () -> Unit,
+  val onOpenAccount: () -> Unit,
+)
+
 @Composable
 private fun DestinationSurface(
   destination: MaharaniDestination,
@@ -1250,6 +1276,8 @@ private fun DestinationSurface(
   /** The cart's own last error, shown once by the catalogue's snackbar. */
   quickAddMessage: String?,
   onQuickAddMessageShown: () -> Unit,
+  /** The catalogue's collapsing header, driven by the shell's scroll state. */
+  catalogChrome: CatalogChrome,
 ) {
   when (destination.route) {
     MaharaniRoutes.HOME -> if (retailerHome) {
@@ -1313,17 +1341,11 @@ private fun DestinationSurface(
       // The destination's own label, spelled here because the header is drawn
       // below the Scaffold's scope: "Catalog" is this route's name either way.
       brandSubtitle = "Catalog",
-      brandCompact = headerState.compact,
-      unreadCount = unreadCount,
-      onOpenDrawer = {
-        scope.launch { drawerState.open() }
-      },
-      onOpenNotifications = {
-        navController.navigate(MaharaniRoutes.NOTIFICATIONS) { launchSingleTop = true }
-      },
-      onOpenAccount = {
-        navController.navigate(MaharaniRoutes.ACCOUNT) { launchSingleTop = true }
-      },
+      brandCompact = catalogChrome.compact,
+      unreadCount = catalogChrome.unreadCount,
+      onOpenDrawer = catalogChrome.onOpenDrawer,
+      onOpenNotifications = catalogChrome.onOpenNotifications,
+      onOpenAccount = catalogChrome.onOpenAccount,
     )
 
     // One catalogue implementation, opened on its Categories pane. The drawer's
@@ -1333,15 +1355,11 @@ private fun DestinationSurface(
       initialTab = CatalogTab.CATEGORIES,
       onOpenProduct = onOpenProduct,
       brandSubtitle = "Categories",
-      brandCompact = headerState.compact,
-      unreadCount = unreadCount,
-      onOpenDrawer = { scope.launch { drawerState.open() } },
-      onOpenNotifications = {
-        navController.navigate(MaharaniRoutes.NOTIFICATIONS) { launchSingleTop = true }
-      },
-      onOpenAccount = {
-        navController.navigate(MaharaniRoutes.ACCOUNT) { launchSingleTop = true }
-      },
+      brandCompact = catalogChrome.compact,
+      unreadCount = catalogChrome.unreadCount,
+      onOpenDrawer = catalogChrome.onOpenDrawer,
+      onOpenNotifications = catalogChrome.onOpenNotifications,
+      onOpenAccount = catalogChrome.onOpenAccount,
     )
 
     // The same catalogue on its Brands pane: one implementation, two entry
@@ -1351,15 +1369,11 @@ private fun DestinationSurface(
       initialTab = CatalogTab.BRANDS,
       onOpenProduct = onOpenProduct,
       brandSubtitle = "Brands",
-      brandCompact = headerState.compact,
-      unreadCount = unreadCount,
-      onOpenDrawer = { scope.launch { drawerState.open() } },
-      onOpenNotifications = {
-        navController.navigate(MaharaniRoutes.NOTIFICATIONS) { launchSingleTop = true }
-      },
-      onOpenAccount = {
-        navController.navigate(MaharaniRoutes.ACCOUNT) { launchSingleTop = true }
-      },
+      brandCompact = catalogChrome.compact,
+      unreadCount = catalogChrome.unreadCount,
+      onOpenDrawer = catalogChrome.onOpenDrawer,
+      onOpenNotifications = catalogChrome.onOpenNotifications,
+      onOpenAccount = catalogChrome.onOpenAccount,
     )
 
     MaharaniRoutes.FAVORITES -> FavoritesScreen(
