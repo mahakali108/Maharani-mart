@@ -4,6 +4,7 @@ import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
@@ -25,6 +26,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowDialog
 
 /**
  * Product details no longer adds on the shopper's behalf.
@@ -201,8 +203,8 @@ class ProductDetailQuantityTest {
     compose.onNodeWithTag(ProductDetailTags.ADD_TO_CART).performClick()
     compose.waitForIdle()
 
-    compose.onNodeWithTag(QuantitySelectorTags.MINIMUM)
-      .assertTextContains("MOQ 24 pcs", substring = true)
+    // The chip is a container; its label is the child text.
+    compose.onNode(hasText("MOQ 24 pcs", substring = true)).assertIsDisplayed()
     compose.onNodeWithTag(QuantitySelectorTags.FIELD)
       .assertTextContains("24", substring = true)
   }
@@ -232,8 +234,9 @@ class ProductDetailQuantityTest {
     compose.waitForIdle()
     compose.onNodeWithTag(QuantitySelectorTags.SHEET).assertIsDisplayed()
 
-    // Back dismisses the sheet — the product is still the one behind it.
-    compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+    // A back press reaches the sheet's own window, which is where the system
+    // dispatches it before the activity sees it.
+    compose.runOnUiThread { ShadowDialog.getLatestDialog()?.onBackPressed() }
     compose.waitForIdle()
 
     compose.onNodeWithTag(QuantitySelectorTags.SHEET).assertDoesNotExist()
