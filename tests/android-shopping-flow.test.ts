@@ -329,3 +329,38 @@ describe('catalogue chrome and direct quantity entry', () => {
     expect(sheet).toMatch(/quantity = if \(parsed == null\) 0 else/);
   });
 });
+
+/**
+ * Product details must ask, not assume.
+ *
+ * The detail screen was the last place a shopper could not choose a quantity: its
+ * bar sent `pack.moq` the instant it was tapped. These guards keep the sheet in
+ * that path, and keep the sheet fed with the SERVER's pack facts rather than a
+ * default.
+ */
+describe('product details quantity parity', () => {
+  const DETAIL =
+    'android/feature/catalog/src/main/kotlin/com/maharanitraders/feature/catalog/ui/ProductDetailScreen.kt';
+  const detail = read(DETAIL);
+
+  it('opens the shared sheet instead of adding the MOQ', () => {
+    expect(detail).toContain('QuantitySelectorSheet(');
+    // The old one-tap add is gone from both the bar and the buy-now path.
+    expect(detail).not.toContain('onAddToCart(pack.packId, pack.moq)');
+    expect(detail).not.toMatch(/buy\(pack\.packId, pack\.moq\)/);
+    // The bar asks; it does not send.
+    expect(detail).toMatch(/onAddToCart = \{ quantityRequest = QuantityRequest\(pack, buyNow = false\) \}/);
+  });
+
+  it('adds only the quantity the shopper confirmed', () => {
+    expect(detail).toContain('onConfirm = { packId, quantity ->');
+    expect(detail).toContain('onAddToCart(packId, quantity)');
+  });
+
+  it('feeds the sheet this pack\'s own rules and prices', () => {
+    // Every figure is copied from the server's pack detail; nothing is defaulted.
+    for (const field of ['moq = pack.moq', 'tiers = pack.tiers', 'mrpPaise = pack.mrpPaise', 'availability = pack.availability', 'unitsPerCase = pack.unitsPerCase']) {
+      expect(detail).toContain(field);
+    }
+  });
+});
