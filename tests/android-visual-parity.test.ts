@@ -106,6 +106,35 @@ describe('brand identity comes from the token registry, not from screens', () =>
   });
 });
 
+describe('the redesign reaches the screens the shell wraps', () => {
+  const AUTH = [
+    'android/feature/auth/src/main/kotlin/com/maharanitraders/feature/auth/LoginScreen.kt',
+    'android/feature/auth/src/main/kotlin/com/maharanitraders/feature/auth/RegisterScreen.kt',
+    'android/feature/auth/src/main/kotlin/com/maharanitraders/feature/auth/ForgotPasswordScreen.kt',
+  ];
+
+  it('builds every auth screen from the shared scaffold, not a bare Material column', () => {
+    for (const path of AUTH) {
+      const source = read(path);
+      expect(source, path).toContain('MahaAuthScaffold(');
+      // The stock field/CTA shapes are what read as "an app someone built".
+      expect(source, path).not.toMatch(/^\s*Button\(/m);
+      expect(source, path).not.toContain('FilterChip(');
+      expect(source, path).toContain('mahaFieldShape()');
+    }
+  });
+
+  it('gives the cart and checkout the same gradient action as the rest of the app', () => {
+    const cart = read('android/feature/orders/src/main/kotlin/com/maharanitraders/feature/orders/ui/CartScreen.kt');
+    expect(cart).toContain('MahaGradientButton(');
+    expect(cart).toContain('testTag = CommerceTags.CART_CHECKOUT');
+    expect(cart).toContain('testTag = CommerceTags.CHECKOUT_SUBMIT');
+    // The totals card is the shared content card, and the figures are the quote's.
+    expect(cart).toContain('MahaCard {');
+    expect(cart).not.toMatch(/grandTotalPaise\s*[+*\-]/);
+  });
+});
+
 describe('the premium chrome is actually the one the shell uses', () => {
   const shell = read('android/app/src/main/kotlin/com/maharanitraders/app/navigation/AuthenticatedShell.kt');
 

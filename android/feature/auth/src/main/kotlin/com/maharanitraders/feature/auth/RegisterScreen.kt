@@ -6,12 +6,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
@@ -33,7 +29,11 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.text.KeyboardOptions
+import com.maharanitraders.core.designsystem.components.MahaAuthScaffold
+import com.maharanitraders.core.designsystem.components.MahaGradientButton
 import com.maharanitraders.core.designsystem.components.TertiaryAction
+import com.maharanitraders.core.designsystem.components.mahaFieldColors
+import com.maharanitraders.core.designsystem.components.mahaFieldShape
 import com.maharanitraders.core.designsystem.i18n.MaharaniText
 
 object RegisterTags {
@@ -80,27 +80,12 @@ fun RegisterScreen(
   val text = MaharaniText.current
   var acceptedTerms by rememberSaveable { mutableStateOf(true) }
 
-  Column(
-    modifier = modifier
-      .fillMaxSize()
-      .verticalScroll(rememberScrollState())
-      .padding(24.dp),
-    verticalArrangement = Arrangement.Top,
-    horizontalAlignment = Alignment.CenterHorizontally,
+  MahaAuthScaffold(
+    title = "Register your shop",
+    subtitle = "Maharani Traders approves new retailer accounts before ordering opens.",
+    onBack = onBack,
+    modifier = modifier.fillMaxSize(),
   ) {
-    Text(
-      text = "Register your shop",
-      style = MaterialTheme.typography.headlineSmall,
-      textAlign = TextAlign.Center,
-    )
-    Text(
-      text = "Maharani Traders approves new retailer accounts before ordering opens.",
-      style = MaterialTheme.typography.bodyMedium,
-      color = MaterialTheme.colorScheme.onSurfaceVariant,
-      textAlign = TextAlign.Center,
-      modifier = Modifier.padding(top = 4.dp, bottom = 20.dp),
-    )
-
     RegisterField(
       value = state.fullName,
       onValueChange = onFullNameChange,
@@ -199,24 +184,15 @@ fun RegisterScreen(
       )
     }
 
-    Button(
+    MahaGradientButton(
+      text = if (state.submitting) "Creating your account…" else "Create account",
       onClick = onSubmit,
       // The area and terms acceptance must be satisfied before submitting.
       enabled = state.canSubmit && state.areaId.isNotBlank() && state.areasError == null && acceptedTerms,
-      modifier = Modifier
-        .fillMaxWidth()
-        .padding(top = 16.dp)
-        .testTag(RegisterTags.SUBMIT),
-    ) {
-      if (state.submitting) {
-        CircularProgressIndicator(
-          modifier = Modifier.padding(end = 8.dp),
-          strokeWidth = 2.dp,
-          color = MaterialTheme.colorScheme.onPrimary,
-        )
-      }
-      Text(if (state.submitting) "Creating your account…" else "Create account")
-    }
+      loading = state.submitting,
+      modifier = Modifier.padding(top = 16.dp),
+      testTag = RegisterTags.SUBMIT,
+    )
 
     TertiaryAction(
       label = "Back to sign in",
@@ -347,6 +323,8 @@ private fun RegisterField(
       null
     },
     keyboardOptions = KeyboardOptions(keyboardType = keyboardType, imeAction = imeAction),
+    shape = mahaFieldShape(),
+    colors = mahaFieldColors(),
     modifier = Modifier
       .fillMaxWidth()
       .padding(top = 8.dp)

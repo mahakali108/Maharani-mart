@@ -27,6 +27,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.maharanitraders.core.designsystem.theme.MaharaniPalette
 import com.maharanitraders.core.designsystem.theme.MaharaniThemeTokens
 
 /**
@@ -56,7 +57,14 @@ fun LoadingState(
     verticalArrangement = Arrangement.Center,
     horizontalAlignment = Alignment.CenterHorizontally,
   ) {
-    CircularProgressIndicator()
+    // The brand ramp on the spinner and not M3's default primary: this is the
+    // state a shopper sees most often on a slow connection, and it is the one
+    // place the app is a single moving dot, so it carries the identity.
+    CircularProgressIndicator(
+      color = MaharaniPalette.BrandMagenta,
+      strokeWidth = 3.dp,
+      modifier = Modifier.size(32.dp),
+    )
     Text(
       text = message,
       style = MaterialTheme.typography.bodyMedium,
@@ -190,14 +198,11 @@ private fun StateMessage(
       modifier = Modifier.padding(top = 8.dp),
     )
     if (actionLabel != null && onAction != null) {
-      Button(
+      MahaGradientButton(
+        text = actionLabel,
         onClick = onAction,
-        modifier = Modifier
-          .fillMaxWidth()
-          .padding(top = 20.dp),
-      ) {
-        Text(actionLabel)
-      }
+        modifier = Modifier.padding(top = 20.dp),
+      )
     }
   }
 }

@@ -46,6 +46,8 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.SubcomposeAsyncImage
 import com.maharanitraders.core.designsystem.MoneyFormat
+import com.maharanitraders.core.designsystem.components.MahaCard
+import com.maharanitraders.core.designsystem.components.MahaGradientButton
 import com.maharanitraders.core.designsystem.components.SkeletonSurface
 import com.maharanitraders.core.designsystem.theme.MaharaniDimens
 import com.maharanitraders.core.designsystem.theme.MaharaniThemeTokens
@@ -374,21 +376,20 @@ fun CartContent(
       // stock). A blocked line is explained above instead of letting the
       // shopper walk into a checkout the server will refuse.
       val blockedLine = cart?.lines?.firstOrNull { !it.orderable }
-      Button(
-        onClick = actions.beginCheckout,
-        enabled = blockedLine == null && !state.isCartMutating && !state.cartNeedsRefresh &&
-          !state.cartLoading && !state.addressesLoading && !state.orderSubmitting &&
-          !state.pendingOrderUncertain,
-        modifier = Modifier.fillMaxWidth().heightIn(min = MaharaniDimens.touchTarget)
-          .testTag(CommerceTags.CART_CHECKOUT),
-      ) {
-        Text(when {
+      MahaGradientButton(
+        text = when {
           state.pendingOrderUncertain -> "Check earlier order first"
           state.addressesLoading -> "Loading delivery details…"
           blockedLine != null -> "Fix unavailable items to check out"
           else -> "Proceed to Checkout"
-        })
-      }
+        },
+        onClick = actions.beginCheckout,
+        enabled = blockedLine == null && !state.isCartMutating && !state.cartNeedsRefresh &&
+          !state.cartLoading && !state.addressesLoading && !state.orderSubmitting &&
+          !state.pendingOrderUncertain,
+        modifier = Modifier.heightIn(min = MaharaniDimens.touchTarget),
+        testTag = CommerceTags.CART_CHECKOUT,
+      )
       blockedLine?.let { line ->
         Text(
           text = "${line.productName ?: "An item"} cannot be ordered right now: " +
@@ -973,15 +974,14 @@ private fun CheckoutContent(
     }
 
     val quoteCanPlace = state.quote?.let { quote -> quote.lines.isNotEmpty() && quote.lines.all { it.orderable } } == true
-    Button(
+    MahaGradientButton(
+      text = "Place order",
       onClick = viewModel::submitOrder,
       enabled = quoteCanPlace && state.hasAddressSelection && !state.quoteLoading &&
         !state.orderSubmitting && !state.orderChecking && !state.pendingOrderUncertain,
-      modifier = Modifier.fillMaxWidth().testTag(CommerceTags.CHECKOUT_SUBMIT),
-    ) {
-      if (state.orderSubmitting) CircularProgressIndicator(strokeWidth = 2.dp)
-      else Text("Place order")
-    }
+      loading = state.orderSubmitting,
+      testTag = CommerceTags.CHECKOUT_SUBMIT,
+    )
     if (state.quote == null && !state.quoteLoading && state.quoteError == null && state.hasAddressSelection) {
       OutlinedButton(onClick = viewModel::refreshCheckout, modifier = Modifier.fillMaxWidth()) {
         Text("Refresh cart and get current server quote")
@@ -1020,14 +1020,10 @@ private fun AddressChoice(
 
 @Composable
 fun QuoteTotals(quote: com.maharanitraders.feature.orders.CheckoutQuote) {
-  Surface(
-    shape = RoundedCornerShape(16.dp),
-    color = MaterialTheme.colorScheme.surfaceContainerLow,
-  ) {
-    Column(
-      modifier = Modifier.fillMaxWidth().padding(16.dp),
-      verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
+  // Every figure here is the SERVER's quote. The card does not add, subtract or
+  // recompute anything: it prints what the order will be charged, which is the
+  // only way a screen may show a final amount.
+  MahaCard {
       Text("Order totals", style = MaterialTheme.typography.titleMedium)
       MoneyRow("Subtotal", quote.subtotalPaise)
       MoneyRow("GST", quote.gstTotalPaise)
@@ -1038,7 +1034,6 @@ fun QuoteTotals(quote: com.maharanitraders.feature.orders.CheckoutQuote) {
       MoneyRow("Coins applied", quote.coinsUsedPaise, emphasized = quote.coinsUsedPaise > 0)
       MoneyRow("Coins balance after applying", quote.balanceAfterCoinsPaise, emphasized = true)
       quote.couponCode?.let { Text("Coupon verified: $it", style = MaterialTheme.typography.labelMedium) }
-    }
   }
 }
 
@@ -1089,8 +1084,12 @@ private fun OrderConfirmationContent(
         color = MaterialTheme.colorScheme.onSurfaceVariant,
       )
     }
-    Button(onClick = onViewOrders, modifier = Modifier.fillMaxWidth()) { Text("View my orders") }
-    OutlinedButton(onClick = onContinueShopping, modifier = Modifier.fillMaxWidth()) { Text("Continue shopping") }
+    MahaGradientButton(text = "View my orders", onClick = onViewOrders)
+    OutlinedButton(
+      onClick = onContinueShopping,
+      shape = RoundedCornerShape(MaharaniDimens.radiusCard),
+      modifier = Modifier.fillMaxWidth(),
+    ) { Text("Continue shopping") }
   }
 }
 

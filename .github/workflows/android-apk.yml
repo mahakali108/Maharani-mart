@@ -95,9 +95,19 @@ jobs:
     # share a workflow, and CI should always report both.
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    # The screenshots this job produces are committed back to the branch: GitHub
+    # redirects artifact AND log downloads to blob storage, so a reviewer working
+    # from a restricted environment cannot fetch them. A commit is the only
+    # evidence route that actually works there.
+    permissions:
+      contents: write
     steps:
       - name: Check out repository
         uses: actions/checkout@v7.0.1
+        with:
+          # Full history is not needed, but the branch tip is: the evidence commit
+          # is pushed back onto this same branch.
+          fetch-depth: 1
 
       - name: Validate Gradle wrapper
         uses: gradle/actions/wrapper-validation@9c971963bec38e04b3d30dcc455b5382be2fdbfb # v6.3.0
@@ -827,6 +837,38 @@ jobs:
           path: android/app/build/visual-evidence
           if-no-files-found: warn
           retention-days: 7
+
+      # Artifacts are downloadable only from a machine that can reach GitHub's
+      # blob-storage redirect. This step puts the same PNGs where a reviewer can
+      # actually open them: in the branch, on a path a human can browse.
+      - name: Publish rendered screens into the branch
+        if: always()
+        run: |
+          set -euo pipefail
+          src="android/app/build/visual-evidence"
+          if [ ! -d "$src" ]; then
+            echo "No screenshots were produced by this run."
+            exit 0
+          fi
+          count=$(find "$src" -name '*.png' | wc -l)
+          echo "Found $count PNG(s)."
+          if [ "$count" -eq 0 ]; then
+            echo "Nothing to publish."
+            exit 0
+          fi
+          dest="docs/evidence/android"
+          mkdir -p "$dest"
+          rm -f "$dest"/*.png
+          cp "$src"/*.png "$dest"/
+          git config user.name "maha-bazar-ci"
+          git config user.email "ci@maharanitraders.invalid"
+          git add "$dest"
+          if git diff --cached --quiet; then
+            echo "Screenshots unchanged since the last run."
+            exit 0
+          fi
+          git commit -m "Refresh rendered Android screens from CI [skip ci]"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
 
       - name: Upload Gradle test and lint reports
         if: always()
