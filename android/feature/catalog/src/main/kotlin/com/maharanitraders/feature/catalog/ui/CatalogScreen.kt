@@ -9,6 +9,8 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -987,15 +989,19 @@ private fun CatalogScopeBar(
     // Sort, stock and the filter sheet are all backed by real mobile-catalog
     // query parameters, resolved by the SERVER against this retailer's own rate
     // (`lib/mobile/catalog.ts`). Nothing here filters a page on the device.
+    // Scrollable rather than weighted: at 360dp the three controls do not fit, and
+    // a weighted sort chip answered that by truncating its own label to "Recom…".
+    // A row that scrolls keeps every label whole; a row that squeezes does not.
     Row(
-      modifier = Modifier.fillMaxWidth(),
+      modifier = Modifier
+        .fillMaxWidth()
+        .horizontalScroll(rememberScrollState()),
       verticalAlignment = Alignment.CenterVertically,
       horizontalArrangement = Arrangement.spacedBy(MaharaniDimens.spaceSm),
     ) {
       SortMenu(
         current = state.query.sort,
         onSelect = onSelectSort,
-        modifier = Modifier.weight(1f, fill = false),
       )
       CatalogFilterButton(
         activeCount = CatalogFilterDraft.from(state.query).activeCount,
