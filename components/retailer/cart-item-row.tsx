@@ -22,6 +22,8 @@ import { suggestedQuantities, type PricingTier } from '@/lib/retailer/case-prici
 import { calculateRetailerPiecePrice } from '@/lib/retailer/retailer-pricing';
 import { RetailerLineBreakdown } from '@/components/retailer/pricing-schedule';
 import { QtyStepper } from '@/components/retailer/qty-stepper';
+import { QuantitySheet } from '@/components/retailer/quantity-sheet';
+import { quantityTriggerLabel } from '@/components/retailer/quantity-sheet';
 import { StoredImage } from '@/components/media/stored-image';
 import { cn } from '@/lib/utils/cn';
 import { buildCanonicalProductName } from '@/lib/retailer/product-name';
@@ -75,6 +77,10 @@ export function CartItemRow({
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [favorite, setFavorite] = useState(isFavorite);
+  // The same chooser the product page uses, in `update` mode: it SETS this line
+  // to an exact quantity and shows the ladder before doing so. The stepper stays
+  // for ±1 nudges; the sheet is for "what would 40 cost me?".
+  const [sheetOpen, setSheetOpen] = useState(false);
 
   const canonicalName = buildCanonicalProductName({
     brandName: brandName ?? null,
@@ -295,6 +301,15 @@ export function CartItemRow({
               </div>
             ) : null}
           </div>
+          <button
+            type="button"
+            onClick={() => setSheetOpen(true)}
+            disabled={isPending || isUnavailable}
+            aria-label={quantityTriggerLabel(canonicalName)}
+            className="mt-1.5 inline-flex min-h-11 items-center gap-1 rounded-lg px-1 text-[11px] font-bold text-primary-700 underline-offset-2 transition hover:underline disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-600"
+          >
+            Change quantity
+          </button>
           {isDirty ? (
             <p className="mt-1 text-[9px] font-semibold text-slate-600">
               {pricing.orderable
@@ -375,6 +390,40 @@ export function CartItemRow({
         >
           {error}
         </p>
+      ) : null}
+
+      {sheetOpen ? (
+        <QuantitySheet
+          open
+          mode="update"
+          onClose={() => setSheetOpen(false)}
+          productName={canonicalName}
+          brandName={brandName ?? undefined}
+          gstPercent={gstPercent}
+          pack={{
+            id,
+            pack_name: packName,
+            units_per_case: unitsPerCase,
+            mrp: mrp ?? null,
+            moq,
+            derivedPiecePrice: derivedPiecePrice ?? pricing.unitPrice,
+            tiers: tiers ?? [],
+            // A cart line carries no stock count; the server re-checks it.
+            stockAvailable: null,
+            inCartQuantity: localQty,
+            cartItemId: id,
+            imageUrl: imageUrl ?? null,
+          }}
+          onAdded={(next) => {
+            // The sheet already wrote the exact quantity through
+            // updateCartQuantityAction; mirror it locally so the row agrees with
+            // the server the moment the sheet closes.
+            setLocalQty(next);
+            setError(null);
+            setSheetOpen(false);
+            router.refresh();
+          }}
+        />
       ) : null}
     </article>
   );

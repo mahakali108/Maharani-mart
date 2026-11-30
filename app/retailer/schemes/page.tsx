@@ -12,6 +12,9 @@ import {
 import { createClient } from '@/lib/supabase/server';
 import { requireUser } from '@/lib/auth/session';
 import { formatIndiaDate } from '@/lib/datetime/india';
+import { getRetailerShoppingContext } from '@/lib/retailer/shopping-context';
+import { BannerSlot } from '@/components/retailer/banner-slot';
+import { loadPlacementBanners } from '@/lib/retailer/placement-banners';
 
 interface SchemeRow {
   id: string;
@@ -35,6 +38,16 @@ export default async function RetailerSchemesPage() {
     .order('ends_at')
     .returns<SchemeRow[]>();
   const schemes = data ?? [];
+
+  // The `offers` slot: a promotion on the schemes/offers page, scheduled and
+  // targeted like every other slot. Renders nothing when unfilled.
+  const { user, retailer } = await getRetailerShoppingContext();
+  const offerBanners = await loadPlacementBanners(supabase, {
+    placement: 'offers',
+    areaId: retailer?.area_id ?? null,
+    retailerId: user.id,
+    limit: 2,
+  });
 
   return (
     <div className="space-y-6 sm:space-y-7">
@@ -63,6 +76,14 @@ export default async function RetailerSchemesPage() {
           </Link>
         </div>
       </section>
+
+      {offerBanners.length > 0 ? (
+        <BannerSlot
+          banners={offerBanners.map((banner) => ({ ...banner, placement: 'offers' }))}
+          compact
+          className="overflow-hidden rounded-2xl"
+        />
+      ) : null}
 
       <section className="flex flex-col gap-3 rounded-2xl border border-primary-100 bg-primary-50/40 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
         <div className="flex items-start gap-3">

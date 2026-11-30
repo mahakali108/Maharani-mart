@@ -1,7 +1,6 @@
 package com.maharanitraders.feature.catalog.ui
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -9,10 +8,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
@@ -32,7 +32,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -57,12 +59,15 @@ import com.maharanitraders.core.designsystem.components.SectionHeader
 import com.maharanitraders.core.designsystem.components.StockBadge
 import com.maharanitraders.core.designsystem.theme.MaharaniDimens
 import com.maharanitraders.core.designsystem.theme.MaharaniThemeTokens
+import com.maharanitraders.core.model.CatalogPack
+import com.maharanitraders.core.model.CatalogProduct
 import com.maharanitraders.core.model.PackAvailability
 import com.maharanitraders.core.model.ProductDetail
 import com.maharanitraders.core.model.ProductPackDetail
 import com.maharanitraders.feature.catalog.ProductDetailUiState
 import com.maharanitraders.feature.catalog.ProductDetailViewModel
 import com.maharanitraders.feature.catalog.ui.components.ProductImage
+import com.maharanitraders.feature.catalog.ui.components.QuantitySelectorSheet
 
 /** Test tags for the product detail surface. */
 object ProductDetailTags {
@@ -79,6 +84,17 @@ object ProductDetailTags {
   const val BUY_NOW = "product_buy_now"
   const val NOT_FOUND = "product_not_found"
   const val FAVORITE_TOGGLE = "product_favorite_toggle"
+
+  /** The discovery rails that sit directly under the gallery. */
+  const val DISCOVERY = "product_discovery"
+  const val DISCOVERY_LOADING = "product_discovery_loading"
+  const val DISCOVERY_ERROR = "product_discovery_error"
+  const val SIMILAR = "product_discovery_similar"
+  const val FROM_BRAND = "product_discovery_brand"
+  const val YOU_MAY_LIKE = "product_discovery_may_like"
+  const val RECENTLY_VIEWED = "product_discovery_recent"
+  /** The block that starts the purchase information, below the rails. */
+  const val DETAILS = "product_details_block"
 }
 
 /**
@@ -107,6 +123,11 @@ fun ProductDetailScreen(
   cartNeedsRefresh: Boolean = false,
   onRefreshCart: () -> Unit = {},
   onBuyNow: ((packId: String, quantity: Int) -> Unit)? = null,
+  /** Open a product from a discovery rail (see [ProductDetailContent]). */
+  onOpenProduct: (String) -> Unit = {},
+  /** Open the catalogue filtered to an aisle or a brand; null hides "View all". */
+  onViewCategory: ((categoryId: String) -> Unit)? = null,
+  onViewBrand: ((brandId: String) -> Unit)? = null,
 ) {
   val state by viewModel.state.collectAsStateWithLifecycle()
   val favorites by viewModel.favoriteState.collectAsStateWithLifecycle()
@@ -147,6 +168,9 @@ fun ProductDetailScreen(
       } ?: false,
       favoritePending = productId?.let(favorites::isPending) == true,
       onToggleFavorite = viewModel::toggleFavorite,
+      onOpenProduct = onOpenProduct,
+      onViewCategory = onViewCategory,
+      onViewBrand = onViewBrand,
       modifier = Modifier.padding(padding),
     )
   }
@@ -172,6 +196,23 @@ fun ProductDetailContent(
   favoritePending: Boolean = false,
   /** Null hides the favourite control (for surfaces that cannot save). */
   onToggleFavorite: (() -> Unit)? = null,
+  /**
+   * Open another product from a discovery rail. The shell pushes a NEW detail
+   * destination, so the recommendation gets its own ViewModel and back returns
+   * to this product — the two never share pack, quantity or price state.
+   */
+  onOpenProduct: (String) -> Unit = {},
+  /**
+   * "View all" for the rails, in catalogue terms: the aisle and the brand.
+   *
+   * These are ids, not callbacks, because the rails know WHICH category and brand
+   * they are showing and the shell knows how to open the catalogue filtered by
+   * them. Passing the id keeps the screen free of navigation and means the "View
+   * all" list is the same server query the rail was drawn from — the full list
+   * cannot drift from the rail. Null hides the action.
+   */
+  onViewCategory: ((categoryId: String) -> Unit)? = null,
+  onViewBrand: ((brandId: String) -> Unit)? = null,
 ) {
   when {
     state.loading && state.detail == null -> LoadingState(message = "Loading product…")
@@ -195,6 +236,11 @@ fun ProductDetailContent(
     else -> {
       val detail = state.detail
       if (detail != null) {
+        // The purchase action no longer sends the MOQ on the shopper's behalf.
+        // It opens the SAME sheet the catalogue cards use, on the pack the bar is
+        // currently showing, so a product detail can order 12 pieces in two taps
+        // instead of eleven.
+        var quantityRequest by remember { mutableStateOf<QuantityRequest?>(null) }
         Column(modifier = modifier.fillMaxSize()) {
           Column(
             modifier = Modifier
@@ -217,8 +263,31 @@ fun ProductDetailContent(
               }
             }
 
+            // ORDER MATTERS, and it is the point of this screen: the discovery
+            // rails sit directly under the gallery, before the title, price,
+            // slab ladder and specifications. Everything below this line is the
+            // purchase information; the sticky bar stays pinned throughout.
+            ProductDiscoveryRails(
+              discovery = state.discovery,
+              onOpenProduct = onOpenProduct,
+              onViewSimilar = detail.categoryId?.let { id ->
+                onViewCategory?.let { open -> { open(id) } }
+              },
+              onViewBrand = detail.brandId?.let { id ->
+                onViewBrand?.let { open -> { open(id) } }
+              },
+              // No "View all" here on purpose: this rail is the aisle in the
+              // server's DISCOUNT order and the catalogue request cannot carry
+              // that ordering, so the action would open a list that is not the
+              // rail continued.
+              onViewYouMayLike = null,
+              modifier = Modifier.padding(bottom = MaharaniDimens.spaceLg),
+            )
+
             Column(
-              modifier = Modifier.padding(MaharaniDimens.pageGutter),
+              modifier = Modifier
+                .padding(MaharaniDimens.pageGutter)
+                .testTag(ProductDetailTags.DETAILS),
               verticalArrangement = Arrangement.spacedBy(MaharaniDimens.spaceMd),
             ) {
               if (state.errorMessage != null) {
@@ -260,7 +329,10 @@ fun ProductDetailContent(
 
               ProductFacts(detail = detail)
 
-              OrderingNote(canAddToCart = canAddToCart)
+              OrderingNote(
+                canAddToCart = canAddToCart,
+                minimumPieces = state.selectedPack?.moq,
+              )
               cartMessage?.let {
                 Text(it, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall)
               }
@@ -278,15 +350,72 @@ fun ProductDetailContent(
               cartLoading = cartLoading,
               cartNeedsRefresh = cartNeedsRefresh,
               onRefreshCart = onRefreshCart,
-              onAddToCart = { onAddToCart(pack.packId, pack.moq) },
-              onBuyNow = onBuyNow?.let { buy -> { buy(pack.packId, pack.moq) } },
+              onAddToCart = { quantityRequest = QuantityRequest(pack, buyNow = false) },
+              onBuyNow = onBuyNow?.let { { quantityRequest = QuantityRequest(pack, buyNow = true) } },
             )
           }
+        }
+
+        quantityRequest?.let { request ->
+          QuantitySelectorSheet(
+            product = detail.asSelectorProduct(request.pack),
+            onDismiss = { quantityRequest = null },
+            onConfirm = { packId, quantity ->
+              // The exact quantity the shopper confirmed — never the MOQ, never a
+              // default. The cart endpoint revalidates stock and price.
+              if (request.buyNow) {
+                onBuyNow?.invoke(packId, quantity)
+              } else {
+                onAddToCart(packId, quantity)
+              }
+            },
+          )
         }
       }
     }
   }
 }
+
+/**
+ * Which purchase action opened the sheet, and for which pack.
+ *
+ * "Buy now" and "Add to cart" differ only in what happens AFTER the quantity is
+ * confirmed, so they share one request rather than two pieces of state that could
+ * disagree about which pack is being bought.
+ */
+private data class QuantityRequest(val pack: ProductPackDetail, val buyNow: Boolean)
+
+/**
+ * The pack on screen, expressed as the catalogue card the shared sheet prices.
+ *
+ * This is an adapter, not a second pricing path: every money field is copied
+ * straight from the server's pack detail (unit rate, MRP, tiers, case price,
+ * availability, MOQ), so the sheet asks exactly the questions it asks on a
+ * catalogue card — including packs whose MOQ or case multiple is not the usual
+ * one. Nothing is derived here that the server did not send.
+ */
+private fun ProductDetail.asSelectorProduct(pack: ProductPackDetail): CatalogProduct = CatalogProduct(
+  id = id,
+  name = name,
+  brandName = brandName,
+  imageUrl = pack.images.firstOrNull() ?: images.firstOrNull(),
+  isNewLaunch = isNewLaunch,
+  categoryId = categoryId,
+  brandId = brandId,
+  hasOffer = hasOffer,
+  isFavorite = isFavorite,
+  pack = CatalogPack(
+    packId = pack.packId,
+    packName = pack.packName,
+    unitsPerCase = pack.unitsPerCase,
+    moq = pack.moq,
+    unitPricePaise = pack.unitPricePaise,
+    mrpPaise = pack.mrpPaise,
+    derivedCasePricePaise = pack.derivedCasePricePaise,
+    tiers = pack.tiers,
+    availability = pack.availability,
+  ),
+)
 
 @Composable
 private fun ProductGallery(
@@ -590,7 +719,11 @@ private fun ProductFacts(detail: ProductDetail, modifier: Modifier = Modifier) {
 
 /** Explains the server-owned ordering rules without advertising checkout to other roles. */
 @Composable
-private fun OrderingNote(canAddToCart: Boolean, modifier: Modifier = Modifier) {
+private fun OrderingNote(
+  canAddToCart: Boolean,
+  minimumPieces: Int?,
+  modifier: Modifier = Modifier,
+) {
   val tokens = MaharaniThemeTokens.colors
   Surface(
     color = tokens.peachSurface,
@@ -600,8 +733,15 @@ private fun OrderingNote(canAddToCart: Boolean, modifier: Modifier = Modifier) {
   ) {
     Text(
       text = if (canAddToCart) {
-        "Add the pack at its minimum piece quantity. The shared cart and checkout use " +
-          "current server pricing; stock, GST, eligibility and MOQ are rechecked before an order is saved."
+        if (minimumPieces != null) {
+          "Choose the quantity on the next screen — from $minimumPieces pieces up, with the " +
+            "wholesale rates this pack publishes. The shared cart and checkout use current " +
+            "server pricing; stock, GST, eligibility and MOQ are rechecked before an order is saved."
+        } else {
+          "Choose the quantity on the next screen, with the wholesale rates this pack publishes. " +
+            "The shared cart and checkout use current server pricing; stock, GST, eligibility " +
+            "and MOQ are rechecked before an order is saved."
+        }
       } else {
         "Current prices and stock are shown for browsing; checkout is subject to server verification."
       },
@@ -667,7 +807,7 @@ private fun DetailBottomBar(
               .testTag(ProductDetailTags.ADD_TO_CART),
           ) {
             if (addingToCart || cartLoading) CircularProgressIndicator(strokeWidth = 2.dp)
-            else Text("Add ${pack.moq} pieces to cart")
+            else Text("Add to cart")
           }
           if (onBuyNow != null) {
             OutlinedButton(

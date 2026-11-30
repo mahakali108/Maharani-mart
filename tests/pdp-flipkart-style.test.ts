@@ -159,9 +159,15 @@ describe('B2B marketplace actions', () => {
     expect(selector.match(/bg-action-600/g)?.length ?? 0).toBeGreaterThanOrEqual(4);
   });
 
-  it('one-tap Add to cart drops the MOQ into the cart on the empty state', () => {
-    expect(selector).toContain('handleAddSinglePack(pack, Math.max(1, pack.moq))');
-    // The preset quantity keeps the stepper in sync with the server line.
+  it('Add to cart on the empty state opens the quantity chooser instead of adding blind', () => {
+    // QUANTITY-FIRST: the empty-state button no longer drops an MOQ into the
+    // cart. It opens the chooser seeded at the MOQ, so the customer sees the
+    // tier ladder and the total BEFORE anything is written.
+    expect(selector).not.toContain('handleAddSinglePack(pack, Math.max(1, pack.moq))');
+    expect(selector).toContain('qty: Math.max(1, pack.moq)');
+    expect(selector).toContain("mode: 'add'");
+    expect(selector).toContain('aria-label={quantityTriggerLabel(');
+    // The preset quantity path still exists for a direct add (the batch bar).
     expect(selector).toContain('presetQty');
   });
 

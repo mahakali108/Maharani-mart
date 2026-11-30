@@ -1,6 +1,5 @@
 package com.maharanitraders.feature.auth
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -9,14 +8,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -29,9 +22,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -40,10 +30,13 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.maharanitraders.core.designsystem.components.ShoppingBagCrownGlyph
+import com.maharanitraders.core.designsystem.components.MahaAuthScaffold
+import com.maharanitraders.core.designsystem.components.MahaGradientButton
+import com.maharanitraders.core.designsystem.components.MahaSegmentedToggle
 import com.maharanitraders.core.designsystem.components.TertiaryAction
+import com.maharanitraders.core.designsystem.components.mahaFieldColors
+import com.maharanitraders.core.designsystem.components.mahaFieldShape
 import com.maharanitraders.core.designsystem.i18n.MaharaniText
-import com.maharanitraders.core.designsystem.theme.MaharaniPalette
 
 object LoginTags {
   const val IDENTIFIER = "login_identifier"
@@ -86,69 +79,24 @@ fun LoginScreen(
   val text = MaharaniText.current
   var showPassword by rememberSaveable { mutableStateOf(false) }
 
-  Column(
-    modifier = modifier
-      .fillMaxSize()
-      .verticalScroll(rememberScrollState())
-      .padding(24.dp),
-    verticalArrangement = Arrangement.Center,
-    horizontalAlignment = Alignment.CenterHorizontally,
+  // No subtitle: the wordmark above the title already carries the tagline, and
+  // printing it twice in one header reads like a copy-paste mistake.
+  MahaAuthScaffold(
+    title = text.signIn,
+    modifier = modifier.fillMaxSize(),
   ) {
-    Box(
-      modifier = Modifier
-        .size(64.dp)
-        .clip(RoundedCornerShape(18.dp))
-        .background(
-          Brush.linearGradient(
-            colors = listOf(Color(0xFFE6008D), MaharaniPalette.ActionPrimary, MaharaniPalette.Violet800),
-          ),
-        ),
-      contentAlignment = Alignment.Center,
-    ) {
-      ShoppingBagCrownGlyph(
-        modifier = Modifier.size(36.dp),
-        bagTint = MaharaniPalette.FoundationWhite,
-        crownTint = MaharaniPalette.Amber300,
-      )
-    }
-
-    Text(
-      text = text.appName,
-      style = MaterialTheme.typography.headlineSmall,
-      fontWeight = FontWeight.Bold,
-      textAlign = TextAlign.Center,
-      modifier = Modifier.padding(top = 12.dp),
-    )
-    Text(
-      text = text.tagline,
-      style = MaterialTheme.typography.bodyMedium,
-      color = MaterialTheme.colorScheme.primary,
-      textAlign = TextAlign.Center,
-      modifier = Modifier.padding(top = 2.dp, bottom = 16.dp),
-    )
-
     // Login Mode Switcher: Password vs Email OTP
-    Row(
-      modifier = Modifier
-        .fillMaxWidth()
-        .padding(bottom = 12.dp),
-      horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-    ) {
-      FilterChip(
-        selected = state.mode == LoginMode.PASSWORD,
-        enabled = !state.submitting,
-        onClick = { onModeChange(LoginMode.PASSWORD) },
-        label = { Text(text.loginWithPassword) },
-        modifier = Modifier.testTag(LoginTags.MODE_PASSWORD),
-      )
-      FilterChip(
-        selected = state.mode == LoginMode.EMAIL_OTP,
-        enabled = !state.submitting,
-        onClick = { onModeChange(LoginMode.EMAIL_OTP) },
-        label = { Text(text.loginWithEmailOtp) },
-        modifier = Modifier.testTag(LoginTags.MODE_EMAIL_OTP),
-      )
-    }
+    MahaSegmentedToggle(
+      options = listOf(text.loginWithPassword, text.loginWithEmailOtp),
+      selectedIndex = if (state.mode == LoginMode.PASSWORD) 0 else 1,
+      enabled = !state.submitting,
+      onSelect = { index ->
+        onModeChange(if (index == 0) LoginMode.PASSWORD else LoginMode.EMAIL_OTP)
+      },
+      testTagFor = { index ->
+        if (index == 0) LoginTags.MODE_PASSWORD else LoginTags.MODE_EMAIL_OTP
+      },
+    )
 
     if (state.mode == LoginMode.PASSWORD) {
       OutlinedTextField(
@@ -164,6 +112,8 @@ fun LoginScreen(
           keyboardType = KeyboardType.Email,
           imeAction = ImeAction.Next,
         ),
+        shape = mahaFieldShape(),
+        colors = mahaFieldColors(),
         modifier = Modifier
           .fillMaxWidth()
           .testTag(LoginTags.IDENTIFIER),
@@ -192,6 +142,8 @@ fun LoginScreen(
           imeAction = ImeAction.Done,
         ),
         keyboardActions = KeyboardActions(onDone = { if (state.canSubmit) onSubmit() }),
+        shape = mahaFieldShape(),
+        colors = mahaFieldColors(),
         modifier = Modifier
           .fillMaxWidth()
           .padding(top = 8.dp)
@@ -223,25 +175,14 @@ fun LoginScreen(
         )
       }
 
-      Button(
+      MahaGradientButton(
+        text = if (state.submitting) "Signing in…" else text.signIn,
         onClick = onSubmit,
         enabled = state.canSubmit,
-        modifier = Modifier
-          .fillMaxWidth()
-          .padding(top = 20.dp)
-          .testTag(LoginTags.SUBMIT),
-      ) {
-        if (state.submitting) {
-          CircularProgressIndicator(
-            modifier = Modifier
-              .padding(end = 8.dp)
-              .size(18.dp),
-            strokeWidth = 2.dp,
-            color = MaterialTheme.colorScheme.onPrimary,
-          )
-        }
-        Text(if (state.submitting) "Signing in…" else text.signIn)
-      }
+        loading = state.submitting,
+        modifier = Modifier.padding(top = 20.dp),
+        testTag = LoginTags.SUBMIT,
+      )
     } else {
       // 6–8 digit Email OTP Flow
       OutlinedTextField(
@@ -258,6 +199,8 @@ fun LoginScreen(
           keyboardType = KeyboardType.Email,
           imeAction = if (state.otpSent) ImeAction.Next else ImeAction.Done,
         ),
+        shape = mahaFieldShape(),
+        colors = mahaFieldColors(),
         modifier = Modifier
           .fillMaxWidth()
           .testTag(LoginTags.OTP_EMAIL),
@@ -312,32 +255,26 @@ fun LoginScreen(
       }
 
       if (!state.otpSent) {
-        Button(
+        val sendLabel = if (state.otpCooldownSeconds > 0) {
+          "${text.resendOtp} (${state.otpCooldownSeconds}s)"
+        } else {
+          text.sendOtp
+        }
+        MahaGradientButton(
+          text = sendLabel,
           onClick = onRequestOtp,
           enabled = state.canRequestOtp,
-          modifier = Modifier
-            .fillMaxWidth()
-            .padding(top = 18.dp)
-            .testTag(LoginTags.OTP_SEND),
-        ) {
-          val label = if (state.otpCooldownSeconds > 0) {
-            "${text.resendOtp} (${state.otpCooldownSeconds}s)"
-          } else {
-            text.sendOtp
-          }
-          Text(label)
-        }
+          modifier = Modifier.padding(top = 18.dp),
+          testTag = LoginTags.OTP_SEND,
+        )
       } else {
-        Button(
+        MahaGradientButton(
+          text = text.verifyOtp,
           onClick = onVerifyOtp,
           enabled = state.canVerifyOtp,
-          modifier = Modifier
-            .fillMaxWidth()
-            .padding(top = 18.dp)
-            .testTag(LoginTags.OTP_VERIFY),
-        ) {
-          Text(text.verifyOtp)
-        }
+          modifier = Modifier.padding(top = 18.dp),
+          testTag = LoginTags.OTP_VERIFY,
+        )
         OutlinedButton(
           onClick = onRequestOtp,
           enabled = state.canRequestOtp,

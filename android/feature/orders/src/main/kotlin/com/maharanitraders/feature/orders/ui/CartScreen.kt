@@ -40,12 +40,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.SubcomposeAsyncImage
 import com.maharanitraders.core.designsystem.MoneyFormat
+import com.maharanitraders.core.designsystem.humanTimestamp
+import com.maharanitraders.core.designsystem.components.DiscountTag
+import com.maharanitraders.core.designsystem.components.MahaCard
+import com.maharanitraders.core.designsystem.components.MahaGradientButton
 import com.maharanitraders.core.designsystem.components.SkeletonSurface
 import com.maharanitraders.core.designsystem.theme.MaharaniDimens
 import com.maharanitraders.core.designsystem.theme.MaharaniThemeTokens
@@ -374,21 +379,20 @@ fun CartContent(
       // stock). A blocked line is explained above instead of letting the
       // shopper walk into a checkout the server will refuse.
       val blockedLine = cart?.lines?.firstOrNull { !it.orderable }
-      Button(
-        onClick = actions.beginCheckout,
-        enabled = blockedLine == null && !state.isCartMutating && !state.cartNeedsRefresh &&
-          !state.cartLoading && !state.addressesLoading && !state.orderSubmitting &&
-          !state.pendingOrderUncertain,
-        modifier = Modifier.fillMaxWidth().heightIn(min = MaharaniDimens.touchTarget)
-          .testTag(CommerceTags.CART_CHECKOUT),
-      ) {
-        Text(when {
+      MahaGradientButton(
+        text = when {
           state.pendingOrderUncertain -> "Check earlier order first"
           state.addressesLoading -> "Loading delivery details…"
           blockedLine != null -> "Fix unavailable items to check out"
           else -> "Proceed to Checkout"
-        })
-      }
+        },
+        onClick = actions.beginCheckout,
+        enabled = blockedLine == null && !state.isCartMutating && !state.cartNeedsRefresh &&
+          !state.cartLoading && !state.addressesLoading && !state.orderSubmitting &&
+          !state.pendingOrderUncertain,
+        modifier = Modifier.heightIn(min = MaharaniDimens.touchTarget),
+        testTag = CommerceTags.CART_CHECKOUT,
+      )
       blockedLine?.let { line ->
         Text(
           text = "${line.productName ?: "An item"} cannot be ordered right now: " +
@@ -416,6 +420,16 @@ fun CartContent(
     }
   }
 }
+
+/**
+ * The unit, singular — "piece", not "pieces".
+ *
+ * The server sends the plural form for the quantity label ("12 pieces"), which
+ * is right there and wrong next to a rate: a card that reads "₹125.00 / pieces"
+ * looks like a translation bug, and a rate is per ONE of something.
+ */
+private fun unitWord(unit: String): String =
+  if (unit.length > 1 && unit.endsWith("s")) unit.dropLast(1) else unit
 
 @Composable
 private fun CartLineCard(
@@ -503,10 +517,34 @@ private fun CartLineCard(
       ) {
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
           Text(
-            text = line.unitPricePaise?.let { "${MoneyFormat.formatPaise(it)} / piece" }
-              ?: "Current price unavailable",
+            // The unit the shopper is buying, spelled by the server's own
+            // `quantityUnit` — "pieces", "cases", whatever this pack is counted in.
+            // Saying "/ piece" over a case-counted line would be a quiet lie about
+            // the rate, and the rate is the number a shopkeeper compares.
+            text = line.unitPricePaise?.let {
+              "${MoneyFormat.formatPaise(it)} / ${unitWord(line.quantityUnit)}"
+            } ?: "Current price unavailable",
             style = MaterialTheme.typography.bodyMedium,
           )
+          // MRP and the discount only exist when the server published an MRP AND
+          // priced the line below it. Nothing here is derived from the rate.
+          if (line.mrpPaise != null) {
+            Row(
+              horizontalArrangement = Arrangement.spacedBy(MaharaniDimens.spaceSm),
+              verticalAlignment = Alignment.CenterVertically,
+            ) {
+              Text(
+                text = "MRP ${MoneyFormat.formatPaise(line.mrpPaise)}",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textDecoration = TextDecoration.LineThrough,
+                modifier = Modifier.testTag("cart_mrp_${line.id}"),
+              )
+              line.discountPercent?.takeIf { it > 0 }?.let { percent ->
+                DiscountTag(text = "$percent% OFF")
+              }
+            }
+          }
           Text(
             text = line.lineTotalPaise?.let { "Current line amount ${MoneyFormat.formatPaise(it)}" }
               ?: "Line amount unavailable until repriced",
@@ -537,6 +575,35 @@ private fun CartLineCard(
       }
       line.moq?.let {
         Text("MOQ $it pcs · increment ${line.quantityIncrement}", style = MaterialTheme.typography.labelSmall)
+      }
+      line.unitsPerCase?.takeIf { it > 1 }?.let { perCase ->
+        // The case price is printed ONLY when the server published one. It is the
+        // figure the pricing engine actually used, never `unitPrice × perCase`
+        // reconstructed here — that would state a rate checkout need not honour.
+        Text(
+          text = line.casePricePaise?.let { casePaise ->
+            "Case of $perCase ${line.quantityUnit} · ${MoneyFormat.formatPaise(casePaise)} per case"
+          } ?: "Case of $perCase ${line.quantityUnit}",  // the server's own plural
+          style = MaterialTheme.typography.labelSmall,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+          modifier = Modifier.testTag("cart_case_${line.id}"),
+        )
+      }
+      // The next cheaper slab, with the quantity that unlocks it. Only slabs that
+      // are strictly cheaper than the rate already shown, with a higher minimum —
+      // the same rule the catalogue uses, so the two cannot disagree.
+      val nextSlab = line.unitPricePaise?.let { current ->
+        line.tiers
+          .filter { it.minQuantity > line.quantity && it.unitPricePaise < current }
+          .minByOrNull { it.minQuantity }
+      }
+      nextSlab?.let { slab ->
+        Text(
+          text = "${slab.minQuantity}+ pcs: ${MoneyFormat.formatPaise(slab.unitPricePaise)}/pc",
+          style = MaterialTheme.typography.labelSmall,
+          color = MaterialTheme.colorScheme.primary,
+          modifier = Modifier.testTag("cart_slab_${line.id}"),
+        )
       }
       TextButton(
         onClick = onSaveForLater,
@@ -906,7 +973,12 @@ private fun CheckoutContent(
             Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
               Text(line.productName, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
               Text("${line.packName} · ${line.quantity} ${line.quantityUnit}", style = MaterialTheme.typography.bodySmall)
-              Text("${MoneyFormat.formatPaise(line.unitPricePaise)} / piece", style = MaterialTheme.typography.bodySmall)
+              // Same rule as the cart row: the unit comes from the line, so a
+              // case-counted pack is never quoted as if it were single pieces.
+              Text(
+                "${MoneyFormat.formatPaise(line.unitPricePaise)} / ${unitWord(line.quantityUnit)}",
+                style = MaterialTheme.typography.bodySmall,
+              )
               Text("Line amount ${MoneyFormat.formatPaise(line.lineTotalPaise)} · GST ${formatPercent(line.gstPercent)}", style = MaterialTheme.typography.bodySmall)
               Text(
                 when (line.availability) {
@@ -953,15 +1025,14 @@ private fun CheckoutContent(
     }
 
     val quoteCanPlace = state.quote?.let { quote -> quote.lines.isNotEmpty() && quote.lines.all { it.orderable } } == true
-    Button(
+    MahaGradientButton(
+      text = "Place order",
       onClick = viewModel::submitOrder,
       enabled = quoteCanPlace && state.hasAddressSelection && !state.quoteLoading &&
         !state.orderSubmitting && !state.orderChecking && !state.pendingOrderUncertain,
-      modifier = Modifier.fillMaxWidth().testTag(CommerceTags.CHECKOUT_SUBMIT),
-    ) {
-      if (state.orderSubmitting) CircularProgressIndicator(strokeWidth = 2.dp)
-      else Text("Place order")
-    }
+      loading = state.orderSubmitting,
+      testTag = CommerceTags.CHECKOUT_SUBMIT,
+    )
     if (state.quote == null && !state.quoteLoading && state.quoteError == null && state.hasAddressSelection) {
       OutlinedButton(onClick = viewModel::refreshCheckout, modifier = Modifier.fillMaxWidth()) {
         Text("Refresh cart and get current server quote")
@@ -1000,14 +1071,10 @@ private fun AddressChoice(
 
 @Composable
 fun QuoteTotals(quote: com.maharanitraders.feature.orders.CheckoutQuote) {
-  Surface(
-    shape = RoundedCornerShape(16.dp),
-    color = MaterialTheme.colorScheme.surfaceContainerLow,
-  ) {
-    Column(
-      modifier = Modifier.fillMaxWidth().padding(16.dp),
-      verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
+  // Every figure here is the SERVER's quote. The card does not add, subtract or
+  // recompute anything: it prints what the order will be charged, which is the
+  // only way a screen may show a final amount.
+  MahaCard {
       Text("Order totals", style = MaterialTheme.typography.titleMedium)
       MoneyRow("Subtotal", quote.subtotalPaise)
       MoneyRow("GST", quote.gstTotalPaise)
@@ -1018,7 +1085,6 @@ fun QuoteTotals(quote: com.maharanitraders.feature.orders.CheckoutQuote) {
       MoneyRow("Coins applied", quote.coinsUsedPaise, emphasized = quote.coinsUsedPaise > 0)
       MoneyRow("Coins balance after applying", quote.balanceAfterCoinsPaise, emphasized = true)
       quote.couponCode?.let { Text("Coupon verified: $it", style = MaterialTheme.typography.labelMedium) }
-    }
   }
 }
 
@@ -1058,7 +1124,7 @@ private fun OrderConfirmationContent(
     Text(orderStatusHeading(order.status), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
     Text(order.orderNumber, style = MaterialTheme.typography.titleLarge)
     Text("Server status: ${order.status}", style = MaterialTheme.typography.bodyLarge)
-    Text("Placed (UTC): ${order.placedAt}", style = MaterialTheme.typography.bodyMedium)
+    Text("Placed ${humanTimestamp(order.placedAt)}", style = MaterialTheme.typography.bodyMedium)
     Text("Server-confirmed total: ${MoneyFormat.formatPaise(order.grandTotalPaise)}", style = MaterialTheme.typography.titleMedium)
     order.coinsUsedPaise?.let { Text("Coins used: ${MoneyFormat.formatPaise(it)}", style = MaterialTheme.typography.bodyMedium) }
     order.balanceAfterCoinsPaise?.let { Text("Coins balance after order: ${MoneyFormat.formatPaise(it)}", style = MaterialTheme.typography.bodyMedium) }
@@ -1069,8 +1135,12 @@ private fun OrderConfirmationContent(
         color = MaterialTheme.colorScheme.onSurfaceVariant,
       )
     }
-    Button(onClick = onViewOrders, modifier = Modifier.fillMaxWidth()) { Text("View my orders") }
-    OutlinedButton(onClick = onContinueShopping, modifier = Modifier.fillMaxWidth()) { Text("Continue shopping") }
+    MahaGradientButton(text = "View my orders", onClick = onViewOrders)
+    OutlinedButton(
+      onClick = onContinueShopping,
+      shape = RoundedCornerShape(MaharaniDimens.radiusCard),
+      modifier = Modifier.fillMaxWidth(),
+    ) { Text("Continue shopping") }
   }
 }
 

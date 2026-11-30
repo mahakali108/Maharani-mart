@@ -1,16 +1,31 @@
 package com.maharanitraders.feature.catalog.ui
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
@@ -20,6 +35,8 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
@@ -44,27 +61,34 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.maharanitraders.core.designsystem.components.AccountGlyph
+import com.maharanitraders.core.designsystem.components.BellGlyph
 import com.maharanitraders.core.designsystem.components.ChevronRightGlyph
 import com.maharanitraders.core.designsystem.components.CloseGlyph
 import com.maharanitraders.core.designsystem.components.EmptyState
 import com.maharanitraders.core.designsystem.components.ErrorState
+import com.maharanitraders.core.designsystem.components.HeaderIconButton
+import com.maharanitraders.core.designsystem.components.MahaBazarGradients
 import com.maharanitraders.core.designsystem.components.MaharaniSearchBar
+import com.maharanitraders.core.designsystem.components.MenuGlyph
 import com.maharanitraders.core.designsystem.components.OfflineState
 import com.maharanitraders.core.designsystem.components.ProductGridSkeleton
 import com.maharanitraders.core.designsystem.components.SortGlyph
 import com.maharanitraders.core.designsystem.theme.MaharaniDimens
+import com.maharanitraders.core.designsystem.theme.MaharaniThemeTokens
 import com.maharanitraders.core.model.CatalogProduct
 import com.maharanitraders.core.model.CatalogSort
+import com.maharanitraders.feature.catalog.CatalogFilterDraft
 import com.maharanitraders.feature.catalog.CatalogTab
 import com.maharanitraders.feature.catalog.CatalogUiState
 import com.maharanitraders.feature.catalog.CatalogViewModel
-import com.maharanitraders.feature.catalog.ProductCompare
 import com.maharanitraders.feature.catalog.FavoritesSnapshot
 import com.maharanitraders.feature.catalog.ui.components.BrandCard
 import com.maharanitraders.feature.catalog.ui.components.CatalogTabStrip
@@ -73,10 +97,30 @@ import com.maharanitraders.feature.catalog.ui.components.DirectoryAllCard
 import com.maharanitraders.feature.catalog.ui.components.DirectoryScopeLabel
 import com.maharanitraders.feature.catalog.ui.components.ProductGrid
 import com.maharanitraders.feature.catalog.ui.components.ProductImage
-import com.maharanitraders.feature.catalog.CatalogFilterDraft
 import com.maharanitraders.feature.catalog.ui.components.QuantitySelectorSheet
 
 /** Test tags for the catalogue list surface. */
+/** Tags for the catalogue's collapsing brand header and its pinned controls. */
+object CatalogHeaderTags {
+  /** The full branded header that scrolls away. */
+  const val BRAND = "catalog_brand_header"
+  const val BRAND_TITLE = "catalog_brand_title"
+
+  /** The tab strip + search bar that never move. */
+  const val STICKY = "catalog_sticky_controls"
+
+  /**
+   * The header's drawer, bell and account handles.
+   *
+   * The string values match the shell's own tags on purpose: these are the same
+   * three actions, and a test (or an accessibility tool) that looks for the
+   * notifications control should find it whichever header is drawing it.
+   */
+  const val MENU = "shell_open_drawer"
+  const val NOTIFICATIONS = "shell_notifications"
+  const val ACCOUNT = "shell_open_account"
+}
+
 object CatalogScreenTags {
   const val SEARCH_FIELD = "catalog_search_field"
   const val TAB_ROW = "catalog_tab_row"
@@ -105,10 +149,6 @@ object CatalogScreenTags {
   const val RECENT_SEARCHES = "catalog_recent_searches"
   const val RECENT_SEARCH_CHIP = "catalog_recent_search_chip"
   const val CLEAR_RECENT_SEARCHES = "catalog_clear_recent_searches"
-
-  /** Product comparison: the tray and the way into the table. */
-  const val COMPARE_TRAY = "catalog_compare_tray"
-  const val COMPARE_OPEN = "catalog_compare_open"
 
   /** The directory panes' local (on-device) filter field. */
   const val DIRECTORY_FILTER = "catalog_directory_filter"
@@ -166,6 +206,21 @@ fun CatalogScreen(
    */
   quickAddMessage: String? = null,
   onQuickAddMessageShown: () -> Unit = {},
+  /**
+   * The collapsing brand header.
+   *
+   * The catalogue draws its own now, because the shell's app bar can only be
+   * fixed: a bar painted by the Scaffold cannot scroll away with the list. The
+   * shell still owns the collapse *state* (its nested-scroll connection watches
+   * every destination) and hands it down as [brandCompact].
+   */
+  brandTitle: String = "Maharani Traders",
+  brandSubtitle: String = "Catalog",
+  brandCompact: Boolean = false,
+  unreadCount: Int? = null,
+  onOpenDrawer: (() -> Unit)? = null,
+  onOpenNotifications: (() -> Unit)? = null,
+  onOpenAccount: (() -> Unit)? = null,
   modifier: Modifier = Modifier,
   viewModel: CatalogViewModel = hiltViewModel(),
 ) {
@@ -258,10 +313,13 @@ fun CatalogScreen(
       onToggleFavorite = viewModel::toggleFavorite,
       onQuickAddToCart = onQuickAddToCart,
       quickAddPackId = quickAddPackId,
-      onToggleCompare = viewModel::toggleCompare,
-      onOpenCompare = viewModel::openCompare,
-      onCloseCompare = viewModel::closeCompare,
-      onClearCompare = viewModel::clearCompare,
+      brandTitle = brandTitle,
+      brandSubtitle = brandSubtitle,
+      brandCompact = brandCompact,
+      unreadCount = unreadCount,
+      onOpenDrawer = onOpenDrawer,
+      onOpenNotifications = onOpenNotifications,
+      onOpenAccount = onOpenAccount,
       modifier = Modifier.padding(padding),
     )
   }
@@ -305,10 +363,13 @@ fun CatalogContent(
   onToggleFavorite: ((String) -> Unit)? = null,
   onQuickAddToCart: ((String, Int) -> Unit)? = null,
   quickAddPackId: String? = null,
-  onToggleCompare: ((String) -> Unit)? = null,
-  onOpenCompare: () -> Unit = {},
-  onCloseCompare: () -> Unit = {},
-  onClearCompare: () -> Unit = {},
+  brandTitle: String = "Maharani Traders",
+  brandSubtitle: String = "Catalog",
+  brandCompact: Boolean = false,
+  unreadCount: Int? = null,
+  onOpenDrawer: (() -> Unit)? = null,
+  onOpenNotifications: (() -> Unit)? = null,
+  onOpenAccount: (() -> Unit)? = null,
   modifier: Modifier = Modifier,
 ) {
   // The grid's scroll position lives HERE, not inside the Products branch: the
@@ -324,6 +385,19 @@ fun CatalogContent(
 
   Box(modifier = modifier.fillMaxSize()) {
     Column(modifier = Modifier.fillMaxSize()) {
+    CatalogBrandHeader(
+      title = brandTitle,
+      subtitle = brandSubtitle,
+      compact = brandCompact,
+      unreadCount = unreadCount,
+      onOpenDrawer = onOpenDrawer,
+      onOpenNotifications = onOpenNotifications,
+      onOpenAccount = onOpenAccount,
+    )
+    // The pinned half. It stays exactly where it is while the grid moves, and it
+    // lifts off the content with a shadow once the brand header is gone — without
+    // that edge the cards sliding underneath read as a rendering glitch.
+    Box(modifier = if (brandCompact) Modifier.shadow(6.dp) else Modifier) {
     CatalogHeader(
       state = state,
       onSearchChange = onSearchChange,
@@ -339,6 +413,7 @@ fun CatalogContent(
       onDismissSuggestions = onDismissSuggestions,
       onRetrySuggestions = onRetrySuggestions,
     )
+    }
 
     when (state.tab) {
       CatalogTab.PRODUCTS -> CatalogProductsPane(
@@ -358,7 +433,6 @@ fun CatalogContent(
         onToggleFavorite = onToggleFavorite,
         onQuickAddToCart = onQuickAddToCart,
         quickAddPackId = quickAddPackId,
-        onToggleCompare = onToggleCompare,
         gridState = gridState,
       )
 
@@ -382,30 +456,6 @@ fun CatalogContent(
         onClearBrand = onClearBrand,
       )
       }
-    }
-
-    // The comparison tray: parked products, and the way into the table. It sits
-    // above the list rather than inside it, so it stays visible while scrolling
-    // and never pushes the grid's content off the bottom of the screen.
-    CompareTrayBar(
-      state = state,
-      onOpenCompare = onOpenCompare,
-      onClearCompare = onClearCompare,
-      modifier = Modifier.align(Alignment.BottomCenter),
-    )
-
-    if (state.compareOpen) {
-      CompareOverlay(
-        details = state.compareDetails,
-        loading = state.compareLoading,
-        error = state.compareError,
-        onClose = onCloseCompare,
-        onRemove = { productId -> onToggleCompare?.invoke(productId) },
-        onOpenProduct = { productId ->
-          onCloseCompare()
-          onOpenProduct(productId)
-        },
-      )
     }
 
     val selectedProduct = quantityProduct
@@ -436,66 +486,105 @@ fun CatalogContent(
 }
 
 /**
- * The comparison tray.
+ * The catalogue's full branded header — and the reason it lives here rather than
+ * in the shell's app bar.
  *
- * Drawn only while at least one product is parked, and it says how many are in
- * the tray — a shopkeeper who tapped "Compare" on two products must be able to
- * see that the tap landed. Opening with a single product is allowed on purpose:
- * the table then reads a one-column comparison, which is still a real set of
- * server facts, rather than a dead button.
+ * A bar the Scaffold paints can only be fixed. The brief asks for the opposite:
+ * the whole `Maharani Traders — Catalog` block scrolls away with the shop's own
+ * reading, leaving the pane switch and the search field pinned. So the screen
+ * draws the block and the shell drives [compact] from the nested-scroll
+ * connection it already runs for the home header.
+ *
+ * The gradient, the 40dp discs and the white type are the home header's own, so
+ * the two surfaces are the same object seen from different screens.
  */
 @Composable
-private fun CompareTrayBar(
-  state: CatalogUiState,
-  onOpenCompare: () -> Unit,
-  onClearCompare: () -> Unit,
-  modifier: Modifier = Modifier,
+private fun CatalogBrandHeader(
+  title: String,
+  subtitle: String,
+  compact: Boolean,
+  unreadCount: Int?,
+  onOpenDrawer: (() -> Unit)?,
+  onOpenNotifications: (() -> Unit)?,
+  onOpenAccount: (() -> Unit)?,
 ) {
-  if (state.compareIds.isEmpty() || state.compareOpen) return
-  val count = state.compareIds.size
-  Surface(
-    modifier = modifier
+  val tokens = MaharaniThemeTokens.colors
+  Column(
+    modifier = Modifier
       .fillMaxWidth()
-      .padding(MaharaniDimens.pageGutter)
-      .testTag(CatalogScreenTags.COMPARE_TRAY),
-    shape = RoundedCornerShape(MaharaniDimens.radiusTile),
-    color = MaterialTheme.colorScheme.surface,
-    shadowElevation = MaharaniDimens.cardElevation,
-    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+      .background(MahaBazarGradients.hero)
+      // The shell hands the catalogue a window that starts at the very top of the
+      // display, so the gradient runs under the status bar and the content is
+      // inset here — not by a Scaffold padding that would leave a bare strip.
+      .windowInsetsPadding(
+        WindowInsets.statusBars.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
+      )
+      .testTag(CatalogHeaderTags.BRAND),
   ) {
-    Row(
-      modifier = Modifier
-        .fillMaxWidth()
-        .padding(horizontal = MaharaniDimens.spaceMd, vertical = MaharaniDimens.spaceSm),
-      verticalAlignment = Alignment.CenterVertically,
-      horizontalArrangement = Arrangement.spacedBy(MaharaniDimens.spaceSm),
+    AnimatedVisibility(
+      visible = !compact,
+      enter = expandVertically(animationSpec = spring(stiffness = Spring.StiffnessMediumLow)) +
+        fadeIn(),
+      exit = shrinkVertically(animationSpec = spring(stiffness = Spring.StiffnessMediumLow)) +
+        fadeOut(),
     ) {
-      Column(modifier = Modifier.weight(1f)) {
-        Text(
-          text = "$count product${if (count == 1) "" else "s"} to compare",
-          style = MaterialTheme.typography.titleSmall,
-          fontWeight = FontWeight.SemiBold,
-          maxLines = 1,
-          overflow = TextOverflow.Ellipsis,
-        )
-        Text(
-          text = "Up to ${ProductCompare.MAX_PRODUCTS} · current prices are read from the server",
-          style = MaterialTheme.typography.labelSmall,
-          color = MaterialTheme.colorScheme.onSurfaceVariant,
-          maxLines = 1,
-          overflow = TextOverflow.Ellipsis,
-        )
-      }
-      TextButton(onClick = onClearCompare, modifier = Modifier.heightIn(min = MaharaniDimens.touchTarget)) {
-        Text("Clear")
-      }
-      Button(
-        onClick = onOpenCompare,
+      Row(
         modifier = Modifier
-          .heightIn(min = MaharaniDimens.touchTarget)
-          .testTag(CatalogScreenTags.COMPARE_OPEN),
-        shape = RoundedCornerShape(MaharaniDimens.radiusTile),
-      ) { Text("Compare") }
+          .fillMaxWidth()
+          .padding(
+            horizontal = MaharaniDimens.pageGutter,
+            vertical = MaharaniDimens.spaceSm,
+          ),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(MaharaniDimens.spaceXs),
+      ) {
+        onOpenDrawer?.let { onClick ->
+          HeaderIconButton(onClick = onClick, testTag = CatalogHeaderTags.MENU) {
+            MenuGlyph(modifier = Modifier.size(22.dp), tint = tokens.onAppBar)
+          }
+        }
+        Column(
+          modifier = Modifier
+            .weight(1f)
+            .padding(horizontal = MaharaniDimens.spaceXs),
+        ) {
+          Text(
+            text = title,
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.Bold,
+            color = tokens.onAppBar,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.testTag(CatalogHeaderTags.BRAND_TITLE),
+          )
+          Text(
+            text = subtitle,
+            style = MaterialTheme.typography.bodySmall,
+            color = tokens.onAppBarMuted,
+            maxLines = 1,
+          )
+        }
+        onOpenNotifications?.let { onClick ->
+          HeaderIconButton(onClick = onClick, testTag = CatalogHeaderTags.NOTIFICATIONS) {
+            BadgedBox(
+              badge = {
+                // Only a server-reported count is ever drawn.
+                if (unreadCount != null && unreadCount > 0) {
+                  Badge { Text(if (unreadCount > 99) "99+" else unreadCount.toString()) }
+                }
+              },
+            ) {
+              BellGlyph(modifier = Modifier.size(22.dp), tint = tokens.onAppBar)
+            }
+          }
+        }
+        onOpenAccount?.let { onClick ->
+          HeaderIconButton(onClick = onClick, testTag = CatalogHeaderTags.ACCOUNT) {
+            AccountGlyph(modifier = Modifier.size(22.dp), tint = tokens.onAppBar)
+          }
+        }
+      }
     }
   }
 }
@@ -530,7 +619,9 @@ private fun CatalogHeader(
 ) {
   Surface(
     color = MaterialTheme.colorScheme.surface,
-    modifier = Modifier.fillMaxWidth(),
+    modifier = Modifier
+      .fillMaxWidth()
+      .testTag(CatalogHeaderTags.STICKY),
   ) {
     Column {
       Column(
@@ -687,7 +778,6 @@ private fun CatalogProductsPane(
   onToggleFavorite: ((String) -> Unit)?,
   onQuickAddToCart: ((String, Int) -> Unit)?,
   quickAddPackId: String?,
-  onToggleCompare: ((String) -> Unit)?,
   gridState: LazyGridState,
 ) {
   // The controls and the count live INSIDE the scroller, in the grid's header
@@ -792,12 +882,10 @@ private fun CatalogProductsPane(
       isFavorite = { product -> favorites.isFavorite(product.id, product.isFavorite) },
       isFavoritePending = { product -> favorites.isPending(product.id) },
       onToggleFavorite = onToggleFavorite,
-      onQuickAddToCart = onQuickAddToCart,
+      // The grid has no direct-add path any more: cards sell through the sheet,
+      // and the selector is only offered when a cart exists behind it.
       onSelectQuantity = if (onQuickAddToCart != null) onSelectQuantity else null,
       quickAddPackId = quickAddPackId,
-      onToggleCompare = onToggleCompare,
-      compareIds = state.compareIds,
-      compareFull = state.compareIds.size >= ProductCompare.MAX_PRODUCTS,
       header = {
         item(span = { GridItemSpan(maxLineSpan) }) { controls() }
       },
@@ -820,6 +908,7 @@ private fun CatalogProductsPane(
  * and server-backed sort and stock controls. Brand discovery itself lives in
  * the dedicated Brands pane; the removable chip here only clears its filter.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun CatalogScopeBar(
   state: CatalogUiState,
@@ -901,15 +990,18 @@ private fun CatalogScopeBar(
     // Sort, stock and the filter sheet are all backed by real mobile-catalog
     // query parameters, resolved by the SERVER against this retailer's own rate
     // (`lib/mobile/catalog.ts`). Nothing here filters a page on the device.
-    Row(
+    // Wrapping rather than weighted or scrolling: at 360dp the three controls do
+    // not fit, and the weighted version answered that by truncating the sort label
+    // to "Recom…", while a scrolling row clipped the last chip at the screen edge.
+    // A flow puts "In stock" on its own line and leaves every label whole.
+    FlowRow(
       modifier = Modifier.fillMaxWidth(),
-      verticalAlignment = Alignment.CenterVertically,
       horizontalArrangement = Arrangement.spacedBy(MaharaniDimens.spaceSm),
+      verticalArrangement = Arrangement.spacedBy(MaharaniDimens.spaceXs),
     ) {
       SortMenu(
         current = state.query.sort,
         onSelect = onSelectSort,
-        modifier = Modifier.weight(1f, fill = false),
       )
       CatalogFilterButton(
         activeCount = CatalogFilterDraft.from(state.query).activeCount,
@@ -1185,10 +1277,12 @@ private fun CatalogDirectoryPane(
             .testTag(CatalogScreenTags.DIRECTORY_SCOPE),
         ) {
           DirectoryScopeLabel(
+            // "1 brands published" is the kind of plural that makes a shop look
+            // machine-built, and a directory can legitimately open with one brand.
             text = if (showingCategories) {
-              "$publishedCount categories published"
+              "$publishedCount ${if (publishedCount == 1) "category" else "categories"} published"
             } else {
-              "$publishedCount brands published"
+              "$publishedCount ${if (publishedCount == 1) "brand" else "brands"} published"
             },
           )
           DirectoryScopeLabel(

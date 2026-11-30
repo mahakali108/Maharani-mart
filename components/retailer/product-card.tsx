@@ -2,14 +2,13 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { Check, Heart, ImageOff, Loader2, ShoppingCart, Tag } from 'lucide-react';
-import { addToCartAction } from '@/lib/retailer/cart-actions';
+import { Check, Heart, ImageOff, ShoppingCart, Tag } from 'lucide-react';
+import { QuantitySheet, quantityTriggerLabel, type QuantitySheetPack } from '@/components/retailer/quantity-sheet';
 import { toggleFavoriteAction } from '@/lib/retailer/favorite-actions';
 import { calcDiscountPercent, calcSavings, formatInr } from '@/lib/retailer/format';
 import { calculateRetailerPiecePrice } from '@/lib/retailer/retailer-pricing';
 import type { PricingTier } from '@/lib/retailer/case-pricing';
 import type { AvailabilityState } from '@/lib/retailer/availability';
-import { QtyStepper } from '@/components/retailer/qty-stepper';
 import { StoredImage } from '@/components/media/stored-image';
 import { cn } from '@/lib/utils/cn';
 
@@ -40,17 +39,19 @@ export interface ProductCardProps {
   bestSlab?: SlabOffer | null;
   /** Selling terms only. No internal case totals or cost fields. */
   piecePricing?: { unitsPerCase: number; derivedPiecePrice: number; tiers: PricingTier[] };
+  /** Server-published piece count; `null` when unknown. Used as the sheet ceiling. */
+  stockAvailable?: number | null;
   compact?: boolean;
 }
 
 export function ProductCard({
   id, name, brandName, imageUrl, isNewLaunch, fromPrice, mrp, packName, moq = 1,
   defaultPackId, gstPercent, isFavorite = false, hasOffer = false,
-  availability = 'unknown', nextTierHint = null, piecePricing, compact = false,
+  availability = 'unknown', nextTierHint = null, piecePricing, stockAvailable, compact = false,
 }: ProductCardProps) {
-  const [isPending, setIsPending] = useState(false);
+  const [sheetOpen, setSheetOpen] = useState(false);
   const [favPending, setFavPending] = useState(false);
-  const [added, setAdded] = useState(false);
+  const [added, setAdded] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [favorite, setFavorite] = useState(isFavorite);
   const [quantity, setQuantity] = useState(Math.max(1, moq));
@@ -74,21 +75,27 @@ export function ProductCard({
     ? availability === 'in_stock' ? 'In Stock' : availability === 'out_of_stock' ? 'Out of Stock' : null
     : null;
 
-  async function handleQuickAdd() {
-    if (!defaultPackId || unavailable || isPending) return;
-    setError(null);
-    setAdded(false);
-    setIsPending(true);
-    try {
-      const result = await addToCartAction(defaultPackId, Math.max(moq, quantity));
-      if ('error' in result) setError(result.error || 'Could not add this item. Please try again.');
-      else setAdded(true);
-    } catch {
-      setError('Could not add this item. Please try again.');
-    } finally {
-      setIsPending(false);
-    }
-  }
+  /**
+   * The sheet is the ONLY way a card adds to the cart.
+   *
+   * The previous one-tap add used whatever quantity the stepper happened to hold
+   * — usually the MOQ — so a shopkeeper discovered the real tier prices only
+   * after editing the cart. Now the card opens the quantity chooser and the
+   * customer commits a quantity they have seen priced.
+   */
+  const sheetPack: QuantitySheetPack | null = defaultPackId
+    ? {
+        id: defaultPackId,
+        pack_name: packName ?? 'Pack',
+        units_per_case: piecePricing?.unitsPerCase ?? 1,
+        mrp: mrp ?? null,
+        moq: Math.max(1, moq),
+        derivedPiecePrice: piecePricing?.derivedPiecePrice ?? fromPrice ?? 0,
+        tiers: piecePricing?.tiers ?? [],
+        stockAvailable: stockAvailable ?? null,
+        imageUrl: imageUrl ?? null,
+      }
+    : null;
 
   async function handleFavorite() {
     if (favPending) return;
@@ -160,22 +167,44 @@ export function ProductCard({
         </div>
 
         <div className="mt-auto space-y-2 pt-3">
-          {!unavailable ? <>
-            <QtyStepper value={quantity} min={moq} compact disabled={isPending}
-              onChange={(next) => { setQuantity(next); setAdded(false); setError(null); }} label={`${name} quantity in pieces`} />
-            <button type="button" onClick={handleQuickAdd} disabled={isPending || pricing?.orderable === false}
-              aria-label={`Add ${quantity} ${name} pieces to cart`}
-              className="flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl bg-action-600 px-1 text-[11px] font-semibold text-white transition hover:bg-action-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 sm:text-xs">
-              {isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : added ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : <ShoppingCart className="h-3.5 w-3.5" aria-hidden="true" />}
-              {isPending ? 'Adding…' : added ? 'Add again' : 'Add to Cart'}
+          {!unavailable ? (
+            <button
+              type="button"
+              onClick={() => {
+                setError(null);
+                setSheetOpen(true);
+              }}
+              aria-haspopup="dialog"
+              aria-label={quantityTriggerLabel(name)}
+              className="flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl bg-action-600 px-1 text-[11px] font-semibold text-white transition hover:bg-action-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action-500 focus-visible:ring-offset-2 sm:text-xs"
+            >
+              {added !== null ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : <ShoppingCart className="h-3.5 w-3.5" aria-hidden="true" />}
+              {added !== null ? `In cart · ${added} pcs` : 'Choose quantity'}
             </button>
-          </> : availability === 'out_of_stock' ? null : <p className="py-1 text-[10px] text-slate-500">Check details for current terms.</p>}
+          ) : availability === 'out_of_stock' ? null : (
+            <p className="py-1 text-[10px] text-slate-500">Check details for current terms.</p>
+          )}
           <Link href={detailsHref} aria-label={`View details for ${name}`} className="flex min-h-11 w-full items-center justify-center rounded-lg border border-slate-200 px-1 text-[11px] font-semibold text-action-700 transition hover:border-action-300 hover:bg-action-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action-500 sm:text-xs">View Details</Link>
-          {added ? <p role="status" className="text-[10px] font-medium text-mint-700">Added to your cart.</p> : null}
+          {added !== null ? <p role="status" className="text-[10px] font-medium text-mint-700">{added} pcs added to your cart.</p> : null}
           {error ? <p role="alert" className="text-[10px] text-error-700">{error}</p> : null}
           {pricing && !pricing.orderable && !unavailable ? <p role="alert" className="text-[10px] text-error-700">{pricing.message}</p> : null}
         </div>
       </div>
+
+      {sheetPack ? (
+        <QuantitySheet
+          open={sheetOpen}
+          onClose={() => setSheetOpen(false)}
+          productName={name}
+          brandName={brandName}
+          gstPercent={gstPercent ?? 0}
+          pack={sheetPack}
+          onAdded={(saved) => {
+            setAdded(saved);
+            setQuantity(saved);
+          }}
+        />
+      ) : null}
     </article>
   );
 }

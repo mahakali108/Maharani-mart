@@ -271,6 +271,11 @@ private fun MobileCartLineDto.toDomain() = CartLine(
   availability = availability,
   orderable = orderable,
   message = message,
+  mrpPaise = mrpPaise,
+  discountPercent = discountPercent,
+  casePricePaise = casePricePaise,
+  appliedTierMinQuantity = appliedTierMinQuantity,
+  tiers = tiers.map { CartTier(minQuantity = it.minQuantity, unitPricePaise = it.unitPricePaise) },
 )
 
 private fun MobileAddressDto.toDomain() = DeliveryAddress(

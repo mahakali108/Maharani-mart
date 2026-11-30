@@ -31,7 +31,9 @@ vi.mock('next/navigation', () => ({
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn(), revalidateTag: vi.fn() }));
 // The create-banner form is a client component built on useFormState; it is
 // irrelevant to the query/error rendering under test, so it is stubbed.
-vi.mock('@/components/admin/banner-form', () => ({ BannerForm: () => null }));
+// The banner studio form is a client component with its own upload action; the
+// page-level assertion is about the list read, so the editor is stubbed.
+vi.mock('@/components/admin/banner-studio-form', () => ({ BannerStudioForm: () => null }));
 
 import { supabaseFixture } from './helpers/supabase-fixture';
 import BannersPage from '@/app/admin/banners/page';
@@ -55,7 +57,7 @@ afterEach(cleanup);
 describe('admin banners list', () => {
   it('reports a failed read instead of showing the empty state', async () => {
     mocks.createClient.mockReturnValue(supabaseFixture({ banners: [], areas: [] }, { banners: FAILURE }));
-    render(await BannersPage());
+    render(await BannersPage({ searchParams: Promise.resolve({}) }));
     expect(screen.getByText('Banners could not be loaded')).toBeDefined();
     expect(screen.getByText(FAILURE)).toBeDefined();
     expect(screen.queryByText('No banners yet')).toBeNull();
@@ -63,7 +65,7 @@ describe('admin banners list', () => {
 
   it('still shows the real empty state when the read succeeds with no rows', async () => {
     mocks.createClient.mockReturnValue(supabaseFixture({ banners: [], areas: [] }));
-    render(await BannersPage());
+    render(await BannersPage({ searchParams: Promise.resolve({}) }));
     expect(screen.getByText('No banners yet')).toBeDefined();
     expect(screen.queryByText('Banners could not be loaded')).toBeNull();
   });

@@ -33,6 +33,10 @@ import { normalizeAvailabilityState } from '@/lib/retailer/availability';
 import { toPaise } from '@/lib/retailer/case-pricing';
 import { resolveMediaUrl } from '@/lib/media/refs';
 import { isBannerVisible, resolveBannerTarget } from '@/lib/retailer/banner-target';
+import { parseBannerLayout } from '@/lib/storefront/banner-design';
+import { bannerPlacementKeys } from '@/lib/storefront/banner-eligibility';
+import { isBannerPlacement } from '@/lib/storefront/banner-placements';
+import { bannerCountdown } from '@/lib/storefront/banner-schedule';
 import type { PricedCatalogCard } from '@/lib/retailer/catalog';
 
 /** The only availability values the customer-facing API may emit. */
@@ -319,6 +323,15 @@ export interface MobileBrandRow {
   id: string;
   name: string;
   logo_url: string | null;
+  /** Presentation columns (0114). Absent until the migration is applied. */
+  cover_url?: string | null;
+  description?: string | null;
+  is_featured?: boolean | null;
+  display_order?: number | null;
+  promo_headline?: string | null;
+  promo_body?: string | null;
+  promo_cta_label?: string | null;
+  promo_link_url?: string | null;
 }
 
 export interface MobileCatalogBrand {
@@ -326,6 +339,17 @@ export interface MobileCatalogBrand {
   name: string;
   logoUrl: string | null;
   productCount: number | null;
+  /** Brand page cover artwork, uploaded by a Super Admin. */
+  coverUrl?: string | null;
+  description?: string | null;
+  /** The Super Admin's own flag — never a computed popularity score. */
+  isFeatured?: boolean;
+  /** Ordering the brand rails use. */
+  displayOrder?: number;
+  promoHeadline?: string | null;
+  promoBody?: string | null;
+  promoCtaLabel?: string | null;
+  promoLinkUrl?: string | null;
 }
 
 export function toMobileBrands(
@@ -337,6 +361,16 @@ export function toMobileBrands(
     name: row.name,
     logoUrl: resolveMediaUrl(row.logo_url),
     productCount: counts === null ? null : counts.get(row.id) ?? 0,
+    // Optional keys: the native client's DTO treats them as nullable with
+    // defaults, so an older project (no 0114) still deserialises.
+    coverUrl: resolveMediaUrl(row.cover_url ?? null),
+    description: row.description ?? null,
+    isFeatured: !!row.is_featured,
+    displayOrder: row.display_order ?? 0,
+    promoHeadline: row.promo_headline ?? null,
+    promoBody: row.promo_body ?? null,
+    promoCtaLabel: row.promo_cta_label ?? null,
+    promoLinkUrl: row.promo_link_url ?? null,
   }));
 }
 
@@ -356,6 +390,28 @@ export interface MobileBannerRow {
   area_id: string | null;
   starts_at: string | null;
   ends_at: string | null;
+  /** Studio columns (0114). Absent until the migration is applied. */
+  image_url_mobile?: string | null;
+  description?: string | null;
+  badge_text?: string | null;
+  alt_text?: string | null;
+  placement?: string | null;
+  overlay_opacity?: number | null;
+  bg_color?: string | null;
+  text_color?: string | null;
+  gradient_from?: string | null;
+  gradient_to?: string | null;
+  show_countdown?: boolean | null;
+  layout?: unknown;
+  /** Studio targeting (0114). Absent on rows written before the studio. */
+  target_devices?: string[] | null;
+  target_audience?: string | null;
+  /** Per-retailer scope (0115). An empty array means every retailer. */
+  target_retailer_ids?: string[] | null;
+  /** Android-specific artwork (0115). Null falls back to the mobile rendition. */
+  image_url_android?: string | null;
+  /** PWA-specific artwork (0115). The web renderer prefers it over `image_url`. */
+  image_url_pwa?: string | null;
 }
 
 export interface MobileBanner {
@@ -366,6 +422,32 @@ export interface MobileBanner {
   ctaLabel: string | null;
   /** Safe navigation target, or null when the stored link is not navigable. */
   linkUrl: string | null;
+  /** 4:3 mobile rendition; the desktop artwork is the fallback. */
+  imageUrlMobile?: string | null;
+  description?: string | null;
+  badgeText?: string | null;
+  /** Accessible label; defaults to the title on the client. */
+  altText?: string | null;
+  /** Which slot this banner fills, so the app can pick its own layout. */
+  placement?: string;
+  /** 0–100. The app draws its own scrim at this opacity. */
+  overlayOpacity?: number;
+  bgColor?: string | null;
+  textColor?: string | null;
+  gradientFrom?: string | null;
+  gradientTo?: string | null;
+  /** Countdown target in epoch milliseconds, or null when none is shown. */
+  countdownEndsAtMs?: number | null;
+  /** Parsed design controls, already validated server-side. */
+  focalX?: number;
+  focalY?: number;
+  zoom?: number;
+  desktopAspect?: number;
+  mobileAspect?: number;
+  radiusPx?: number;
+  textAlign?: string;
+  ctaShape?: string;
+  ctaBg?: string | null;
 }
 
 /**
@@ -378,23 +460,95 @@ export interface MobileBanner {
  *
  * An empty array is a legitimate answer: the app then shows its own fallback
  * rather than a fabricated promotion.
+ *
+ * PLACEMENT AND DEVICE STILL APPLY. This payload feeds the Android HOME
+ * carousel, so a banner an operator scoped to a product page, or restricted to
+ * desktop, or aimed at guests, must not appear there. Before this filter the
+ * app showed every eligible row — which meant a desktop-only promotion rendered
+ * on a phone and a product-page banner appeared on the home screen.
+ *
+ * The home slots are `app_home`, `homepage_hero` and `homepage_secondary`: the
+ * two web hero slots are included because a banner created before the app slot
+ * existed is still meant for "the top of the shop", and excluding them would
+ * empty the app's carousel overnight.
  */
+const MOBILE_HOME_PLACEMENTS = ['app_home', 'homepage_hero', 'homepage_secondary'] as const;
+
 export function toMobileBanners(
   rows: MobileBannerRow[],
   areaId: string | null,
   nowMs: number,
-  siteUrl?: string | null
+  siteUrl?: string | null,
+  /**
+   * The calling app's retailer id. Omit it and a banner scoped to specific
+   * retailers is refused — the safe direction: an unidentified caller must not
+   * be shown a shop's private offer.
+   */
+  retailerId?: string | null
 ): MobileBanner[] {
   return rows
     .filter((banner) => isBannerVisible(banner, areaId, nowMs))
-    .map((banner) => ({
-      id: banner.id,
-      title: banner.title,
-      subtitle: banner.subtitle ?? null,
-      imageUrl: resolveMediaUrl(banner.image_url),
-      ctaLabel: banner.cta_label ?? null,
-      linkUrl: resolveBannerTarget(banner.link_url, siteUrl)?.href ?? null,
-    }));
+    .filter((banner) => {
+      // Placement: the row must claim a home slot. `bannerPlacementKeys` splits
+      // the comma-separated column and defaults a blank value to the hero.
+      const slots = bannerPlacementKeys(banner.placement);
+      if (!slots.some((slot) => (MOBILE_HOME_PLACEMENTS as readonly string[]).includes(slot))) return false;
+
+      // Device: an empty/unreadable list means "every device".
+      const devices = Array.isArray(banner.target_devices) ? banner.target_devices : [];
+      if (devices.length > 0 && !devices.includes('android')) return false;
+
+      // Audience: the app always has a retailer session, so a retailer-only
+      // banner is fine and a guest-only one must not show.
+      if ((banner.target_audience ?? 'all') === 'guest') return false;
+
+      // Per-retailer scope: an empty list means every shop; a non-empty one
+      // admits only those shops and refuses an unidentified caller.
+      const retailerTargets = Array.isArray(banner.target_retailer_ids)
+        ? banner.target_retailer_ids.filter((id): id is string => typeof id === 'string')
+        : [];
+      if (retailerTargets.length > 0 && (!retailerId || !retailerTargets.includes(retailerId))) return false;
+
+      return true;
+    })
+    .map((banner) => {
+      // The SAME parser the web renderer uses. A corrupt `layout` therefore
+      // degrades to the documented 3:1 hero on the app too, instead of throwing
+      // inside the Kotlin decoder.
+      const { layout } = parseBannerLayout(banner.layout, isBannerPlacement(banner.placement) ? banner.placement : 'homepage_hero');
+      const countdown = bannerCountdown({ show_countdown: !!banner.show_countdown, ends_at: banner.ends_at }, nowMs);
+      return {
+        id: banner.id,
+        title: banner.title,
+        subtitle: banner.subtitle ?? null,
+        imageUrl: resolveMediaUrl(banner.image_url),
+        ctaLabel: banner.cta_label ?? null,
+        linkUrl: resolveBannerTarget(banner.link_url, siteUrl)?.href ?? null,
+        // The native app's own rendition wins, then the mobile rendition, then
+        // the desktop image. This mirrors `studio-banner.tsx` on the PWA, so the
+        // two clients make the same choice from the same columns.
+        imageUrlMobile: resolveMediaUrl(banner.image_url_android ?? banner.image_url_mobile ?? null),
+        description: banner.description ?? null,
+        badgeText: banner.badge_text ?? null,
+        altText: banner.alt_text ?? null,
+        placement: isBannerPlacement(banner.placement) ? banner.placement : 'homepage_hero',
+        overlayOpacity: Math.max(0, Math.min(100, Number(banner.overlay_opacity ?? 0) || 0)),
+        bgColor: banner.bg_color ?? null,
+        textColor: banner.text_color ?? null,
+        gradientFrom: banner.gradient_from ?? null,
+        gradientTo: banner.gradient_to ?? null,
+        countdownEndsAtMs: countdown ? Date.parse(countdown.endsAt) : null,
+        focalX: layout.focalX,
+        focalY: layout.focalY,
+        zoom: layout.zoom,
+        desktopAspect: layout.desktopAspect,
+        mobileAspect: layout.mobileAspect,
+        radiusPx: layout.radiusPx,
+        textAlign: layout.textAlign,
+        ctaShape: layout.ctaShape,
+        ctaBg: layout.ctaBg,
+      };
+    });
 }
 
 // ---------------------------------------------------------------------------

@@ -238,6 +238,43 @@ data class PromoBanner(
   val imageUrl: String?,
   val ctaLabel: String?,
   val linkUrl: String?,
+  /**
+   * Phone rendition.
+   *
+   * The banner studio stores a 4:3 mobile crop beside the 3:1 desktop hero so a
+   * phone does not letterbox a wide artwork. The API has always carried it; the
+   * model dropped it, so the carousel could only ever draw the desktop file and
+   * an operator's mobile crop was dead weight. Null falls back to [imageUrl].
+   */
+  val imageUrlMobile: String? = null,
+  /** Merchandising copy from the studio; all optional. */
+  val description: String? = null,
+  val badgeText: String? = null,
+  val altText: String? = null,
+  val placement: String = "homepage_hero",
+  /** 0–100 scrim opacity over the artwork. */
+  val overlayOpacity: Int = 0,
+  val bgColor: String? = null,
+  val textColor: String? = null,
+  val gradientFrom: String? = null,
+  val gradientTo: String? = null,
+  /**
+   * Countdown target in epoch millis, or null when the studio shows none.
+   *
+   * The SERVER already decides whether a countdown applies (it checks the
+   * schedule window in IST), so the app never compares dates itself.
+   */
+  val countdownEndsAtMs: Long? = null,
+  /** Focal point and crop, already resolved server-side. */
+  val focalX: Int = 50,
+  val focalY: Int = 50,
+  val zoom: Int = 100,
+  val desktopAspect: Double = 3.0,
+  val mobileAspect: Double = 1.3333333333333333,
+  val radiusPx: Int = 16,
+  val textAlign: String = "left",
+  val ctaShape: String = "rounded",
+  val ctaBg: String? = null,
 ) {
   /** Only a rooted in-app route is navigable from the native shell. */
   val isNavigable: Boolean get() = linkUrl?.startsWith("/") == true && !linkUrl.startsWith("//")
@@ -271,6 +308,16 @@ data class ProductDetail(
   val id: String,
   val name: String,
   val brandName: String?,
+  /**
+   * The brand's id, used by the product-detail discovery rails to ask the
+   * catalogue for "more from this brand".
+   *
+   * The server has always sent it (`ProductDetailDto.brandId`, filled from
+   * `product.brand_id`); the mapper simply dropped it, so the app could name a
+   * brand but could not ask for its other products without fuzzy-matching the
+   * name. Null when the product has no brand.
+   */
+  val brandId: String? = null,
   val categoryId: String?,
   val categoryName: String?,
   val unit: String,

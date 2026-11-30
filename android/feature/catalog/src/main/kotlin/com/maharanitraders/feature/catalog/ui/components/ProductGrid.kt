@@ -36,21 +36,20 @@ fun LazyGridScope.productCardItems(
   /** Null hides the control: not every grid offers favouriting. */
   onToggleFavorite: ((String) -> Unit)? = null,
   /**
-   * Quick add to the cart, `(packId, quantity)`. Null hides the card's control
-   * entirely — a surface with no cart behind it (or a non-retailer session)
-   * passes null and the cards stay browse-only.
+   * Opens the quantity sheet for this product. Null hides the card's order
+   * control entirely — a surface with no cart behind it (or a non-retailer
+   * session) passes null and the cards stay browse-only.
+   *
+   * THERE IS NO DIRECT-ADD PARAMETER ANY MORE, ON PURPOSE. A grid used to accept
+   * a `(packId, quantity)` quick add and post the MOQ in one tap, which is how
+   * some shelves asked the shopper to choose a quantity and others silently
+   * chose for them. The only way a card can reach the cart now is the sheet, so
+   * "every Add to Cart opens quantity selection" is a property of the type
+   * rather than a rule reviewers have to remember.
    */
-  onQuickAddToCart: ((String, Int) -> Unit)? = null,
-  /** Opens a quantity selector for this product instead of adding its MOQ directly. */
   onSelectQuantity: ((CatalogProduct) -> Unit)? = null,
   /** The pack whose add is in flight, so exactly one card shows a spinner. */
   quickAddPackId: String? = null,
-  /** Null hides the control: not every grid offers comparison. */
-  onToggleCompare: ((String) -> Unit)? = null,
-  /** The products parked in the comparison tray. */
-  compareIds: Set<String> = emptySet(),
-  /** True when the tray has no room left, so a card can say so. */
-  compareFull: Boolean = false,
 ) {
   items(products, key = { it.id }) { product ->
     ProductCard(
@@ -59,21 +58,8 @@ fun LazyGridScope.productCardItems(
       isFavorite = isFavorite(product),
       favoritePending = isFavoritePending(product),
       onToggleFavorite = onToggleFavorite?.let { toggle -> { toggle(product.id) } },
-      onAddToCart = if (onSelectQuantity == null) {
-        onQuickAddToCart?.let { add ->
-          {
-            val pack = product.pack
-            if (pack != null) add(pack.packId, quickAddQuantity(pack))
-          }
-        }
-      } else {
-        null
-      },
       onSelectQuantity = onSelectQuantity?.let { select -> { select(product) } },
       addPending = quickAddPackId != null && quickAddPackId == product.pack?.packId,
-      onToggleCompare = onToggleCompare?.let { toggle -> { toggle(product.id) } },
-      compareSelected = product.id in compareIds,
-      compareFull = compareFull,
       modifier = Modifier.fillMaxWidth(),
     )
   }
@@ -100,16 +86,9 @@ fun ProductGrid(
   isFavorite: (CatalogProduct) -> Boolean = { it.isFavorite },
   isFavoritePending: (CatalogProduct) -> Boolean = { false },
   onToggleFavorite: ((String) -> Unit)? = null,
-  onQuickAddToCart: ((String, Int) -> Unit)? = null,
-  /** Opens a quantity selector for this product instead of adding its MOQ directly. */
+  /** Opens the quantity sheet; the only path from a grid card to the cart. */
   onSelectQuantity: ((CatalogProduct) -> Unit)? = null,
   quickAddPackId: String? = null,
-  /** Null hides the control: not every grid offers comparison. */
-  onToggleCompare: ((String) -> Unit)? = null,
-  /** The products parked in the comparison tray. */
-  compareIds: Set<String> = emptySet(),
-  /** True when the tray has no room left, so a card can say so. */
-  compareFull: Boolean = false,
   /**
    * A slot drawn ABOVE the first card, inside the same scroller.
    *
@@ -137,12 +116,8 @@ fun ProductGrid(
       isFavorite = isFavorite,
       isFavoritePending = isFavoritePending,
       onToggleFavorite = onToggleFavorite,
-      onQuickAddToCart = onQuickAddToCart,
       onSelectQuantity = onSelectQuantity,
       quickAddPackId = quickAddPackId,
-      onToggleCompare = onToggleCompare,
-      compareIds = compareIds,
-      compareFull = compareFull,
     )
     footer?.invoke(this)
   }

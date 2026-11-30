@@ -1,5 +1,6 @@
 package com.maharanitraders.feature.orders
 
+import com.maharanitraders.core.designsystem.countLabel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.maharanitraders.core.common.AppResult
@@ -67,8 +68,8 @@ class SavedCartsViewModel @Inject constructor(
 
   fun restoreCart(id: String) {
     performResult("restore:$id", { repository.restoreSavedCart(id) }) { result ->
-      val suffix = if (result.skippedCount > 0) " ${result.skippedCount} item(s) were skipped because current availability or minimums changed." else ""
-      _state.update { it.copy(message = "${result.restoredCount} item(s) restored to your live cart.$suffix") }
+      val suffix = if (result.skippedCount > 0) " ${countLabel(result.skippedCount, "item")} ${if (result.skippedCount == 1) "was" else "were"} skipped because current availability or minimums changed." else ""
+      _state.update { it.copy(message = "${countLabel(result.restoredCount, "item")} restored to your live cart.$suffix") }
     }
   }
 
@@ -86,7 +87,7 @@ class SavedCartsViewModel @Inject constructor(
   fun restoreItem(itemId: String) {
     performResult("restore-item:$itemId", { repository.restoreSavedItem(itemId) }) { result ->
       val suffix = if (result.skippedCount > 0) " The item was skipped because current availability or minimums changed." else ""
-      _state.update { it.copy(message = "${result.restoredCount} item(s) restored to your live cart.$suffix") }
+      _state.update { it.copy(message = "${countLabel(result.restoredCount, "item")} restored to your live cart.$suffix") }
     }
   }
 

@@ -13,6 +13,7 @@
 export const MEDIA_KINDS = [
   'product-gallery',
   'brand-logo',
+  'brand-cover',
   'category-image',
   'banner',
   'banner-draft',
@@ -57,6 +58,7 @@ const DOC_MIME = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'] as
  *
  *   product-gallery  → products/{productId}/gallery/{uuid}.{ext}
  *   brand-logo       → brands/{brandId}/{uuid}.{ext}
+ *   brand-cover      → brands/{brandId}/cover/{uuid}.{ext}
  *   category-image   → categories/{categoryId}/{uuid}.{ext}
  *   banner           → banners/{bannerId}/{uuid}.{ext}     (`_draft` before the row exists)
  *   banner-draft     → banners/{bannerId}/{uuid}.{ext}     (`_draft` before the row exists; private bucket)
@@ -88,6 +90,19 @@ export const MEDIA_KIND_CONFIG: Record<MediaKind, MediaKindConfig> = {
     maxEdge: 800,
     maxDimension: 10000,
     folder: (ownerId) => `brands/${ownerId ?? '_draft'}`,
+  },
+  'brand-cover': {
+    label: 'Brand cover',
+    // The public cover bucket created by migration 0114. The logo and the cover
+    // are separate buckets on purpose: a wide 16:9 cover and a square logo have
+    // different size ceilings and different audit expectations.
+    bucket: 'brand-covers',
+    maxBytes: 4 * 1024 * 1024,
+    mimeTypes: IMAGE_MIME,
+    private: false,
+    maxEdge: 2000,
+    maxDimension: 10000,
+    folder: (ownerId) => `brands/${ownerId ?? '_draft'}/cover`,
   },
   'category-image': {
     label: 'Category image',

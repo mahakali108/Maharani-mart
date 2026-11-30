@@ -1,4 +1,5 @@
 import 'server-only';
+import { cartPriceFacts, EMPTY_CART_PRICE_FACTS } from '@/lib/mobile/cart-price-facts';
 
 import type { createClient } from '@/lib/supabase/server';
 import type { MobileSession } from '@/lib/mobile/auth';
@@ -68,6 +69,30 @@ export interface MobileCartLine {
   unitsPerCase: number | null;
   unitPricePaise: number | null;
   lineTotalPaise: number | null;
+  /**
+   * The pack's MRP in paise, straight from `product_packs.mrp`. Null when the
+   * operator has not published one — and then no discount is claimed either.
+   */
+  mrpPaise: number | null;
+  /**
+   * Discount off MRP at the CURRENT rate, computed here by the same helper the
+   * catalogue card uses. Null when there is no MRP, when the rate is not below
+   * it, or when the line is not priced (an expired pack has no discount).
+   */
+  discountPercent: number | null;
+  /**
+   * The per-case price actually fed into the pricing engine
+   * (`product_packs.case_price`, else `ptr`, else `base_price`, with any retailer
+   * override applied). This is a real published figure, not `unitPrice × case`.
+   */
+  casePricePaise: number | null;
+  /**
+   * The slab that produced the current rate, if one did. Lets the cart say
+   * "rate applies from 24 pcs" without re-deriving the ladder.
+   */
+  appliedTierMinQuantity: number | null;
+  /** The pack's published slab table, in paise per piece. Empty when it has none. */
+  tiers: Array<{ minQuantity: number; unitPricePaise: number }>;
   gstPercent: number | null;
   availability: 'in_stock' | 'out_of_stock' | 'unknown';
   orderable: boolean;
@@ -256,6 +281,13 @@ export async function loadMobileCart(session: MobileSession): Promise<{
       unitsPerCase: row.units_per_case,
       unitPricePaise: hasValidPriceAndQuantity && pricing ? toPaise(pricing.unitPrice) : null,
       lineTotalPaise: hasValidPriceAndQuantity && pricing ? toPaise(pricing.lineTotal) : null,
+      // Price facts the cart screen is allowed to print. Each is either a value
+      // the engine used or null: the app never derives an MRP, a discount or a
+      // case price on its own. The rules live in `cart-price-facts.ts` so they
+      // can be tested without a database.
+      ...(pack && pricingData && pricing
+        ? cartPriceFacts(pack, product?.id ?? '', pricingData, pricing)
+        : EMPTY_CART_PRICE_FACTS),
       gstPercent: product?.gst_percent ?? null,
       availability,
       orderable,

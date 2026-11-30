@@ -512,7 +512,13 @@ export async function loadMobileHome(
         .from('banners')
         .select('*')
         .eq('is_active', true)
-        .eq('status', 'published');
+        .eq('status', 'published')
+        // Per-retailer scope narrowed in SQL, like the web home: an offer for
+        // other shops needn't travel. `cs` is array containment; the empty list
+        // is matched explicitly because it means "every shop". The authoritative
+        // check is still `toMobileBanners`, which also refuses an unidentified
+        // caller — this filter can only ever narrow.
+        .or(`target_retailer_ids.eq.{},target_retailer_ids.cs.{${session.userId}}`);
       return { data };
     })(),
     // The SAME taxonomy read the catalogue panes use — one query shape, so the
@@ -552,7 +558,8 @@ export async function loadMobileHome(
       (bannerRows ?? []) as MobileBannerRow[],
       areaId,
       nowMs,
-      process.env.NEXT_PUBLIC_SITE_URL ?? null
+      process.env.NEXT_PUBLIC_SITE_URL ?? null,
+      session.userId
     );
   } catch {
     banners = [];

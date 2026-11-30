@@ -27,7 +27,8 @@ name: Native Android Debug APK
 # reproducible — they are simply manual now. Web checks moved to ci.yml, which
 # is the only workflow that runs on normal developer activity.
 #
-#   * the `web` job stays because `android` declares `needs: web`
+#   * the `web` job stays as an independent check; `android` no longer waits on
+#     it, because a web lint failure used to skip the native build entirely
 #   * `production-probe` no longer runs on pull requests; production is probed
 #     by production-health.yml (push to main + daily schedule + manual)
 #
@@ -88,12 +89,25 @@ jobs:
     # but those events must not build an APK or unsigned release artifact.
     # A separate manual dispatch is required for any native investigation.
     if: github.event_name == 'workflow_dispatch'
-    needs: web
+    # Deliberately NOT `needs: web`. The Android build used to be skipped
+    # whenever the web job failed — which is exactly when a native compile error
+    # most needs to be reported. The two are independent checks that happen to
+    # share a workflow, and CI should always report both.
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    # The screenshots this job produces are committed back to the branch: GitHub
+    # redirects artifact AND log downloads to blob storage, so a reviewer working
+    # from a restricted environment cannot fetch them. A commit is the only
+    # evidence route that actually works there.
+    permissions:
+      contents: write
     steps:
       - name: Check out repository
         uses: actions/checkout@v7.0.1
+        with:
+          # Full history is not needed, but the branch tip is: the evidence commit
+          # is pushed back onto this same branch.
+          fetch-depth: 1
 
       - name: Validate Gradle wrapper
         uses: gradle/actions/wrapper-validation@9c971963bec38e04b3d30dcc455b5382be2fdbfb # v6.3.0
@@ -811,6 +825,55 @@ jobs:
           # Keep the PR from filling up with debugging noise: remove any previous
           # comment from this bot that carries the same heading.
           echo "posted diagnostics for ${GITHUB_SHA:0:7} to #$PR"
+
+      - name: Upload rendered screen evidence
+        if: always()
+        uses: actions/upload-artifact@v7.0.1
+        with:
+          name: android-visual-evidence
+          # Rasterised by VisualParityScreenshotTest through Robolectric's native
+          # graphics path. `always()` because a capture is most useful when a
+          # layout elsewhere in the run has just failed.
+          path: android/app/build/visual-evidence
+          if-no-files-found: warn
+          retention-days: 7
+
+      # Artifacts are downloadable only from a machine that can reach GitHub's
+      # blob-storage redirect. This step puts the same PNGs where a reviewer can
+      # actually open them: in the branch, on a path a human can browse.
+      - name: Publish rendered screens into the branch
+        # Not `always()`: a cancelled run can leave a partial folder behind, and
+        # publishing that would silently replace a complete evidence set with one
+        # screen set (which is exactly what happened once).
+        if: success() || failure()
+        run: |
+          set -euo pipefail
+          src="android/app/build/visual-evidence"
+          if [ ! -d "$src" ]; then
+            echo "No screenshots were produced by this run."
+            exit 0
+          fi
+          count=$(find "$src" -name '*.png' | wc -l)
+          echo "Found $count PNG(s)."
+          # A partial run must not overwrite a complete set: 13 single-screen
+          # captures plus 5 screens at 3 widths is the expected shape.
+          if [ "$count" -lt 20 ]; then
+            echo "Only $count PNG(s) — refusing to publish a partial evidence set."
+            exit 0
+          fi
+          dest="docs/evidence/android"
+          mkdir -p "$dest"
+          rm -f "$dest"/*.png
+          cp "$src"/*.png "$dest"/
+          git config user.name "maha-bazar-ci"
+          git config user.email "ci@maharanitraders.invalid"
+          git add "$dest"
+          if git diff --cached --quiet; then
+            echo "Screenshots unchanged since the last run."
+            exit 0
+          fi
+          git commit -m "Refresh rendered Android screens from CI [skip ci]"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
 
       - name: Upload Gradle test and lint reports
         if: always()

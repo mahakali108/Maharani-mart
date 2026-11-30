@@ -26,6 +26,7 @@ export type AccessDecision =
 const REQUIRED_PERMISSION: Record<MediaKind, Permission> = {
   'product-gallery': 'products.edit',
   'brand-logo': 'master_data.manage',
+  'brand-cover': 'master_data.manage',
   'category-image': 'master_data.manage',
   banner: 'banners.manage',
   // Draft artwork is the same privilege as the banner itself: an admin who can

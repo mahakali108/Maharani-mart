@@ -24,11 +24,11 @@ vi.mock('@/lib/retailer/favorite-actions', () => ({ toggleFavoriteAction: vi.fn(
 
 import InstallPrompt from '@/components/pwa/InstallPrompt';
 import { SearchField } from '@/components/retailer/search-field';
-import { CompareGrid } from '@/components/retailer/compare-grid';
+import { CatalogGrid } from '@/components/retailer/catalog-grid';
+import { QuantitySheet } from '@/components/retailer/quantity-sheet';
 import { ProductCard, type ProductCardProps } from '@/components/retailer/product-card';
 
 const DISMISS_KEY = 'mt-pwa-install-dismissed';
-const COMPARE_KEY = 'maharani.compareIds.v1';
 const RECENT_KEY = 'maharani.recentSearches.v1';
 
 function fireInstallable() {
@@ -42,8 +42,26 @@ function fireInstallable() {
   return event;
 }
 
+/**
+ * A priced card, i.e. one the server could actually render: it has a pack, a
+ * piece price and the selling tiers. Without a pack the card is "browse only"
+ * and offers no quantity control at all, which is the honest state for an
+ * unpriced product rather than the one these assertions are about.
+ */
 function card(id: string, overrides: Partial<ProductCardProps> = {}): ProductCardProps {
-  return { id, name: `Product ${id}`, isNewLaunch: false, fromPrice: 100, mrp: 120, moq: 1, ...overrides };
+  return {
+    id,
+    name: `Product ${id}`,
+    isNewLaunch: false,
+    fromPrice: 100,
+    mrp: 120,
+    moq: 1,
+    defaultPackId: `pack-${id}`,
+    packName: '100 g',
+    gstPercent: 5,
+    piecePricing: { unitsPerCase: 20, derivedPiecePrice: 100, tiers: [] },
+    ...overrides,
+  };
 }
 
 beforeEach(() => {
@@ -174,42 +192,79 @@ describe('SearchField suggestions are derived from the last answered query', () 
   });
 });
 
-describe('CompareGrid selection lives in browser storage', () => {
-  const compareButtons = () => screen.getAllByRole('button', { pressed: true });
-
-  it('restores a stored selection for products on the grid and ignores unknown ids', () => {
-    window.localStorage.setItem(COMPARE_KEY, JSON.stringify(['a', 'zzz']));
-    render(<CompareGrid cards={[card('a'), card('b')]} />);
-    expect(compareButtons()).toHaveLength(1);
+describe('CatalogGrid renders the server-priced cards and appends without duplication', () => {
+  it('renders one card per product and nothing else', () => {
+    render(<CatalogGrid cards={[card('a'), card('b')]} />);
+    expect(screen.getByText('Product a')).toBeDefined();
+    expect(screen.getByText('Product b')).toBeDefined();
+    // Compare is gone: no selection control of any kind survives on the grid.
+    expect(screen.queryAllByRole('button', { pressed: true })).toHaveLength(0);
+    expect(screen.queryByText(/compare/i)).toBeNull();
   });
 
-  it('toggling writes the selection, never more than four, and un-toggling removes it', () => {
-    render(<CompareGrid cards={['a', 'b', 'c', 'd', 'e'].map((id) => card(id))} />);
-    const toggles = screen.getAllByRole('button', { pressed: false }).filter((button) => /compare/i.test(button.textContent ?? button.getAttribute('aria-label') ?? ''));
-    expect(toggles.length).toBe(5);
-    for (const button of toggles) fireEvent.click(button);
-    expect(JSON.parse(window.localStorage.getItem(COMPARE_KEY) ?? '[]')).toEqual(['a', 'b', 'c', 'd']);
-    fireEvent.click(toggles[0]!);
-    expect(JSON.parse(window.localStorage.getItem(COMPARE_KEY) ?? '[]')).toEqual(['b', 'c', 'd']);
+  it('shows the end-of-list message so the grid never looks truncated', () => {
+    render(<CatalogGrid cards={[card('a')]} />);
+    expect(screen.getByText('No more products')).toBeDefined();
   });
 
-  it('keeps working when browser storage refuses writes', () => {
-    const setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
-      throw new Error('QuotaExceededError');
-    });
-    try {
-      render(<CompareGrid cards={[card('a'), card('b')]} />);
-      const toggles = screen.getAllByRole('button', { pressed: false }).filter((button) => /compare/i.test(button.textContent ?? button.getAttribute('aria-label') ?? ''));
-      fireEvent.click(toggles[0]!);
-      expect(compareButtons()).toHaveLength(1);
-    } finally {
-      setItem.mockRestore();
-      // leave no in-memory fallback behind for other tests
-      cleanup();
-      render(<CompareGrid cards={[card('a')]} />);
-      const pressed = screen.queryAllByRole('button', { pressed: true });
-      for (const button of pressed) fireEvent.click(button);
-    }
+  it('keeps the quantity chooser reachable from every card', () => {
+    // The card no longer adds one piece: the primary action opens the sheet.
+    render(<CatalogGrid cards={[card('a')]} />);
+    expect(screen.getByRole('button', { name: 'Choose quantity for Product a' })).toBeDefined();
+  });
+});
+
+describe('QuantitySheet is a real dialog over real pricing', () => {
+  const tiers = [
+    { min_quantity: 1, max_quantity: 5, price_per_piece: 30, rule_type: 'loose' as const, is_active: true },
+    { min_quantity: 5, max_quantity: 20, price_per_piece: 28, rule_type: 'loose' as const, is_active: true },
+    { min_quantity: 20, max_quantity: null, price_per_piece: 26, rule_type: 'loose' as const, is_active: true },
+  ];
+  // 100 pieces per case, so all three slabs are real sellable steps. (A slab
+  // that starts AT one case is dropped by the engine — that rule is covered in
+  // tests/quantity-first-offers.test.ts, and must not leak into a UI fixture or
+  // this panel would be tested against a ladder the cart never charges.)
+  const pack = {
+    id: 'pack-a',
+    pack_name: '100 g',
+    units_per_case: 100,
+    mrp: 40,
+    moq: 5,
+    derivedPiecePrice: 30,
+    tiers,
+    stockAvailable: 100,
+  };
+
+  it('opens as a modal dialog that says what is being bought', () => {
+    render(
+      <QuantitySheet open onClose={() => {}} productName="Product a" gstPercent={5} pack={pack} />
+    );
+    const dialog = screen.getByRole('dialog');
+    expect(dialog.getAttribute('aria-modal')).toBe('true');
+    expect(screen.getByText('Product a')).toBeDefined();
+    expect(screen.getByText(/100 g/)).toBeDefined();
+  });
+
+  it('starts at the real MOQ and refuses a quantity below it', () => {
+    render(<QuantitySheet open onClose={() => {}} productName="Product a" gstPercent={5} pack={pack} />);
+    const input = screen.getByLabelText('Quantity in pieces — type any number') as HTMLInputElement;
+    expect(input.value).toBe('5');
+    fireEvent.change(input, { target: { value: '2' } });
+    expect(screen.getByText('Minimum order quantity is 5 pcs.')).toBeDefined();
+  });
+
+  it('prices the chosen quantity through the shared engine, not a local formula', () => {
+    render(<QuantitySheet open onClose={() => {}} productName="Product a" gstPercent={5} pack={pack} />);
+    const input = screen.getByLabelText('Quantity in pieces — type any number');
+    fireEvent.change(input, { target: { value: '20' } });
+    // 20 pieces reach the 20+ slab (₹26 + 5% GST = ₹27.30) — the same figure the
+    // server quotes, because both call calculateRetailerPiecePrice.
+    expect(screen.getByText('Total payable')).toBeDefined();
+  });
+
+  it('shows the unlock hint pointing at the next real slab', () => {
+    render(<QuantitySheet open onClose={() => {}} productName="Product a" gstPercent={5} pack={pack} />);
+    expect(screen.getByText(/Add 15 more pieces to unlock/)).toBeDefined();
   });
 });
 

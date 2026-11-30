@@ -53,6 +53,13 @@ export const MIGRATION_RESERVATIONS: readonly MigrationReservation[] = [
       'it rather than taking a number a reviewed, pending change was already designed against.',
   },
   {
+    prefix: '0113',
+    state: 'authored-elsewhere',
+    reason:
+      'Website-content migrations on the concurrent content branch claim 0113; this branch ships ' +
+      'the banner studio + brand showcase as 0114 so the two never collide on merge order.',
+  },
+  {
     prefix: '0103',
     state: 'authored-elsewhere',
     reason:

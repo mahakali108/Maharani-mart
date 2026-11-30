@@ -2,6 +2,14 @@ import 'server-only';
 
 import type { createClient } from '@/lib/supabase/server';
 import type { PromoBannerData } from '@/components/retailer/promo-carousel';
+import { parseBannerLayout } from '@/lib/storefront/banner-design';
+import { bannerCountdown } from '@/lib/storefront/banner-schedule';
+import {
+  selectEligibleBanners,
+  type BannerViewer,
+  type StoredBanner,
+} from '@/lib/storefront/banner-eligibility';
+import { buildBrandShowcase, type BrandShowcase } from '@/lib/retailer/brand-showcase';
 import type { CategoryCardData } from '@/components/retailer/category-card';
 import type { BrandCardData } from '@/components/retailer/brand-card';
 import { groupOrderLines, type OrderItemQuantityRow } from '@/lib/orders/item-display';
@@ -71,7 +79,14 @@ export interface HomeSchemeRow {
   ends_at: string;
 }
 export interface RetailerHomeData {
+  /** Homepage hero carousel (placement `homepage_hero`). */
   banners: PromoBannerData[];
+  /** Slim strip under the hero (placement `homepage_secondary`). */
+  secondaryBanners: PromoBannerData[];
+  /** Deal rails' own placement, when an operator has filled it. */
+  dealBanners: PromoBannerData[];
+  /** Brand homepage rails, ordered by the Super Admin's presentation controls. */
+  brandShowcase: BrandShowcase;
   categories: CategoryCardData[];
   brands: BrandCardData[];
   products: PricedCatalogCard[];
@@ -183,8 +198,15 @@ export async function loadRetailerHome(
   // visible rows; the schedule is applied below.
   // `status` (0074) gates drafts at the database policy as well as here, so a
   // draft can never leak even if a row is left active.
-  let bannerQuery = supabase.from('banners').select('*').eq('is_active', true).eq('status', 'published');
+  let bannerQuery = supabase.from('banners').select('*').eq('is_active', true).in('status', ['published', 'scheduled']);
   bannerQuery = areaId ? bannerQuery.or(`area_id.is.null,area_id.eq.${areaId}`) : bannerQuery.is('area_id', null);
+  // Per-retailer scope, applied in SQL for the same reason as the area: a banner
+  // meant for other shops should not even cross the wire. `cs` is containment on
+  // the uuid[] index, and the empty-array case is matched explicitly — an empty
+  // list means "every shop", so it must not be filtered out here. The
+  // authoritative check still runs in `retailerTargetMatches` on the rows that
+  // survive; this is a narrowing, never the only gate.
+  bannerQuery = bannerQuery.or(`target_retailer_ids.eq.{},target_retailer_ids.cs.{${retailerId}}`);
 
   const [bannerResult, categoryResult, brandResult, productResult, schemeResult, historyResult, cartResult, favoriteIds, taxonomyCounts, topSalesResult, experience] = await Promise.all([
     bannerQuery.order('sort_order').order('id').returns<(PromoBannerData & ScheduledBanner)[]>(),
@@ -194,8 +216,23 @@ export async function loadRetailerHome(
     // The counts are derived from real product rows below.
     supabase.from('categories').select('id, name, image_url, parent_id, compliance_scope')
       .eq('is_active', true).order('sort_order').returns<HomeCategoryRow[]>(),
-    supabase.from('brands').select('id, name, logo_url')
-      .eq('is_active', true).order('name').returns<BrandCardData[]>(),
+    supabase.from('brands')
+      .select('id, name, logo_url, cover_url, description, is_featured, display_order, promo_headline, promo_body, promo_cta_label, promo_link_url, created_at')
+      .eq('is_active', true)
+      .order('is_featured', { ascending: false })
+      .order('display_order')
+      .order('name')
+      .returns<(BrandCardData & {
+        cover_url: string | null;
+        description: string | null;
+        is_featured: boolean | null;
+        display_order: number | null;
+        promo_headline: string | null;
+        promo_body: string | null;
+        promo_cta_label: string | null;
+        promo_link_url: string | null;
+        created_at: string | null;
+      })[]>(),
     supabase.from('products').select(PRODUCT_CARD_SELECT).eq('is_active', true)
       .order('created_at', { ascending: false }).order('id').limit(80).returns<CatalogProductRow[]>(),
     // Same active/in-window rules as the retailer Schemes page — real rows only.
@@ -323,17 +360,63 @@ export async function loadRetailerHome(
         .slice(0, 8)
     : [];
 
+  // EVERY placement goes through the one eligibility rule. A row created before
+  // 0114 has an all-default placement of `homepage_hero`, so the hero list is
+  // identical to what it was.
+  const bannerViewer: BannerViewer = { isRetailer: true, areaId, device: 'desktop', surface: 'web', retailerId };
+  // `isBannerVisible` is still the single schedule/area gate for every placement;
+  // `selectEligibleBanners` only adds the placement/device/audience filters on top
+  // of rows this gate already accepted.
+  const bannerRows = (bannerResult.error ? [] : ((bannerResult.data ?? []) as unknown as StoredBanner[])).filter(
+    (banner) => isBannerVisible(banner, areaId, now.getTime())
+  );
+  const nowMs = now.getTime();
+  const toPromo = (banner: StoredBanner): PromoBannerData => {
+    const record = banner as unknown as Record<string, unknown>;
+    const placement = typeof record.placement === 'string' ? record.placement : 'homepage_hero';
+    return {
+      id: banner.id,
+      title: String(record.title ?? ''),
+      subtitle: (record.subtitle as string | null) ?? null,
+      description: (record.description as string | null) ?? null,
+      badge_text: (record.badge_text as string | null) ?? null,
+      alt_text: (record.alt_text as string | null) ?? null,
+      image_url: String(record.image_url ?? ''),
+      image_url_mobile: (record.image_url_mobile as string | null) ?? null,
+      // Prefer the PWA rendition when the operator supplied one; it wins over
+      // both the desktop and the bare mobile file (see PromoBannerData).
+      image_url_pwa: (record.image_url_pwa as string | null) ?? null,
+      cta_label: (record.cta_label as string | null) ?? null,
+      link_url: resolveBannerTarget(record.link_url as string | null, siteUrl)?.href ?? null,
+      layout: parseBannerLayout(record.layout, placement.split(',')[0] as never).layout,
+      bg_color: (record.bg_color as string | null) ?? null,
+      text_color: (record.text_color as string | null) ?? null,
+      gradient_from: (record.gradient_from as string | null) ?? null,
+      gradient_to: (record.gradient_to as string | null) ?? null,
+      overlay_opacity: Number(record.overlay_opacity ?? 0) || null,
+      countdown: bannerCountdown({ show_countdown: !!record.show_countdown, ends_at: record.ends_at as string | null }, nowMs),
+      placement,
+    };
+  };
+
   return {
-    banners: (bannerResult.error ? [] : bannerResult.data ?? [])
-      .filter((banner) => isBannerVisible(banner, areaId, now.getTime()))
-      .map((banner) => ({ id: banner.id, title: banner.title, subtitle: banner.subtitle,
-        image_url: banner.image_url, cta_label: banner.cta_label,
-        link_url: resolveBannerTarget(banner.link_url, siteUrl)?.href ?? null })),
+    banners: selectEligibleBanners(bannerRows, 'homepage_hero', bannerViewer, nowMs).map(toPromo),
+    secondaryBanners: selectEligibleBanners(bannerRows, 'homepage_secondary', bannerViewer, nowMs, 3).map(toPromo),
+    dealBanners: selectEligibleBanners(bannerRows, 'deals', bannerViewer, nowMs, 2).map(toPromo),
     categories: homeCategories(rawCategories, taxonomyCounts?.categories ?? null),
     brands: (brandResult.error ? [] : brandResult.data ?? []).map((brand) => ({
       id: brand.id, name: brand.name, logo_url: brand.logo_url,
       productCount: countFor(taxonomyCounts?.brands ?? null, brand.id) ?? undefined,
     })),
+    // The rails are the SAME rows in different orders; nothing is invented to
+    // fill one. A count that could not be read stays `null` (unknown), not zero.
+    brandShowcase: buildBrandShowcase(
+      (brandResult.error ? [] : brandResult.data ?? []) as never,
+      new Map(((brandResult.data ?? []) as { id: string }[]).map((brand) => [
+        brand.id,
+        countFor(taxonomyCounts?.brands ?? null, brand.id),
+      ]))
+    ),
     products: discoveryCards,
     frequent: frequentIds.map((id) => cardById.get(id)).filter((card): card is PricedCatalogCard => !!card),
     bestSellers,

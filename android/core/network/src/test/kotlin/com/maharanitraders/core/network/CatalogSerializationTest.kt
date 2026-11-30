@@ -232,6 +232,56 @@ class CatalogSerializationTest {
   }
 
   @Test
+  fun `keeps the studio payload on a banner instead of discarding it`() {
+    // Regression: `PromoBanner` used to declare six fields while the DTO carried
+    // the whole studio payload, and the mapper dropped the rest — so on Android
+    // the operator's mobile crop, countdown and layout never reached the UI.
+    val body = """
+      {
+        "data": {
+          "banners": [
+            { "id": "b1", "title": "Diwali deals",
+              "imageUrl": "https://cdn.test/banners/d.webp",
+              "imageUrlMobile": "https://cdn.test/banners/d-mobile.webp",
+              "description": "Slab rates on staples",
+              "badgeText": "12% off",
+              "altText": "Diwali artwork",
+              "placement": "app_home",
+              "overlayOpacity": 35,
+              "countdownEndsAtMs": 1790000000000,
+              "focalX": 40, "focalY": 60, "zoom": 120,
+              "desktopAspect": 3.0, "mobileAspect": 1.3333333333333333,
+              "radiusPx": 20, "textAlign": "center",
+              "ctaShape": "pill", "ctaBg": "#8B1E4B",
+              "linkUrl": "/retailer/catalog" }
+          ],
+          "products": []
+        },
+        "requestId": "home-studio"
+      }
+    """.trimIndent()
+
+    val banner = json.decodeFromString(ApiEnvelope.serializer(RetailerHomeDto.serializer()), body)
+      .data.banners.single()
+
+    // The four fields the carousel needs to draw the right artwork and copy.
+    assertEquals("https://cdn.test/banners/d-mobile.webp", banner.imageUrlMobile)
+    assertEquals("Slab rates on staples", banner.description)
+    assertEquals("12% off", banner.badgeText)
+    assertEquals("app_home", banner.placement)
+    // The layout half of the payload survives decoding.
+    assertEquals(35, banner.overlayOpacity)
+    assertEquals(1790000000000L, banner.countdownEndsAtMs)
+    assertEquals(40, banner.focalX)
+    assertEquals(60, banner.focalY)
+    assertEquals(120, banner.zoom)
+    assertEquals(20, banner.radiusPx)
+    assertEquals("center", banner.textAlign)
+    assertEquals("pill", banner.ctaShape)
+    assertEquals("#8B1E4B", banner.ctaBg)
+  }
+
+  @Test
   fun `parses the taxonomy envelopes`() {
     val categories = json.decodeFromString(
       ApiEnvelope.serializer(CatalogCategoriesDto.serializer()),

@@ -118,8 +118,26 @@ class RetailerRenderedLayoutTest {
   private fun detailChecks(width: Int) {
     val detailPack = ProductPackDetail("pack", "1 kg pouch", 12, 6, true, 12500, 75000, 5.0, 15000, 150000,
       emptyList(), PackAvailability.IN_STOCK, true, emptyList(), null)
-    val detail = ProductDetail("p1", "Long product detail name", "Test supplier", "category", "Staples", "kg", null,
-      5.0, 2, false, false, false, emptyList(), listOf(detailPack))
+    // Named arguments on purpose: this model grows (it just gained `brandId` for
+    // the discovery rails), and a positional call silently re-binds every field
+    // after the insertion point.
+    val detail = ProductDetail(
+      id = "p1",
+      name = "Long product detail name",
+      brandName = "Test supplier",
+      brandId = "brand-test",
+      categoryId = "category",
+      categoryName = "Staples",
+      unit = "kg",
+      hsnCode = null,
+      gstPercent = 5.0,
+      leadTimeDays = 2,
+      isNewLaunch = false,
+      isFavorite = false,
+      hasOffer = false,
+      images = emptyList(),
+      packs = listOf(detailPack),
+    )
     render(width) {
       ProductDetailContent(ProductDetailUiState(loading = false, detail = detail), {}, {}, {}, { _, _ -> }, true)
     }
@@ -131,8 +149,26 @@ class RetailerRenderedLayoutTest {
   @Composable private fun detailFixture() {
     val detailPack = ProductPackDetail("pack", "1 kg pouch", 12, 6, true, 12500, 75000, 5.0, 15000, 150000,
       emptyList(), PackAvailability.IN_STOCK, true, emptyList(), null)
-    val detail = ProductDetail("p1", "Long product detail name", "Test supplier", "category", "Staples", "kg", null,
-      5.0, 2, false, false, false, emptyList(), listOf(detailPack))
+    // Named arguments on purpose: this model grows (it just gained `brandId` for
+    // the discovery rails), and a positional call silently re-binds every field
+    // after the insertion point.
+    val detail = ProductDetail(
+      id = "p1",
+      name = "Long product detail name",
+      brandName = "Test supplier",
+      brandId = "brand-test",
+      categoryId = "category",
+      categoryName = "Staples",
+      unit = "kg",
+      hsnCode = null,
+      gstPercent = 5.0,
+      leadTimeDays = 2,
+      isNewLaunch = false,
+      isFavorite = false,
+      hasOffer = false,
+      images = emptyList(),
+      packs = listOf(detailPack),
+    )
     ProductDetailContent(ProductDetailUiState(loading = false, detail = detail), {}, {}, {}, { _, _ -> }, true)
   }
   private fun quoteChecks(width: Int) {
@@ -217,7 +253,15 @@ class RetailerRenderedLayoutTest {
               tab = if(route == MaharaniRoutes.CATEGORIES) CatalogTab.CATEGORIES else if(route == MaharaniRoutes.BRANDS) CatalogTab.BRANDS else CatalogTab.PRODUCTS),
             onSearchChange = {}, onSelectTab = { navigate(if(it == CatalogTab.CATEGORIES) MaharaniRoutes.CATEGORIES else if(it == CatalogTab.BRANDS) MaharaniRoutes.BRANDS else MaharaniRoutes.CATALOG) },
             onSelectCategory = { navigate(MaharaniRoutes.CATALOG) }, onSelectSort = {}, onToggleInStock = {}, onClearBrand = {}, onClearFilters = {}, onRetry = {}, onLoadMore = {},
-            onOpenProduct = { navigate(MaharaniRoutes.productDetail(it)) })
+            onOpenProduct = { navigate(MaharaniRoutes.productDetail(it)) },
+            // The catalogue draws its own header now, so the account and
+            // notification controls the shell's bar used to carry are part of the
+            // screen. A stub that omitted them would be testing a screen that no
+            // longer exists.
+            unreadCount = 2,
+            onOpenDrawer = {},
+            onOpenNotifications = { navigate(MaharaniRoutes.NOTIFICATIONS) },
+            onOpenAccount = { navigate(MaharaniRoutes.ACCOUNT) })
           MaharaniRoutes.CART -> cart()
           MaharaniRoutes.ORDERS -> OrderHistoryContent(OrderHistoryUiState(loading = false, orders = listOf(order)), {}, {}, {})
           MaharaniRoutes.ACCOUNT -> AccountScreen(snapshot, {})

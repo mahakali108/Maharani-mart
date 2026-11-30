@@ -61,7 +61,7 @@ fun BrandSplash() {
       .background(
         Brush.verticalGradient(
           colors = listOf(
-            Color(0xFFE6008D),
+            MaharaniPalette.BrandMagenta,
             MaharaniPalette.ActionPrimary,
             MaharaniPalette.Violet800,
           ),

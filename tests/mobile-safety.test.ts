@@ -33,7 +33,8 @@ const NEW_COMPONENTS = [
   'components/retailer/notification-prefs-form.tsx',
   'components/retailer/product-feedback.tsx',
   'components/retailer/bulk-order-panel.tsx',
-  'components/retailer/compare-grid.tsx',
+  'components/retailer/catalog-grid.tsx',
+  'components/retailer/quantity-sheet.tsx',
 ];
 
 const NEW_PAGES = [
@@ -87,9 +88,9 @@ describe('mobile safety of the premium upgrade surface', () => {
   });
 
   it('every new component/page stays inside the 320px viewport without overflow widths', () => {
-    // compare-grid's min-w-[480px] is the comparison TABLE inside the sheet,
-    // which scrolls within its own overflow-auto container (asserted below).
-    const CONTAINED_SCROLL_ALLOWLIST = new Map([['components/retailer/compare-grid.tsx', new Set(['min-w-[480px]'])]]);
+    // Nothing in this set needs a contained-scroll exception any more: the
+    // comparison table (the only entry that ever had one) was removed.
+    const CONTAINED_SCROLL_ALLOWLIST = new Map<string, Set<string>>();
     for (const file of [...NEW_COMPONENTS, ...NEW_PAGES]) {
       const allow = CONTAINED_SCROLL_ALLOWLIST.get(file) ?? new Set<string>();
       const violations = violationsFor(read(file)).filter((token) => !allow.has(token));
@@ -97,25 +98,31 @@ describe('mobile safety of the premium upgrade surface', () => {
     }
   });
 
-  it('dialogs and the compare table never exceed the viewport; they scroll within', () => {
+  it('dialogs and the quantity sheet never exceed the viewport; they scroll within', () => {
     const feedback = read('components/retailer/product-feedback.tsx');
     expect(feedback).toMatch(/max-h-\[85dvh\]/);
     expect(feedback).toContain('overflow-y-auto');
     expect(feedback).toContain('w-full max-w-md');
 
-    const compare = read('components/retailer/compare-grid.tsx');
-    expect(compare).toMatch(/max-h-\[88dvh\]/);
-    expect(compare).toContain('overflow-auto');
-    // The comparison table scrolls INSIDE the sheet — the page never does.
-    expect(compare).toContain('min-w-[480px]');
+    // The quantity sheet replaced the comparison sheet as the modal that has to
+    // fit a phone: it caps its height, scrolls its body and pads the safe area.
+    const sheet = read('components/retailer/quantity-sheet.tsx');
+    expect(sheet).toMatch(/max-h-\[92vh\]/);
+    expect(sheet).toContain('overflow-y-auto');
+    expect(sheet).toContain('safe-area-inset-bottom');
+    expect(sheet).toContain('w-full');
 
     const bulk = read('components/retailer/bulk-order-panel.tsx');
     expect(bulk).not.toMatch(/overflow-x-auto/);
   });
 
-  it('the compare tray clears the bottom navigation with safe-area padding', () => {
-    const compare = read('components/retailer/compare-grid.tsx');
-    expect(compare).toContain('bottom-[calc(4.75rem+env(safe-area-inset-bottom))]');
+  it('no storefront surface reserves space for a comparison tray any more', () => {
+    // Compare was removed app-wide; the fixed strip it used to occupy must not
+    // come back as dead padding either. A removed feature should give the space
+    // back, not leave a reserved band.
+    const grid = read('components/retailer/catalog-grid.tsx');
+    expect(grid).not.toMatch(/compare/i);
+    expect(grid).not.toContain('bottom-[calc(4.75rem+env(safe-area-inset-bottom))]');
   });
 
   it('the Android app is native Compose, not a WebView wrapper (wrapper retired)', () => {

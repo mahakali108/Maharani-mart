@@ -212,6 +212,21 @@ kotlin {
   }
 }
 
+/**
+ * `VisualParityScreenshotTest` rasterises real Compose surfaces with
+ * `captureToImage()`. Under Robolectric that goes through PixelCopy, which only
+ * has a usable renderer when this property selects the hardware implementation;
+ * without it the capture throws and the evidence artifact holds nothing but the
+ * failure note. The graphics *mode* is set separately by `@GraphicsMode(NATIVE)`.
+ *
+ * Configured on the `Test` task rather than through `testOptions.unitTests.all`
+ * because that DSL surface is not available on every AGP line we build with,
+ * and a missing symbol there breaks configuration for the whole module.
+ */
+tasks.withType<Test>().configureEach {
+  systemProperty("robolectric.pixelCopyRenderMode", "hardware")
+}
+
 dependencies {
   implementation(project(":core:common"))
   implementation(project(":core:model"))
@@ -234,6 +249,7 @@ dependencies {
   implementation(libs.androidx.hilt.navigation.compose)
 
   implementation(libs.androidx.compose.ui)
+  implementation(libs.androidx.compose.animation)
   implementation(libs.androidx.compose.ui.graphics)
   implementation(libs.androidx.compose.ui.tooling.preview)
   implementation(libs.androidx.compose.foundation)

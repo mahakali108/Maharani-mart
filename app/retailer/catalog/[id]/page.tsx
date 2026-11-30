@@ -27,6 +27,8 @@ import {
   variantGalleryImages,
 } from '@/lib/retailer/variants';
 import { PackSelector } from '@/components/retailer/pack-selector';
+import { BannerSlot } from '@/components/retailer/banner-slot';
+import { loadPlacementBanners } from '@/lib/retailer/placement-banners';
 import { RetailerPriceSchedule } from '@/components/retailer/pricing-schedule';
 import { VariantSwitcher } from '@/components/retailer/variant-switcher';
 import { FavoriteToggle } from '@/components/retailer/favorite-toggle';
@@ -457,6 +459,18 @@ export default async function ProductDetailPage({ params: paramsPromise }: { par
   const galleryAlt = canonicalProductName;
 
   const hasCartItems = (cartSummary?.itemCount ?? 0) > 0;
+
+  // The `product` slot: a promotions strip for this product (or an unscoped one
+  // that runs on every product page). It sits BELOW the buy box in the document,
+  // so it can never push the price and Add button off the first screen.
+  const productBanners = await loadPlacementBanners(supabase, {
+    placement: 'product',
+    areaId: retailer?.area_id ?? null,
+    retailerId: user.id,
+    context: { productId: product.id },
+    limit: 3,
+  });
+
   return (
     <div
       className={cn(
@@ -805,6 +819,16 @@ export default async function ProductDetailPage({ params: paramsPromise }: { par
           </details>
         </div>
       </div>
+
+      {/* Product-slot promotion. Deliberately after the buy box: a campaign
+          strip must never displace the price and the quantity chooser. */}
+      {productBanners.length > 0 ? (
+        <BannerSlot
+          banners={productBanners.map((banner) => ({ ...banner, placement: 'product' }))}
+          compact
+          className="overflow-hidden rounded-2xl"
+        />
+      ) : null}
 
       {/* 8. PEOPLE ALSO BOUGHT / RECOMMENDATIONS */}
       <section aria-label="Product recommendations" className="space-y-5 pt-2">

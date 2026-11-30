@@ -68,6 +68,18 @@ class FakeCatalogApi : MaharaniApi {
   val productPages: ArrayDeque<ApiEnvelope<List<CatalogProductDto>>> = ArrayDeque()
   var nextProductFailure: Throwable? = null
 
+  /**
+   * Optional per-query responder, used when a test needs the answer to depend on
+   * WHICH list was asked for rather than on call order.
+   *
+   * The product-detail discovery rails issue three concurrent list requests; a
+   * single shared queue would make the assertion depend on whichever coroutine
+   * happened to run first. With a responder each rail's answer is fixed by its
+   * query, so the test states the rule instead of the scheduling. When null the
+   * existing queue behaviour is unchanged.
+   */
+  var productResponder: ((ProductRequest) -> ApiEnvelope<List<CatalogProductDto>>)? = null
+
   var homeResult: ApiEnvelope<RetailerHomeDto> = ApiEnvelope(RetailerHomeDto())
   var nextHomeFailure: Throwable? = null
 
@@ -152,6 +164,8 @@ class FakeCatalogApi : MaharaniApi {
       ),
     )
     nextProductFailure?.let { throw it }
+    val request = productRequests.last()
+    productResponder?.let { responder -> return responder(request) }
     return productPages.removeFirstOrNull() ?: ApiEnvelope(emptyList(), page = PageDto(hasMore = false))
   }
 

@@ -5,12 +5,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -22,7 +18,11 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.maharanitraders.core.designsystem.components.MahaAuthScaffold
+import com.maharanitraders.core.designsystem.components.MahaGradientButton
 import com.maharanitraders.core.designsystem.components.TertiaryAction
+import com.maharanitraders.core.designsystem.components.mahaFieldColors
+import com.maharanitraders.core.designsystem.components.mahaFieldShape
 
 object ForgotPasswordTags {
   const val TITLE = "forgot_password_title"
@@ -56,28 +56,14 @@ fun ForgotPasswordScreen(
     return
   }
 
-  Column(
-    modifier = modifier
-      .fillMaxSize()
-      .verticalScroll(rememberScrollState())
-      .padding(24.dp),
-    verticalArrangement = Arrangement.Center,
-    horizontalAlignment = Alignment.CenterHorizontally,
+  MahaAuthScaffold(
+    title = "Forgot password?",
+    subtitle = "Enter the email your shop account uses and we'll send you a secure " +
+      "link to set a new password.",
+    onBack = onBackToLogin,
+    titleTestTag = ForgotPasswordTags.TITLE,
+    modifier = modifier.fillMaxSize(),
   ) {
-    Text(
-      text = "Forgot password?",
-      style = MaterialTheme.typography.headlineSmall,
-      textAlign = TextAlign.Center,
-      modifier = Modifier.testTag(ForgotPasswordTags.TITLE),
-    )
-    Text(
-      text = "Enter the email your shop account uses and we'll send you a secure link to set a new password.",
-      style = MaterialTheme.typography.bodyMedium,
-      color = MaterialTheme.colorScheme.onSurfaceVariant,
-      textAlign = TextAlign.Center,
-      modifier = Modifier.padding(top = 4.dp, bottom = 24.dp),
-    )
-
     OutlinedTextField(
       value = state.email,
       onValueChange = onEmailChange,
@@ -90,6 +76,8 @@ fun ForgotPasswordScreen(
         imeAction = ImeAction.Done,
       ),
       keyboardActions = KeyboardActions(onDone = { if (state.canSubmit) onSubmit() }),
+      shape = mahaFieldShape(),
+      colors = mahaFieldColors(),
       modifier = Modifier
         .fillMaxWidth()
         .testTag(ForgotPasswordTags.EMAIL),
@@ -108,23 +96,14 @@ fun ForgotPasswordScreen(
       )
     }
 
-    Button(
+    MahaGradientButton(
+      text = if (state.submitting) "Sending…" else "Email me the reset link",
       onClick = onSubmit,
       enabled = state.canSubmit,
-      modifier = Modifier
-        .fillMaxWidth()
-        .padding(top = 20.dp)
-        .testTag(ForgotPasswordTags.SUBMIT),
-    ) {
-      if (state.submitting) {
-        CircularProgressIndicator(
-          modifier = Modifier.padding(end = 8.dp),
-          strokeWidth = 2.dp,
-          color = MaterialTheme.colorScheme.onPrimary,
-        )
-      }
-      Text(if (state.submitting) "Sending…" else "Email me the reset link")
-    }
+      loading = state.submitting,
+      modifier = Modifier.padding(top = 20.dp),
+      testTag = ForgotPasswordTags.SUBMIT,
+    )
 
     TertiaryAction(
       label = "Back to sign in",
@@ -151,20 +130,12 @@ private fun ResetSentContent(
   onBackToLogin: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
-  Column(
-    modifier = modifier
-      .fillMaxSize()
-      .verticalScroll(rememberScrollState())
-      .padding(24.dp),
-    verticalArrangement = Arrangement.Center,
-    horizontalAlignment = Alignment.CenterHorizontally,
+  MahaAuthScaffold(
+    title = "Check your email",
+    onBack = onBackToLogin,
+    titleTestTag = ForgotPasswordTags.SENT_TITLE,
+    modifier = modifier.fillMaxSize(),
   ) {
-    Text(
-      text = "Check your email",
-      style = MaterialTheme.typography.headlineSmall,
-      textAlign = TextAlign.Center,
-      modifier = Modifier.testTag(ForgotPasswordTags.SENT_TITLE),
-    )
     Text(
       text = "If an account exists for ${email.trim()}, you will receive a password reset " +
         "link shortly.",
@@ -184,14 +155,11 @@ private fun ResetSentContent(
         .padding(top = 12.dp)
         .testTag(ForgotPasswordTags.SENT_DETAIL),
     )
-    Button(
+    MahaGradientButton(
+      text = "Back to sign in",
       onClick = onBackToLogin,
-      modifier = Modifier
-        .fillMaxWidth()
-        .padding(top = 24.dp)
-        .testTag(ForgotPasswordTags.BACK_TO_LOGIN),
-    ) {
-      Text("Back to sign in")
-    }
+      modifier = Modifier.padding(top = 24.dp),
+      testTag = ForgotPasswordTags.BACK_TO_LOGIN,
+    )
   }
 }

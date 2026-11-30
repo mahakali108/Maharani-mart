@@ -133,6 +133,19 @@ describe('loadMobileCart', () => {
     });
     // Prices are integers in paise — a float here would drift the cart total.
     expect(Number.isInteger(line.unitPricePaise)).toBe(true);
+
+    // ---- the price facts the cart row prints (added with the redesign) ----
+    //
+    // Every one of these is a value the pricing engine used. The pack fixture is
+    // MRP ₹1,500, case ₹1,200 for 12 pieces, one tier at ₹100/piece from 1 piece,
+    // and the saved line is 6 pieces, so:
+    expect(line.mrpPaise).toBe(150000);
+    // ((1500 - 100) / 1500) * 100 = 93.33 → 93, by the same helper the card uses.
+    expect(line.discountPercent).toBe(93);
+    // The published per-case price — NOT unitPrice × unitsPerCase.
+    expect(line.casePricePaise).toBe(120000);
+    expect(line.appliedTierMinQuantity).toBe(1);
+    expect(line.tiers).toEqual([{ minQuantity: 1, unitPricePaise: 10000 }]);
     expect(Number.isInteger(line.lineTotalPaise)).toBe(true);
   });
 

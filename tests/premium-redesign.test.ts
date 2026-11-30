@@ -22,15 +22,15 @@ describe('premium palette — shared pastel Maharani system', () => {
     semantic: Record<string, { ref: string }>;
   };
 
-  it('documents 117 palette values in 12 families and 39 semantic aliases', () => {
+  it('documents 128 palette values in 13 families and 40 semantic aliases', () => {
     const paletteCount = Object.values(registry.families).reduce(
       (count, family) => count + Object.keys(family.tokens).length,
       0,
     );
-    expect(Object.keys(registry.families)).toHaveLength(12);
-    expect(paletteCount).toBe(117);
-    expect(Object.keys(registry.semantic)).toHaveLength(39);
-    expect(read('docs/design-system.md')).toContain('117 documented palette tokens across 12 coherent families');
+    expect(Object.keys(registry.families)).toHaveLength(13);
+    expect(paletteCount).toBe(128);
+    expect(Object.keys(registry.semantic)).toHaveLength(40);
+    expect(read('docs/design-system.md')).toContain('128 documented palette tokens across 13 coherent families');
   });
 
   it('resolves primary and action to the same documented violet token', () => {

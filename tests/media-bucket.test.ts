@@ -65,6 +65,9 @@ describe('category image storage bucket — single canonical name', () => {
       ...insertedBucketIds(read('supabase/migrations/0045_delivery_payment_proof_buckets.sql')),
       ...insertedBucketIds(read('supabase/migrations/0059_supplier_applications.sql')),
       ...insertedBucketIds(read('supabase/migrations/0077_banner_draft_artwork.sql')),
+      // 0114 (banner studio / brand showcase) adds the public `brand-covers`
+      // bucket used by the brand showcase editor and the storefront rails.
+      ...insertedBucketIds(read('supabase/migrations/0114_banner_studio_brand_showcase.sql')),
     ]);
     for (const config of Object.values(MEDIA_KIND_CONFIG)) {
       expect(created, `bucket ${config.bucket}`).toContain(config.bucket);

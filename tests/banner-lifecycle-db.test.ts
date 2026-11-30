@@ -60,8 +60,11 @@ describe('0074 banner lifecycle', () => {
   });
 
   it('rejects any status outside draft/published', async () => {
+    // 0074's CHECK allows exactly ('draft','published'); 0114 (a later migration)
+    // widens it to scheduled/archived. This suite stops at 0074, so the value
+    // that must fail here is one no later migration introduces either.
     const message = await errorOf(db, 'service', (tx) =>
-      tx.query(`insert into banners (title, image_url, status) values ('Bad', '/x.png', 'archived')`),
+      tx.query(`insert into banners (title, image_url, status) values ('Bad', '/x.png', 'rejected')`),
     );
     expect(message).toContain('banners_status_check');
   });

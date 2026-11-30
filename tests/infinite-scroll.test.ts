@@ -292,7 +292,7 @@ const ADDITIONAL_SOURCES: Record<string, string[]> = {
   'app/admin/inventory/ledger/page.tsx': ['components/inventory/stock-ledger-list.tsx'],
   'app/staff/inventory/ledger/page.tsx': ['components/inventory/stock-ledger-list.tsx'],
   'app/admin/products/page.tsx': ['components/admin/product-bulk-panel.tsx'],
-  'app/retailer/catalog/page.tsx': ['components/retailer/compare-grid.tsx'],
+  'app/retailer/catalog/page.tsx': ['components/retailer/catalog-grid.tsx'],
   'app/retailer/notifications/page.tsx': ['components/retailer/notification-list.tsx'],
   'app/retailer/account/ledger/page.tsx': ['components/retailer/wallet-ledger-list.tsx'],
   'app/retailer/brands/[id]/page.tsx': ['lib/retailer/brand-detail.ts'],

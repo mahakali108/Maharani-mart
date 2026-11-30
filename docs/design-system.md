@@ -24,7 +24,7 @@ Neutral ivory and crisp white surfaces remain the default page and card canvas i
 
 ## Palette families
 
-The registry contains **117 documented palette tokens across 12 coherent families** plus **39 semantic role aliases**. The scales are options for components, not a palette to display all at once.
+The registry contains **128 documented palette tokens across 13 coherent families** plus **40 semantic role aliases**. The scales are options for components, not a palette to display all at once.
 
 | Family | Purpose | Common use |
 | --- | --- | --- |

@@ -219,7 +219,10 @@ describe('home Supabase query contracts (mocked, not live RLS)', () => {
     expect(home.banners.map((item) => item.id)).toEqual(['priority-3', 'priority-3-b', 'priority-20']);
     const query = db.queries.find((item) => item.table === 'banners');
     expect(query?.filters).toContainEqual({ op: 'eq', column: 'is_active', value: true });
-    expect(query?.filters).toContainEqual({ op: 'eq', column: 'status', value: 'published' });
+    // `scheduled` is included on purpose: a banner whose window has opened is
+    // published by `deriveBannerStatus`, while a draft can never appear because
+    // it is not in this list (and the DB policy refuses it too).
+    expect(query?.filters).toContainEqual({ op: 'in', column: 'status', value: ['published', 'scheduled'] });
   });
   it('never returns a draft, even when it is active and in schedule', async () => {
     const rows = tables();

@@ -41,6 +41,7 @@ const REQUIRED_ROLLBACKS = [
   '0110_retire_seller_supplier_marketplace.down.sql',
   '0111_storefront_branding.down.sql',
   '0112_maha_bazar_storefront_experience.down.sql',
+  '0115_banner_surface_targeting.down.sql',
 ] as const;
 
 const PHASE3_TABLES = [
@@ -170,18 +171,24 @@ describe('Migration Validation — Production Baseline (0103) -> Upgrade (0104�
       expect(nums[i]!).toBeGreaterThan(nums[i - 1]!);
     }
 
-    // Only documented historical reservations (0061, 0075, 0076) may be absent
+    // Only documented reservations may be absent: the historical holes
+    // (0061, 0075, 0076) and 0113, which is held for the in-flight work and is
+    // registered in tests/helpers/migration-reservations.ts.
     const missing: number[] = [];
     const maxNum = nums[nums.length - 1]!;
     const present = new Set(nums);
     for (let n = 1; n <= maxNum; n += 1) {
       if (!present.has(n)) missing.push(n);
     }
-    expect(missing).toEqual([61, 75, 76]);
+    expect(missing).toEqual([61, 75, 76, 113]);
     // The live production baseline is 0109; 0110 is the seller/supplier
-    // retirement, followed by storefront branding in 0111 and storefront experience in 0112.
-    // Bumping this pin is a deliberate act: it asserts the highest migration number in the repository.
-    expect(maxNum).toBe(112);
+    // retirement, followed by storefront branding in 0111, the storefront
+    // experience in 0112, the banner studio / brand showcase in 0114 (0113 is
+    // reserved by the concurrent content branch), and the banner surface
+    // artwork + per-retailer scope in 0115.
+    // Bumping this pin is a deliberate act: it asserts the highest migration
+    // number in the repository.
+    expect(maxNum).toBe(115);
 
     // Verify rollback scripts exist for schema/data migrations in 0104–0109
     // (0107 is a pure column-privilege security lockdown and intentionally omits a rollback)

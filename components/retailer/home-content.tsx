@@ -5,10 +5,11 @@ import {
 } from 'lucide-react';
 import { formatIndiaDate } from '@/lib/datetime/india';
 import { BrandCard } from '@/components/retailer/brand-card';
+import { BrandRail } from '@/components/retailer/brand-rail';
 import { CategoryCard } from '@/components/retailer/category-card';
 import { ProductCard } from '@/components/retailer/product-card';
 import { ProductRail } from '@/components/retailer/product-rail';
-import { PromoCarousel } from '@/components/retailer/promo-carousel';
+import { PromoCarousel, type PromoBannerData } from '@/components/retailer/promo-carousel';
 import { RecentlyViewedRail } from '@/components/retailer/recently-viewed';
 import { SectionHeading } from '@/components/retailer/section-heading';
 import { HomeQuickActions } from '@/components/retailer/home-quick-actions';
@@ -16,6 +17,8 @@ import { HomeCartSummary } from '@/components/retailer/home-cart-summary';
 import { HomeReorderCard } from '@/components/retailer/home-reorder-card';
 import { HomeRefreshButton } from '@/components/retailer/home-refresh-button';
 import { WholesaleDealCard } from '@/components/retailer/wholesale-deal-card';
+import { BannerSlot } from '@/components/retailer/banner-slot';
+import type { StudioBannerData } from '@/components/retailer/studio-banner';
 import type { RetailerHomeData } from '@/lib/retailer/home-data';
 import type { HomeService } from '@/lib/retailer/home-services';
 import type { WalletSummary } from '@/lib/retailer/wallet';
@@ -40,6 +43,36 @@ export interface HomeContentProps {
 
 /** Presentational server component. All business records/terms come from the
  * request's live data loader; no fixtures, database SDK or duplicate fetches. */
+/**
+ * `RetailerHomeData` carries promo banners in the SERVER's snake_case shape
+ * (`image_url`, `bg_color`, …) because the same objects feed the legacy
+ * `PromoCarousel` props. `BannerSlot` speaks the camelCase studio shape, so this
+ * is the one place the two meet — no field is dropped, and a missing column
+ * stays `null` rather than becoming an empty string.
+ */
+function dealBannerForSlot(banner: PromoBannerData): StudioBannerData & { placement: string } {
+  return {
+    id: banner.id,
+    title: banner.title,
+    subtitle: banner.subtitle ?? null,
+    description: banner.description ?? null,
+    badgeText: banner.badge_text ?? null,
+    altText: banner.alt_text ?? null,
+    imageUrl: banner.image_url,
+    imageUrlMobile: banner.image_url_mobile ?? null,
+    linkUrl: banner.link_url ?? null,
+    ctaLabel: banner.cta_label ?? null,
+    layout: banner.layout ?? null,
+    bgColor: banner.bg_color ?? null,
+    textColor: banner.text_color ?? null,
+    gradientFrom: banner.gradient_from ?? null,
+    gradientTo: banner.gradient_to ?? null,
+    overlayOpacity: banner.overlay_opacity ?? 0,
+    countdown: banner.countdown ?? null,
+    placement: 'deals',
+  };
+}
+
 export function HomeContent({
   branding,
   locale = 'en',
@@ -78,7 +111,17 @@ export function HomeContent({
     const customTitle = hi ? titleHi : titleEn;
     switch (key) {
       case 'promo_banners':
-        return <PromoCarousel key={key} banners={data.banners} />;
+        // Hero carousel plus the optional slim strip beneath it. Both are
+        // separate ADMIN PLACEMENTS, so an operator can fill the strip without
+        // touching the hero; when it is empty nothing is rendered at all.
+        return (
+          <div key={key} className="space-y-3">
+            <PromoCarousel banners={data.banners} placement="homepage_hero" />
+            {data.secondaryBanners && data.secondaryBanners.length > 0 ? (
+              <PromoCarousel banners={data.secondaryBanners} placement="homepage_secondary" compact />
+            ) : null}
+          </div>
+        );
 
       case 'categories':
         return (
@@ -145,7 +188,9 @@ export function HomeContent({
         );
 
       case 'popular_brands':
-        if (!data.brands.length) return null;
+        // The premium showcase rails. Each rail is optional and is only drawn
+        // when it has real brands; the full directory is one tap away.
+        if (!data.brandShowcase?.all.length && !data.brands.length) return null;
         return (
           <section key={key} aria-label="Shop by brand" className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
             <SectionHeading
@@ -154,13 +199,36 @@ export function HomeContent({
               href="/retailer/brands"
               linkLabel={hi ? 'सभी ब्रांड्स देखें' : 'View all brands'}
             />
-            <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-              {data.brands.slice(0, 10).map((brand) => (
-                <li className="min-w-0" key={brand.id}>
-                  <BrandCard brand={brand} compact />
-                </li>
-              ))}
-            </ul>
+            {data.brandShowcase?.featured.length ? (
+              <div className="space-y-2">
+                <p className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-primary-600">
+                  <Sparkles className="h-3 w-3" aria-hidden="true" /> Featured brands
+                </p>
+                <BrandRail brands={data.brandShowcase.featured} />
+              </div>
+            ) : null}
+            {data.brandShowcase && data.brandShowcase.all.length > 0 ? (
+              <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+                {(data.brandShowcase.popular.length ? data.brandShowcase.popular : data.brandShowcase.all)
+                  .slice(0, 10)
+                  .map((brand) => (
+                    <li className="min-w-0" key={brand.id}>
+                      <BrandCard
+                        brand={{ id: brand.id, name: brand.name, logo_url: brand.logoUrl, productCount: brand.productCount ?? undefined }}
+                        compact
+                      />
+                    </li>
+                  ))}
+              </ul>
+            ) : (
+              <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+                {data.brands.slice(0, 10).map((brand) => (
+                  <li className="min-w-0" key={brand.id}>
+                    <BrandCard brand={brand} compact />
+                  </li>
+                ))}
+              </ul>
+            )}
           </section>
         );
 
@@ -233,6 +301,17 @@ export function HomeContent({
                   ))}
                 </div>
               </>
+            ) : null}
+            {/* The `deals` slot sits INSIDE the offers section, beside the real
+                quantity offers and wholesale deal cards. It renders nothing when
+                the operator has not filled it, so it never becomes a gap above
+                the empty state. */}
+            {data.dealBanners.length ? (
+              <BannerSlot
+                banners={data.dealBanners.map(dealBannerForSlot)}
+                compact
+                className="mt-3 overflow-hidden rounded-2xl"
+              />
             ) : null}
             {!data.schemes.length && !deals.length ? (
               <HomeEmptyState

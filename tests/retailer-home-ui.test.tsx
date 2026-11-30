@@ -294,32 +294,54 @@ describe('live-data carousel controls', () => {
 });
 
 describe('product purchase, cart feedback and wholesale deal', () => {
-  it('reprices the selected quantity and sends only pack ID + pieces to the existing action', async () => {
-    render(<ProductCard {...card()} />);
-    expect(screen.getByText('₹30.00')).toBeTruthy();
+  /** Open the quantity chooser from a card, as a customer must. */
+  async function openChooser(name: RegExp | string) {
     const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: /Increase .*quantity in pieces/ }));
-    expect(screen.getByText('₹28.00')).toBeTruthy();
-    await user.click(screen.getByRole('button', { name: /Add 7 .*pieces to cart/ }));
+    await user.click(screen.getByRole('button', { name }));
+    return user;
+  }
+
+  it('prices the chosen quantity in the chooser and sends only pack ID + pieces to the action', async () => {
+    render(<ProductCard {...card()} />);
+    // The card itself quotes the MOQ rate; nothing is added from here.
+    expect(screen.getByText('₹30.00')).toBeTruthy();
+
+    const user = await openChooser(/Choose quantity for Fixture grocery item/);
+    const dialog = screen.getByRole('dialog');
+    // The chooser quotes the same rate the card did — from one engine call.
+    expect(within(dialog).getAllByText('₹30.00').length).toBeGreaterThan(0);
+
+    // +1 piece is a real repricing through the canonical engine (30 → 28 at the
+    // second slab), shown INSIDE the chooser before anything is written.
+    await user.click(within(dialog).getByRole('button', { name: /Increase quantity/ }));
+    expect(within(dialog).getAllByText('₹28.00').length).toBeGreaterThan(0);
+
+    await user.click(within(dialog).getByRole('button', { name: /^Add to Cart$/ }));
     expect(mocks.add).toHaveBeenCalledWith(PACK, 7);
-    expect(screen.getByRole('status').textContent).toBe('Added to your cart.');
+    expect(await screen.findByText('7 pieces saved to your cart.')).toBeTruthy();
     expect(screen.getByRole('link', { name: /View details for/ }).getAttribute('href')).toBe(`/retailer/catalog/${PACK}`);
   });
-  it('holds the add button disabled until the server action finishes', async () => {
+
+  it('holds the sheet action disabled until the server action finishes', async () => {
     let finish!: (value: object) => void;
     mocks.add.mockImplementation(() => new Promise((resolve) => { finish = resolve; }));
     render(<ProductCard {...card()} />);
-    await userEvent.setup().click(screen.getByRole('button', { name: /Add 6 .*pieces to cart/ }));
-    expect(screen.getByRole('button', { name: /Add 6 .*pieces to cart/ }).hasAttribute('disabled')).toBe(true);
+    const user = await openChooser(/Choose quantity for Fixture grocery item/);
+    const dialog = screen.getByRole('dialog');
+    const submit = within(dialog).getByRole('button', { name: /^Add to Cart$/ });
+    await user.click(submit);
+    expect(screen.getByRole('button', { name: 'Saving…' }).hasAttribute('disabled')).toBe(true);
     await act(async () => finish({ success: true }));
-    expect(screen.getByRole('status')).toBeTruthy();
+    expect(await screen.findByText(/saved to your cart/)).toBeTruthy();
   });
-  it('shows server validation failure rather than false Added feedback', async () => {
+
+  it('shows server validation failure rather than false added feedback', async () => {
     mocks.add.mockResolvedValue({ error: 'Minimum order quantity changed. Review the product.' });
     render(<ProductCard {...card()} />);
-    await userEvent.setup().click(screen.getByRole('button', { name: /Add 6 .*pieces to cart/ }));
-    expect(screen.getByRole('alert').textContent).toContain('Minimum order quantity changed');
-    expect(screen.queryByText('Added to your cart.')).toBeNull();
+    const user = await openChooser(/Choose quantity for Fixture grocery item/);
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: /^Add to Cart$/ }));
+    expect((await screen.findByRole('alert')).textContent).toContain('Minimum order quantity changed');
+    expect(screen.queryByText(/saved to your cart/)).toBeNull();
   });
   it('shows only known binary status and blocks out-of-stock/unpriced cards', () => {
     const view = render(<ProductCard {...card()} availability="unknown" />);
@@ -384,8 +406,14 @@ describe('product purchase, cart feedback and wholesale deal', () => {
     }
     render(<CartFlow />);
     expect(screen.getByText('Your cart is empty')).toBeTruthy();
-    await userEvent.setup().click(screen.getByRole('button', { name: /Add 6 .*pieces to cart/ }));
-    expect(within(screen.getByRole('banner')).getByRole('link', { name: 'Cart (1 items)' })).toBeTruthy();
+    const user = await openChooser(/Choose quantity for Fixture grocery item/);
+    // The chooser opens at the MOQ; committing it is the add.
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: /^Add to Cart$/ }));
+    // The badge and the label both come from the SAME server-derived count.
+    // (The shell renders a desktop and a mobile cart link, so both match.)
+    expect(
+      (await screen.findAllByRole('link', { name: 'Cart (1 items)' })).length
+    ).toBeGreaterThan(0);
     const summary = within(screen.getByRole('region', { name: 'Your cart' }));
     expect(summary.getByText('6 pcs')).toBeTruthy();
     expect(summary.getByText('₹180.00')).toBeTruthy();

@@ -25,7 +25,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.maharanitraders.core.designsystem.countLabel
 import com.maharanitraders.core.designsystem.MoneyFormat
+import com.maharanitraders.core.designsystem.humanTimestamp
 import com.maharanitraders.core.designsystem.components.EmptyState
 import com.maharanitraders.core.designsystem.components.ErrorState
 import com.maharanitraders.core.designsystem.components.LoadingState
@@ -147,7 +149,7 @@ private fun OrderCard(order: RetailerOrder, onOpen: () -> Unit) {
         }
         Text(MoneyFormat.formatPaise(order.grandTotalPaise), style = MaterialTheme.typography.titleMedium)
       }
-      Text("Placed (UTC): ${order.placedAt}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+      Text("Placed ${humanTimestamp(order.placedAt)}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
       order.items.take(3).forEach { item ->
         Text("${item.productName ?: item.packName ?: "Item"} · ${item.reorderPieces} pieces", style = MaterialTheme.typography.bodySmall)
       }
@@ -155,7 +157,7 @@ private fun OrderCard(order: RetailerOrder, onOpen: () -> Unit) {
         Text("View order & reorder")
       }
       Text(
-        "${order.items.size} item(s) · Tap for the full record, invoice and reorder",
+        "${countLabel(order.items.size, "item")} · Tap for the full record, invoice and reorder",
         style = MaterialTheme.typography.labelMedium,
       )
     }

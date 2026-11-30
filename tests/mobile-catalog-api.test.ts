@@ -404,6 +404,54 @@ beforeEach(() => {
 // 1. Session and role gates
 // ---------------------------------------------------------------------------
 
+/**
+ * Wire shapes with the studio fields (0114) filled in at their DEFAULTS.
+ *
+ * Written as builders rather than literals so the assertions stay readable and
+ * so the "nothing configured" case is explicit: a row that predates the studio
+ * still reaches the app as a 3:1 hero, left-aligned, with no badge and no
+ * countdown. Any assertion that differs from these is a real configuration.
+ */
+function brandWire(overrides: Record<string, unknown>) {
+  return {
+    coverUrl: null,
+    description: null,
+    isFeatured: false,
+    displayOrder: 0,
+    promoHeadline: null,
+    promoBody: null,
+    promoCtaLabel: null,
+    promoLinkUrl: null,
+    ...overrides,
+  };
+}
+
+function bannerWire(overrides: Record<string, unknown>) {
+  return {
+    imageUrlMobile: null,
+    description: null,
+    badgeText: null,
+    altText: null,
+    placement: 'homepage_hero',
+    overlayOpacity: 0,
+    bgColor: null,
+    textColor: null,
+    gradientFrom: null,
+    gradientTo: null,
+    countdownEndsAtMs: null,
+    focalX: 50,
+    focalY: 50,
+    zoom: 100,
+    desktopAspect: 3,
+    mobileAspect: 4 / 3,
+    radiusPx: 16,
+    textAlign: 'left',
+    ctaShape: 'rounded',
+    ctaBg: null,
+    ...overrides,
+  };
+}
+
 describe('catalogue endpoints enforce the same session gates as the rest of the API', () => {
   const endpoints: [string, (req: Request) => Promise<Response>][] = [
     ['/api/mobile/v1/catalog/products', listProducts],
@@ -793,10 +841,12 @@ describe('GET /api/mobile/v1/catalog/categories and /brands', () => {
   it('returns real brands, ordered by name', async () => {
     install(threeProductTables());
     const payload = await body(await listBrands(request('/api/mobile/v1/catalog/brands')));
-    // `order('name')`, so "Fortune" precedes "Maharani".
+    // `order('name')`, so "Fortune" precedes "Maharani". The presentation
+    // fields (0114) come through with neutral values when nothing is configured:
+    // no cover, no copy, not featured — never invented brand data.
     expect(payload.data.brands).toEqual([
-      { id: BRAND_2, name: 'Fortune', logoUrl: null, productCount: 1 },
-      { id: BRAND_1, name: 'Maharani', logoUrl: null, productCount: 2 },
+      brandWire({ id: BRAND_2, name: 'Fortune', logoUrl: null, productCount: 1 }),
+      brandWire({ id: BRAND_1, name: 'Maharani', logoUrl: null, productCount: 2 }),
     ]);
   });
 
@@ -912,14 +962,14 @@ describe('GET /api/mobile/v1/home', () => {
 
     const payload = await body(await getHome(request('/api/mobile/v1/home')));
     expect(payload.data.banners).toEqual([
-      {
+      bannerWire({
         id: '99999999-0000-4000-8000-000000000001',
         title: 'Diwali wholesale deals',
         subtitle: 'Up to 12% off cases',
         imageUrl: 'https://ref.supabase.co/storage/v1/object/public/banners/diwali.jpg',
         ctaLabel: 'Shop now',
         linkUrl: '/retailer/catalog',
-      },
+      }),
     ]);
     expect((payload.data.categories as unknown[]).length).toBe(2);
     expect((payload.data.products as unknown[]).length).toBe(3);
@@ -1071,6 +1121,34 @@ describe('mobile catalogue mapping', () => {
     expect(toMobileBanners([{ ...base, area_id: AREA }], AREA, now)).toHaveLength(1);
     expect(toMobileBanners([{ ...base, starts_at: '2026-07-01' }], AREA, now)).toHaveLength(0);
     expect(toMobileBanners([{ ...base, ends_at: '2026-06-15' }], AREA, now)).toHaveLength(1);
+  });
+
+  it('keeps a product-page or desktop-only banner off the Android home carousel', () => {
+    // The app home is ONE slot. A banner an operator scoped to a product page,
+    // or restricted to desktop, or aimed at guests, must not be pushed into it
+    // — before this filter `toMobileBanners` returned every eligible row.
+    const now = Date.parse('2026-06-15T00:00:00.000Z');
+    const base = {
+      id: 'b2', title: 'T', subtitle: null, image_url: IMAGE, cta_label: null,
+      link_url: null, is_active: true, area_id: null, starts_at: null, ends_at: null,
+    };
+    // Home slots are served…
+    expect(toMobileBanners([{ ...base, placement: 'app_home' }], AREA, now)).toHaveLength(1);
+    expect(toMobileBanners([{ ...base, placement: 'homepage_hero' }], AREA, now)).toHaveLength(1);
+    expect(toMobileBanners([{ ...base, placement: 'homepage_secondary' }], AREA, now)).toHaveLength(1);
+    // …and other slots are not.
+    expect(toMobileBanners([{ ...base, placement: 'product' }], AREA, now)).toHaveLength(0);
+    expect(toMobileBanners([{ ...base, placement: 'category' }], AREA, now)).toHaveLength(0);
+    expect(toMobileBanners([{ ...base, placement: 'beauty_zone' }], AREA, now)).toHaveLength(0);
+
+    // Device targeting: an empty list means every device, never none.
+    expect(toMobileBanners([{ ...base, target_devices: ['desktop'] }], AREA, now)).toHaveLength(0);
+    expect(toMobileBanners([{ ...base, target_devices: ['android'] }], AREA, now)).toHaveLength(1);
+    expect(toMobileBanners([{ ...base, target_devices: [] }], AREA, now)).toHaveLength(1);
+
+    // Audience: the app always carries a retailer session.
+    expect(toMobileBanners([{ ...base, target_audience: 'guest' }], AREA, now)).toHaveLength(0);
+    expect(toMobileBanners([{ ...base, target_audience: 'retailer' }], AREA, now)).toHaveLength(1);
   });
 
   it('parses and validates the catalogue query string', () => {

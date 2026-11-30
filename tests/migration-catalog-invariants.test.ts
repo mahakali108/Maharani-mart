@@ -166,6 +166,8 @@ describe('storage buckets and object policies', () => {
       'banner-drafts': false,
       banners: true,
       'brand-logos': true,
+      // Brand detail cover artwork (0114) — public read, admin-only writes.
+      'brand-covers': true,
       'category-images': true,
       'compliance-evidence': false,
       'delivery-proofs': false,

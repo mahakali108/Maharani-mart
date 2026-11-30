@@ -1,5 +1,6 @@
 package com.maharanitraders.app.navigation
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -23,15 +24,14 @@ import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalDrawerSheet
 import androidx.compose.material3.ModalNavigationDrawer
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.NavigationDrawerItem
 import androidx.compose.material3.NavigationDrawerItemDefaults
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -39,21 +39,31 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -62,13 +72,15 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.maharanitraders.app.ui.AccountScreen
-import com.maharanitraders.app.ui.greetingFor
 import com.maharanitraders.app.ui.HomeDashboardViewModel
-import com.maharanitraders.app.ui.ShellBadgesViewModel
-import com.maharanitraders.app.ui.homeQuickActions
 import com.maharanitraders.app.ui.SessionHomeScreen
+import com.maharanitraders.app.ui.ShellBadgesViewModel
 import com.maharanitraders.app.ui.UnsupportedAccountScreen
+import com.maharanitraders.app.ui.greetingFor
+import com.maharanitraders.app.ui.homeQuickActions
+import com.maharanitraders.core.common.SystemTimeSource
 import com.maharanitraders.core.designsystem.IsoDateDisplay
+import com.maharanitraders.core.designsystem.components.MahaBazarAppBarSurface
 import com.maharanitraders.core.designsystem.components.AccountGlyph
 import com.maharanitraders.core.designsystem.components.BackGlyph
 import com.maharanitraders.core.designsystem.components.BellGlyph
@@ -76,48 +88,53 @@ import com.maharanitraders.core.designsystem.components.BrandGlyph
 import com.maharanitraders.core.designsystem.components.CartGlyph
 import com.maharanitraders.core.designsystem.components.CategoryGlyph
 import com.maharanitraders.core.designsystem.components.CrownGlyph
+import com.maharanitraders.core.designsystem.components.HeaderIconButton
 import com.maharanitraders.core.designsystem.components.HomeGlyph
+import com.maharanitraders.core.designsystem.components.MahaBazarBottomBar
+import com.maharanitraders.core.designsystem.components.MahaBazarBottomBarItem
+import com.maharanitraders.core.designsystem.components.MahaBazarGradients
+import com.maharanitraders.core.designsystem.components.MahaBazarWordmark
 import com.maharanitraders.core.designsystem.components.MaharaniSearchBar
 import com.maharanitraders.core.designsystem.components.MenuGlyph
 import com.maharanitraders.core.designsystem.components.OrdersGlyph
 import com.maharanitraders.core.designsystem.components.UnavailableFeatureState
 import com.maharanitraders.core.designsystem.labels.label
 import com.maharanitraders.core.designsystem.theme.MaharaniDimens
+import com.maharanitraders.core.designsystem.theme.MaharaniPalette
 import com.maharanitraders.core.designsystem.theme.MaharaniThemeTokens
-import com.maharanitraders.core.common.SystemTimeSource
 import com.maharanitraders.core.model.SessionSnapshot
 import com.maharanitraders.core.model.UserRole
 import com.maharanitraders.feature.catalog.CatalogTab
 import com.maharanitraders.feature.catalog.ProductDetailViewModel
 import com.maharanitraders.feature.catalog.ui.BeautyZoneScreen
 import com.maharanitraders.feature.catalog.ui.CatalogScreen
-import com.maharanitraders.feature.orders.ui.AddressBookScreen
-import com.maharanitraders.feature.orders.ui.BuyAgainScreen
-import com.maharanitraders.feature.orders.ui.QuickOrderScreen
 import com.maharanitraders.feature.catalog.ui.FavoritesScreen
 import com.maharanitraders.feature.catalog.ui.HomeScreenTags
 import com.maharanitraders.feature.catalog.ui.ProductDetailScreen
 import com.maharanitraders.feature.catalog.ui.RetailerHomeScreen
+import com.maharanitraders.feature.engagement.ManagedPageViewModel
 import com.maharanitraders.feature.engagement.ui.CouponsScreen
-import com.maharanitraders.feature.engagement.ui.NotificationsScreen
-import com.maharanitraders.feature.engagement.ui.WalletScreen
-import com.maharanitraders.feature.engagement.ui.RetailerProfileScreen
-import com.maharanitraders.feature.engagement.ui.NotificationPreferencesScreen
-import com.maharanitraders.feature.engagement.ui.SchemesScreen
-import com.maharanitraders.feature.engagement.ui.PurchaseReportsScreen
-import com.maharanitraders.feature.engagement.ui.SupportScreen
 import com.maharanitraders.feature.engagement.ui.HelpScreen
 import com.maharanitraders.feature.engagement.ui.LegalCentreScreen
 import com.maharanitraders.feature.engagement.ui.ManagedPageScreen
-import com.maharanitraders.feature.engagement.ManagedPageViewModel
+import com.maharanitraders.feature.engagement.ui.NotificationPreferencesScreen
+import com.maharanitraders.feature.engagement.ui.NotificationsScreen
+import com.maharanitraders.feature.engagement.ui.PurchaseReportsScreen
+import com.maharanitraders.feature.engagement.ui.RetailerProfileScreen
+import com.maharanitraders.feature.engagement.ui.SchemesScreen
 import com.maharanitraders.feature.engagement.ui.SecurityScreen
+import com.maharanitraders.feature.engagement.ui.SupportScreen
+import com.maharanitraders.feature.engagement.ui.WalletScreen
 import com.maharanitraders.feature.orders.CartCheckoutViewModel
 import com.maharanitraders.feature.orders.OrderDetailViewModel
+import com.maharanitraders.feature.orders.ui.AddressBookScreen
+import com.maharanitraders.feature.orders.ui.BuyAgainScreen
 import com.maharanitraders.feature.orders.ui.CartScreen
 import com.maharanitraders.feature.orders.ui.OrderDeliveryScreen
 import com.maharanitraders.feature.orders.ui.OrderDetailScreen
 import com.maharanitraders.feature.orders.ui.OrderHistoryScreen
 import com.maharanitraders.feature.orders.ui.OrderInvoiceScreen
+import com.maharanitraders.feature.orders.ui.QuickOrderScreen
 import com.maharanitraders.feature.orders.ui.SavedCartsScreen
 import kotlinx.coroutines.launch
 
@@ -134,6 +151,13 @@ object ShellTags {
   const val CART_BADGE = "shell_cart_badge"
   const val NOTIFICATIONS = "shell_notifications"
   const val NOTIFICATIONS_BADGE = "shell_notifications_badge"
+
+  /**
+   * The small "maharani" wordmark that appears in the collapsed home header.
+   * Present only while collapsed — its absence at the top of the list is how a
+   * test proves the full header is restored.
+   */
+  const val COMPACT_BRAND = "shell_compact_brand"
 }
 
 /**
@@ -224,6 +248,71 @@ internal fun AuthenticatedShell(
   }
 }
 
+/**
+ * How far the home header has collapsed.
+ *
+ * WHY THIS IS A CLASS AND NOT TWO `remember { mutableStateOf }`s
+ * A [NestedScrollConnection] is remembered once and keeps whatever it captured at
+ * creation, so a connection that closed over a `var compactHeader` would keep
+ * writing to the first composition's copy forever. Holding the state in one
+ * remembered object means the connection, the header and the tests all read the
+ * same instance no matter how often the shell recomposes.
+ *
+ * THE RULE, IN WORDS
+ *  - Scrolling DOWN (the finger moving up, positive scroll delta) accumulates; it
+ *    collapses the big header once the shopper is clearly reading, not on the
+ *    first pixel of an accidental nudge.
+ *  - Scrolling UP expands IMMEDIATELY. Reaching for the menu, the cart or the
+ *    account is the moment the header is needed, and waiting for a threshold
+ *    there would make the bar feel stuck.
+ *  - Reaching the top always restores the full header, even if the shopper got
+ *    there by flinging (see [atTop]).
+ */
+/**
+ * Not private: `HeaderCollapseStateTest` drives this state machine directly, and
+ * a private class cannot be reached from the test source set.
+ */
+internal class HeaderCollapseState {
+  /** True when only the brand label and the search field are showing. */
+  var compact by mutableStateOf(false)
+
+  /** Scroll distance measured since the last state change, in pixels. */
+  var accumulated by mutableFloatStateOf(0f)
+
+  /**
+   * @param deltaY the nested-scroll delta in FINGER space: negative when the
+   *   finger moves up (which scrolls the list forwards) and positive when it
+   *   moves down. Compose reports drag distance, not scroll offset, so the sign
+   *   is the opposite of "how far down the list am I".
+   */
+  fun onScroll(deltaY: Float, collapseAfterPx: Float) {
+    if (deltaY < 0f) {
+      // Reading down the shop: collapse once the movement is clearly a scroll.
+      accumulated += -deltaY
+      if (!compact && accumulated > collapseAfterPx) compact = true
+    } else if (deltaY > 0f) {
+      // Any upward drag restores it: reaching for the menu or the cart is the
+      // moment the header is needed, and a threshold there would feel stuck.
+      accumulated -= deltaY
+      if (accumulated <= 0f) {
+        accumulated = 0f
+        compact = false
+      }
+    }
+  }
+
+  /** Called when the list reports it is back at its very first pixel. */
+  fun atTop() {
+    accumulated = 0f
+    compact = false
+  }
+
+  fun reset() = atTop()
+}
+
+// The opt-in belongs to the shell (it uses the experimental M3 app bar), not to
+// the state class above it — an annotation left one declaration early compiles
+// as "no opt-in" and fails on every experimental API inside the function.
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun RoutedShell(
@@ -250,8 +339,62 @@ private fun RoutedShell(
   }
   val backStackEntry by navController.currentBackStackEntryAsState()
   val currentRoute = backStackEntry?.destination?.route ?: routing.start.route
+
+  // The home header collapses as the shop is read. Only the home screen has a big
+  // header to collapse, but the connection is attached to the NavHost so a scroll
+  // anywhere in the shell reaches it; the bar only reacts while HOME is showing.
+  /**
+   * The catalogue draws its own brand header, so the shell must not draw one too.
+   *
+   * It also takes the top window inset itself (the gradient starts at the top
+   * edge of the display, not below the status bar), which is why the Scaffold is
+   * asked for no content insets on these routes and keeps them everywhere else.
+   */
+  val catalogRoute = currentRoute == MaharaniRoutes.CATALOG ||
+    currentRoute == MaharaniRoutes.CATEGORIES ||
+    currentRoute == MaharaniRoutes.BRANDS
+  val headerState = remember { HeaderCollapseState() }
+  val density = LocalDensity.current
+  val collapseAfterPx = with(density) { 28.dp.toPx() }
+  val headerScrollConnection = remember(collapseAfterPx) {
+    object : NestedScrollConnection {
+      override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+        // Only real finger movement collapses the bar: a programmatic scroll (a
+        // restored position, a "jump to top") must not change the chrome.
+        if (source == NestedScrollSource.UserInput) {
+          headerState.onScroll(available.y, collapseAfterPx)
+        }
+        // The connection observes only; the list keeps every pixel it was given.
+        return Offset.Zero
+      }
+
+      /**
+       * Restore the full header when the list reaches its top.
+       *
+       * `available.y > 0` after the list has taken its share means an upward drag
+       * went unconsumed: there is nothing above the first item. That is the one
+       * moment the shopper is unambiguously back at the top — including after a
+       * fling they did not steer — so the header comes back even if the drag
+       * itself was too small to cross the expansion threshold.
+       */
+      override fun onPostScroll(
+        consumed: Offset,
+        available: Offset,
+        source: NestedScrollSource,
+      ): Offset {
+        if (source == NestedScrollSource.UserInput && available.y > 0f) {
+          headerState.atTop()
+        }
+        return Offset.Zero
+      }
+    }
+  }
+  // A new destination starts with the full header: arriving on a screen with a
+  // half-collapsed bar from the previous one would look broken.
+  LaunchedEffect(currentRoute) { headerState.reset() }
   val showAccount = rememberSaveable { mutableStateOf(false) }
   var catalogRequest by remember { mutableStateOf(CatalogRequest()) }
+
   var homeSearch by rememberSaveable { mutableStateOf("") }
   // The greeting is read from the device clock, shifted to IST (see
   // `greetingFor`): a "Good night" at 18:30 because the server speaks UTC is
@@ -333,9 +476,20 @@ private fun RoutedShell(
     },
   ) {
     Scaffold(
+      contentWindowInsets = if (catalogRoute) {
+        WindowInsets(0, 0, 0, 0)
+      } else {
+        ScaffoldDefaults.contentWindowInsets
+      },
       topBar = {
         when {
+          // The catalogue's header is inside the catalogue: only a bar that
+          // scrolls with the list can leave the tabs and search pinned, and a
+          // Scaffold top bar cannot scroll.
+          catalogRoute -> Unit
+
           currentRoute == MaharaniRoutes.HOME && retailerHome -> RetailerHomeTopBar(
+            expanded = !headerState.compact,
             snapshot = snapshot,
             greeting = greeting,
             search = homeSearch,
@@ -356,105 +510,126 @@ private fun RoutedShell(
           currentRoute == MaharaniRoutes.PRODUCT_DETAIL ||
             currentRoute == MaharaniRoutes.ORDER_DETAIL ||
             currentRoute == MaharaniRoutes.ORDER_INVOICE ||
-            currentRoute == MaharaniRoutes.ORDER_DELIVERY -> TopAppBar(
-            title = {
-              Text(
-                when (currentRoute) {
-                  MaharaniRoutes.ORDER_INVOICE -> "Invoice"
-                  MaharaniRoutes.ORDER_DELIVERY -> "Delivery record"
-                  MaharaniRoutes.PRODUCT_DETAIL -> "Product details"
-                  else -> "Order details"
-                }
+            currentRoute == MaharaniRoutes.ORDER_DELIVERY -> MahaBazarAppBarSurface {
+              TopAppBar(
+                title = {
+                  Text(
+                    when (currentRoute) {
+                      MaharaniRoutes.ORDER_INVOICE -> "Invoice"
+                      MaharaniRoutes.ORDER_DELIVERY -> "Delivery record"
+                      MaharaniRoutes.PRODUCT_DETAIL -> "Product details"
+                      else -> "Order details"
+                    }
+                  )
+                },
+                navigationIcon = {
+                  IconButton(onClick = { navController.popBackStack() }) {
+                    BackGlyph(modifier = Modifier.size(22.dp))
+                  }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                  containerColor = Color.Transparent,
+                  titleContentColor = MaharaniPalette.FoundationWhite,
+                  navigationIconContentColor = MaharaniPalette.FoundationWhite,
+                  actionIconContentColor = MaharaniPalette.FoundationWhite,
+                ),
               )
-            },
-            navigationIcon = {
-              IconButton(onClick = { navController.popBackStack() }) {
-                BackGlyph(modifier = Modifier.size(22.dp))
-              }
-            },
-            colors = TopAppBarDefaults.topAppBarColors(
-              containerColor = MaterialTheme.colorScheme.surface,
-              titleContentColor = MaterialTheme.colorScheme.onSurface,
-              navigationIconContentColor = MaterialTheme.colorScheme.onSurface,
-            ),
-          )
+            }
 
-          else -> TopAppBar(
-            title = {
-              // The two browse surfaces carry the brand lockup itself; the
-              // catalogue's own tab strip already answers "which catalogue
-              // pane am I on", so the app bar spends its width on the name that
-              // must never be cut off. Every other route names itself.
-              if (currentRoute == MaharaniRoutes.HOME) {
-                BrandLockup()
-              } else if (
-                currentRoute == MaharaniRoutes.CATALOG ||
+          else -> MahaBazarAppBarSurface {
+            TopAppBar(
+              title = {
+                // The two browse surfaces carry the brand lockup itself; the
+                // catalogue's own tab strip already answers "which catalogue
+                // pane am I on", so the app bar spends its width on the name that
+                // must never be cut off. Every other route names itself.
+                if (currentRoute == MaharaniRoutes.HOME) {
+                  BrandLockup()
+                } else if (
+                  currentRoute == MaharaniRoutes.CATALOG ||
                   currentRoute == MaharaniRoutes.CATEGORIES ||
                   currentRoute == MaharaniRoutes.BRANDS
-              ) {
-                BrandLockup(subtitle = currentLabel)
-              } else {
-                Text(currentLabel, maxLines = 1, overflow = TextOverflow.Ellipsis)
-              }
-            },
-            navigationIcon = {
-              IconButton(
-                onClick = ::openDrawer,
-                modifier = Modifier.testTag(ShellTags.OPEN_DRAWER),
-              ) {
-                MenuGlyph(modifier = Modifier.size(22.dp))
-              }
-            },
-            actions = {
-              IconButton(
-                onClick = { navController.navigate(MaharaniRoutes.NOTIFICATIONS) { launchSingleTop = true } },
-                modifier = Modifier.testTag(ShellTags.NOTIFICATIONS),
-              ) {
-                BadgedBox(
-                  badge = {
-                    // Only a real, server-reported count is drawn. Nothing is
-                    // shown before the server has answered, and 99+ caps the
-                    // bubble instead of stretching the bar.
-                    if (unreadCount != null && unreadCount!! > 0) {
-                      Badge(modifier = Modifier.testTag(ShellTags.NOTIFICATIONS_BADGE)) {
-                        Text(if (unreadCount!! > 99) "99+" else unreadCount.toString())
-                      }
-                    }
-                  },
                 ) {
-                  BellGlyph(modifier = Modifier.size(22.dp))
+                  BrandLockup(subtitle = currentLabel)
+                } else {
+                  Text(currentLabel, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
-              }
-              if (currentRoute != MaharaniRoutes.ACCOUNT) {
+              },
+              navigationIcon = {
                 IconButton(
-                  onClick = { navController.navigate(MaharaniRoutes.ACCOUNT) { launchSingleTop = true } },
-                  modifier = Modifier.testTag(ShellTags.OPEN_ACCOUNT),
+                  onClick = ::openDrawer,
+                  modifier = Modifier.testTag(ShellTags.OPEN_DRAWER),
                 ) {
-                  AccountGlyph(modifier = Modifier.size(22.dp))
+                  MenuGlyph(modifier = Modifier.size(22.dp))
                 }
-              }
-            },
-            colors = TopAppBarDefaults.topAppBarColors(
-              containerColor = MaterialTheme.colorScheme.primary,
-              titleContentColor = MaterialTheme.colorScheme.onPrimary,
-              navigationIconContentColor = MaterialTheme.colorScheme.onPrimary,
-              actionIconContentColor = MaterialTheme.colorScheme.onPrimary,
-            ),
-          )
-        }
-      },
+              },
+              actions = {
+                IconButton(
+                  onClick = { navController.navigate(MaharaniRoutes.NOTIFICATIONS) { launchSingleTop = true } },
+                  modifier = Modifier.testTag(ShellTags.NOTIFICATIONS),
+                ) {
+                  BadgedBox(
+                    badge = {
+                      // Only a real, server-reported count is drawn. Nothing is
+                      // shown before the server has answered, and 99+ caps the
+                      // bubble instead of stretching the bar.
+                      if (unreadCount != null && unreadCount!! > 0) {
+                        Badge(modifier = Modifier.testTag(ShellTags.NOTIFICATIONS_BADGE)) {
+                          Text(if (unreadCount!! > 99) "99+" else unreadCount.toString())
+                        }
+                      }
+                    },
+                  ) {
+                    BellGlyph(modifier = Modifier.size(22.dp))
+                  }
+                }
+                if (currentRoute != MaharaniRoutes.ACCOUNT) {
+                  IconButton(
+                    onClick = { navController.navigate(MaharaniRoutes.ACCOUNT) { launchSingleTop = true } },
+                    modifier = Modifier.testTag(ShellTags.OPEN_ACCOUNT),
+                  ) {
+                    AccountGlyph(modifier = Modifier.size(22.dp))
+                  }
+                }
+              },
+              colors = TopAppBarDefaults.topAppBarColors(
+                containerColor = Color.Transparent,
+                titleContentColor = MaharaniPalette.FoundationWhite,
+                navigationIconContentColor = MaharaniPalette.FoundationWhite,
+                actionIconContentColor = MaharaniPalette.FoundationWhite,
+              ),
+            )
+          }
+          }
+        },
       bottomBar = {
         if (showBottomBar && bottomItems.isNotEmpty()) {
-          NavigationBar(
-            modifier = Modifier.testTag(ShellTags.BOTTOM_BAR),
-            containerColor = MaterialTheme.colorScheme.surface,
-          ) {
+          // Premium chrome: a lifted, rounded bar with the identity gradient on
+          // the selected tab, instead of M3's flat container + tonal indicator.
+          // The tags and the `Role.Tab` selectable semantics are unchanged, so
+          // the shell's rendered navigation test still drives this bar.
+          MahaBazarBottomBar(testTag = ShellTags.BOTTOM_BAR) {
             bottomItems.forEach { destination ->
-              NavigationBarItem(
-                modifier = Modifier.testTag("shell_tab_${destination.route}"),
-                selected = destination.route == selectedTabRoute,
+              val isSelected = destination.route == selectedTabRoute
+              MahaBazarBottomBarItem(
+                selected = isSelected,
                 onClick = { selectTab(destination) },
-                icon = {
+                label = destination.label,
+                testTag = "shell_tab_${destination.route}",
+                // Equal shares of the row: the bar is a five-way split, not a
+                // left-packed list, and this is what keeps "Orders" inside 360dp.
+                modifier = Modifier.weight(1f),
+              ) {
+                // On the gradient pill the glyph must be white; the local
+                // content colour is what every Glyph tints from, so selecting a
+                // tab repaints its mark without a second parameter on each one.
+                CompositionLocalProvider(
+                  LocalContentColor provides if (isSelected) {
+                    MaharaniPalette.FoundationWhite
+                  } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                  },
+                ) {
                   if (destination.route == MaharaniRoutes.CART) {
                     BadgedBox(
                       badge = {
@@ -470,23 +645,8 @@ private fun RoutedShell(
                   } else {
                     BottomBarIcon(route = destination.route)
                   }
-                },
-                label = {
-                  Text(
-                    text = destination.label,
-                    style = MaterialTheme.typography.labelSmall,
-                    maxLines = 1,
-                  )
-                },
-                alwaysShowLabel = true,
-                colors = NavigationBarItemDefaults.colors(
-                  selectedIconColor = MaterialTheme.colorScheme.primary,
-                  selectedTextColor = MaterialTheme.colorScheme.primary,
-                  indicatorColor = MaterialTheme.colorScheme.primaryContainer,
-                  unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                  unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                ),
-              )
+                }
+              }
             }
           }
         }
@@ -495,7 +655,12 @@ private fun RoutedShell(
       NavHost(
         navController = navController,
         startDestination = routing.start.route,
-        modifier = Modifier.padding(padding),
+        // The scroll connection lives here, above every destination, so the
+        // header collapses from whichever list the shopper is reading and the
+        // content itself keeps the full height it was given.
+        modifier = Modifier
+          .padding(padding)
+          .nestedScroll(headerScrollConnection),
       ) {
         routing.destinations.forEach { destination ->
           composable(destination.route) {
@@ -521,6 +686,17 @@ private fun RoutedShell(
 
             DestinationSurface(
               destination = destination,
+              catalogChrome = CatalogChrome(
+                compact = headerState.compact,
+                unreadCount = unreadCount,
+                onOpenDrawer = { scope.launch { drawerState.open() } },
+                onOpenNotifications = {
+                  navController.navigate(MaharaniRoutes.NOTIFICATIONS) { launchSingleTop = true }
+                },
+                onOpenAccount = {
+                  navController.navigate(MaharaniRoutes.ACCOUNT) { launchSingleTop = true }
+                },
+              ),
               snapshot = snapshot,
               availableRoutes = routing.destinations.mapTo(mutableSetOf()) { it.route },
               retailerHome = retailerHome,
@@ -670,12 +846,27 @@ private fun RoutedShell(
                 cartViewModel.addCartLine(packId, qty)
                 navController.navigate(MaharaniRoutes.CART) { launchSingleTop = true }
               },
+              // A recommendation opens its OWN detail destination. Pushing a new
+              // entry (rather than replacing this one) gives it a separate
+              // ViewModel and a separate back-stack entry, so its pack,
+              // quantity and price state can never be mixed with this product's,
+              // and Back returns here.
+              onOpenProduct = { recommendedId ->
+                navController.navigate(MaharaniRoutes.productDetail(recommendedId))
+              },
+              // "View all" opens the catalogue on the same server query the rail
+              // was drawn from, so the full list is the rail continued.
+              onViewCategory = { categoryId -> openCatalog(CatalogRequest(categoryId = categoryId)) },
+              onViewBrand = { brandId -> openCatalog(CatalogRequest(brandId = brandId)) },
             )
           } else {
             ProductDetailScreen(
               onBack = { navController.popBackStack() },
               onAddToCart = { _, _ -> },
               canAddToCart = false,
+              onOpenProduct = { recommendedId ->
+                navController.navigate(MaharaniRoutes.productDetail(recommendedId))
+              },
             )
           }
         }
@@ -707,6 +898,13 @@ private fun RoutedShell(
  */
 @Composable
 private fun RetailerHomeTopBar(
+  /**
+   * True at the top of the home list, false once the shopper has scrolled into
+   * the shop. Collapsed keeps EXACTLY TWO things: the maharani brand label and
+   * the search field. The menu, wordmark, notifications, cart and account are
+   * part of the big header and scroll away with it.
+   */
+  expanded: Boolean = true,
   snapshot: SessionSnapshot,
   /** "Good morning" for the shop's own timezone. */
   greeting: String,
@@ -723,10 +921,36 @@ private fun RetailerHomeTopBar(
 ) {
   val tokens = MaharaniThemeTokens.colors
 
-  Surface(modifier = modifier.fillMaxWidth()) {
+  // Premium header: the approved three-stop identity wash (magenta → royal
+  // purple → deep purple) on a rounded, lifted surface, carrying the Maha Bazar
+  // wordmark and tagline. The bar used to be a flat two-stop verticalGradient on
+  // a square surface, which is why the redesigned screens still looked like a
+  // stock app with a coloured rectangle on top.
+  Surface(
+    modifier = modifier
+      .fillMaxWidth()
+      .shadow(elevation = MaharaniDimens.appBarElevation + 4.dp, clip = false),
+    color = Color.Transparent,
+    shape = RoundedCornerShape(
+      bottomStart = MaharaniDimens.radiusHero,
+      bottomEnd = MaharaniDimens.radiusHero,
+    ),
+  ) {
     Column(
       modifier = Modifier
-        .background(Brush.verticalGradient(listOf(tokens.appBarStart, tokens.appBarEnd)))
+        // The collapse is animated rather than snapped: a header that jumped from
+        // two rows to one would read as a glitch, and the animation is what makes
+        // the list appear to slide underneath the chrome.
+        .animateContentSize()
+        .background(MahaBazarGradients.hero)
+        // The rounded bottom edge must clip the wash, or the gradient paints
+        // over the corner radius and the header reads square again.
+        .clip(
+          RoundedCornerShape(
+            bottomStart = MaharaniDimens.radiusHero,
+            bottomEnd = MaharaniDimens.radiusHero,
+          ),
+        )
         .windowInsetsPadding(
           WindowInsets.statusBars.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
         )
@@ -736,53 +960,36 @@ private fun RetailerHomeTopBar(
         ),
       verticalArrangement = Arrangement.spacedBy(MaharaniDimens.spaceSm),
     ) {
+      if (expanded) {
       Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(MaharaniDimens.spaceXs),
       ) {
-        IconButton(onClick = onOpenDrawer, modifier = Modifier.testTag(ShellTags.OPEN_DRAWER)) {
+        HeaderIconButton(
+          onClick = onOpenDrawer,
+          testTag = ShellTags.OPEN_DRAWER,
+        ) {
           MenuGlyph(modifier = Modifier.size(22.dp), tint = tokens.onAppBar)
         }
 
-        // No separate brand mark here: the title beside it already says
-        // "Maharani Traders", and the 34dp badge it replaced was the reason the
-        // shop's name ellipsised at 360dp. The bar now gives its width to the
-        // name, the bell and the account action, in that order.
-        Column(
-          modifier = Modifier.weight(1f),
-          verticalArrangement = Arrangement.spacedBy(MaharaniDimens.spaceXxs),
+        // The wordmark takes the leftover width; the three actions are fixed
+        // 40dp discs, so at 360dp the lockup still has ~150dp and never
+        // ellipsises the shop's name below it.
+        Box(
+          modifier = Modifier
+            .weight(1f)
+            .padding(horizontal = MaharaniDimens.spaceXs)
+            .testTag(ShellTags.BRAND),
         ) {
-          // The greeting carries the shopkeeper's own name when the server sent
-          // one, and the shop's name stays underneath: "who am I" and "which
-          // shop is this" are both answered without a second row of chrome.
-          val retailerName = snapshot.user.fullName?.takeIf { it.isNotBlank() }
-          Text(
-            text = "Maharani Traders",
-            style = MaterialTheme.typography.titleMedium,
-            color = tokens.onAppBar,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.testTag(ShellTags.BRAND),
-          )
-          Text(
-            text = snapshot.retailer?.shopName ?: retailerName?.let { "$greeting, $it" } ?: greeting,
-            style = MaterialTheme.typography.labelSmall,
-            color = tokens.onAppBarMuted,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.testTag(ShellTags.GREETING),
-          )
+          MahaBazarWordmark(onDark = true)
         }
 
-        IconButton(
-          onClick = onOpenNotifications,
-          modifier = Modifier.testTag(ShellTags.NOTIFICATIONS),
-        ) {
+        HeaderIconButton(onClick = onOpenNotifications, testTag = ShellTags.NOTIFICATIONS) {
           BadgedBox(
             badge = {
-              // Same rule as the standard bar: only a server-reported count is
-              // ever drawn, and 99+ caps the bubble.
+              // Same rule as before: only a server-reported count is ever drawn,
+              // and 99+ caps the bubble.
               if (unreadCount != null && unreadCount!! > 0) {
                 Badge(modifier = Modifier.testTag(ShellTags.NOTIFICATIONS_BADGE)) {
                   Text(if (unreadCount!! > 99) "99+" else unreadCount.toString())
@@ -794,7 +1001,7 @@ private fun RetailerHomeTopBar(
           }
         }
 
-        IconButton(onClick = onOpenCart) {
+        HeaderIconButton(onClick = onOpenCart) {
           BadgedBox(badge = {
             if (cartLineCount != null && cartLineCount > 0) Badge {
               Text(if (cartLineCount > 99) "99+" else cartLineCount.toString())
@@ -804,12 +1011,45 @@ private fun RetailerHomeTopBar(
           }
         }
 
-        IconButton(
-          onClick = onOpenAccount,
-          modifier = Modifier.testTag(ShellTags.OPEN_ACCOUNT),
-        ) {
+        HeaderIconButton(onClick = onOpenAccount, testTag = ShellTags.OPEN_ACCOUNT) {
           AccountGlyph(modifier = Modifier.size(22.dp), tint = tokens.onAppBar)
         }
+      }
+      }
+
+      // THE BRAND LABEL ROW — the one line that survives the collapse.
+      //
+      // Expanded it carries the shop the server verified (or the greeting when
+      // the session has no shop name yet). Collapsed it leads with the maharani
+      // wordmark so the sticky strip still says whose shop this is, and the shop
+      // name follows in the same line rather than being dropped.
+      Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(MaharaniDimens.spaceXs),
+      ) {
+        val retailerName = snapshot.user.fullName?.takeIf { it.isNotBlank() }
+        if (!expanded) {
+          Text(
+            text = "maharani",
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.SemiBold,
+            color = tokens.onAppBar,
+            maxLines = 1,
+            softWrap = false,
+            modifier = Modifier.testTag(ShellTags.COMPACT_BRAND),
+          )
+        }
+        Text(
+          text = snapshot.retailer?.shopName ?: retailerName?.let { "$greeting, $it" } ?: greeting,
+          style = MaterialTheme.typography.labelMedium,
+          color = tokens.onAppBarMuted,
+          maxLines = 1,
+          overflow = TextOverflow.Ellipsis,
+          modifier = Modifier
+            .weight(1f)
+            .testTag(ShellTags.GREETING),
+        )
       }
 
       MaharaniSearchBar(
@@ -993,6 +1233,21 @@ private data class QuickAddCartHandle(
   val onMessageShown: () -> Unit,
 )
 
+/**
+ * What the catalogue's own brand header needs from the shell.
+ *
+ * A bundle rather than five parameters because the five travel together and mean
+ * one thing: the collapsing chrome the catalogue draws above its pinned controls.
+ * The shell owns the scroll state and the navigation; the screen only paints.
+ */
+private data class CatalogChrome(
+  val compact: Boolean,
+  val unreadCount: Int?,
+  val onOpenDrawer: () -> Unit,
+  val onOpenNotifications: () -> Unit,
+  val onOpenAccount: () -> Unit,
+)
+
 @Composable
 private fun DestinationSurface(
   destination: MaharaniDestination,
@@ -1021,6 +1276,8 @@ private fun DestinationSurface(
   /** The cart's own last error, shown once by the catalogue's snackbar. */
   quickAddMessage: String?,
   onQuickAddMessageShown: () -> Unit,
+  /** The catalogue's collapsing header, driven by the shell's scroll state. */
+  catalogChrome: CatalogChrome,
 ) {
   when (destination.route) {
     MaharaniRoutes.HOME -> if (retailerHome) {
@@ -1081,6 +1338,14 @@ private fun DestinationSurface(
       quickAddPackId = quickAddPackId,
       quickAddMessage = quickAddMessage,
       onQuickAddMessageShown = onQuickAddMessageShown,
+      // The destination's own label, spelled here because the header is drawn
+      // below the Scaffold's scope: "Catalog" is this route's name either way.
+      brandSubtitle = "Catalog",
+      brandCompact = catalogChrome.compact,
+      unreadCount = catalogChrome.unreadCount,
+      onOpenDrawer = catalogChrome.onOpenDrawer,
+      onOpenNotifications = catalogChrome.onOpenNotifications,
+      onOpenAccount = catalogChrome.onOpenAccount,
     )
 
     // One catalogue implementation, opened on its Categories pane. The drawer's
@@ -1089,6 +1354,12 @@ private fun DestinationSurface(
     MaharaniRoutes.CATEGORIES -> CatalogScreen(
       initialTab = CatalogTab.CATEGORIES,
       onOpenProduct = onOpenProduct,
+      brandSubtitle = "Categories",
+      brandCompact = catalogChrome.compact,
+      unreadCount = catalogChrome.unreadCount,
+      onOpenDrawer = catalogChrome.onOpenDrawer,
+      onOpenNotifications = catalogChrome.onOpenNotifications,
+      onOpenAccount = catalogChrome.onOpenAccount,
     )
 
     // The same catalogue on its Brands pane: one implementation, two entry
@@ -1097,6 +1368,12 @@ private fun DestinationSurface(
     MaharaniRoutes.BRANDS -> CatalogScreen(
       initialTab = CatalogTab.BRANDS,
       onOpenProduct = onOpenProduct,
+      brandSubtitle = "Brands",
+      brandCompact = catalogChrome.compact,
+      unreadCount = catalogChrome.unreadCount,
+      onOpenDrawer = catalogChrome.onOpenDrawer,
+      onOpenNotifications = catalogChrome.onOpenNotifications,
+      onOpenAccount = catalogChrome.onOpenAccount,
     )
 
     MaharaniRoutes.FAVORITES -> FavoritesScreen(

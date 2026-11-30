@@ -64,7 +64,7 @@ data class MaharaniExtraColors(
 )
 
 internal val LightExtraColors = MaharaniExtraColors(
-  brandMagenta = Color(0xFFE6008D),
+  brandMagenta = MaharaniPalette.BrandMagenta,
   accentGold = MaharaniPalette.Amber300,
   action = MaharaniPalette.ActionPrimary,
   actionContainer = MaharaniPalette.Violet50,
@@ -92,10 +92,10 @@ internal val LightExtraColors = MaharaniExtraColors(
   amber = MaharaniPalette.StatusWarningText,
   amberSurface = MaharaniPalette.StatusWarningSurface,
   onAmberSurface = MaharaniPalette.Amber800,
-  appBarStart = Color(0xFFE6008D),
+  appBarStart = MaharaniPalette.BrandMagenta,
   appBarEnd = MaharaniPalette.Violet600,
   onAppBar = MaharaniPalette.FoundationWhite,
-  onAppBarMuted = MaharaniPalette.FoundationWhite.copy(alpha = 0.88f),
+  onAppBarMuted = MaharaniPalette.FoundationWhite.copy(alpha = 0.92f),
   appBarField = MaharaniPalette.FoundationWhite,
   onAppBarField = MaharaniPalette.TextPrimary,
   appBarFieldHint = MaharaniPalette.TextSecondary,
@@ -107,7 +107,7 @@ internal val LightExtraColors = MaharaniExtraColors(
 )
 
 internal val DarkExtraColors = MaharaniExtraColors(
-  brandMagenta = Color(0xFFE6008D),
+  brandMagenta = MaharaniPalette.BrandMagenta,
   accentGold = MaharaniPalette.Amber300,
   action = MaharaniPalette.Violet300,
   actionContainer = MaharaniPalette.Violet950,
