@@ -57,3 +57,8 @@ local.properties
 /android/**/build/
 /android/local.properties
 /android/captures/
+
+# Additional private key formats and temporary CI keystore encoding.
+*.p12
+*.pfx
+keystore.b64

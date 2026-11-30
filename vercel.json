@@ -2,7 +2,8 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "git": {
     "deploymentEnabled": {
-      "arena/23373e5e-maharani-mart": false
+      "arena/23373e5e-maharani-mart": false,
+      "arena/1f8a5c02-maharani-mart": false
     }
   },
   "framework": "nextjs",
