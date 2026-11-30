@@ -31,6 +31,7 @@ import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.NavigationDrawerItem
 import androidx.compose.material3.NavigationDrawerItemDefaults
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -267,7 +268,11 @@ internal fun AuthenticatedShell(
  *  - Reaching the top always restores the full header, even if the shopper got
  *    there by flinging (see [atTop]).
  */
-private class HeaderCollapseState {
+/**
+ * Not private: `HeaderCollapseStateTest` drives this state machine directly, and
+ * a private class cannot be reached from the test source set.
+ */
+internal class HeaderCollapseState {
   /** True when only the brand label and the search field are showing. */
   var compact by mutableStateOf(false)
 
@@ -338,6 +343,16 @@ private fun RoutedShell(
   // The home header collapses as the shop is read. Only the home screen has a big
   // header to collapse, but the connection is attached to the NavHost so a scroll
   // anywhere in the shell reaches it; the bar only reacts while HOME is showing.
+  /**
+   * The catalogue draws its own brand header, so the shell must not draw one too.
+   *
+   * It also takes the top window inset itself (the gradient starts at the top
+   * edge of the display, not below the status bar), which is why the Scaffold is
+   * asked for no content insets on these routes and keeps them everywhere else.
+   */
+  val catalogRoute = currentRoute == MaharaniRoutes.CATALOG ||
+    currentRoute == MaharaniRoutes.CATEGORIES ||
+    currentRoute == MaharaniRoutes.BRANDS
   val headerState = remember { HeaderCollapseState() }
   val density = LocalDensity.current
   val collapseAfterPx = with(density) { 28.dp.toPx() }
@@ -461,8 +476,18 @@ private fun RoutedShell(
     },
   ) {
     Scaffold(
+      contentWindowInsets = if (catalogRoute) {
+        WindowInsets(0, 0, 0, 0)
+      } else {
+        ScaffoldDefaults.contentWindowInsets
+      },
       topBar = {
         when {
+          // The catalogue's header is inside the catalogue: only a bar that
+          // scrolls with the list can leave the tabs and search pinned, and a
+          // Scaffold top bar cannot scroll.
+          catalogRoute -> Unit
+
           currentRoute == MaharaniRoutes.HOME && retailerHome -> RetailerHomeTopBar(
             expanded = !headerState.compact,
             snapshot = snapshot,
@@ -1285,6 +1310,18 @@ private fun DestinationSurface(
       quickAddPackId = quickAddPackId,
       quickAddMessage = quickAddMessage,
       onQuickAddMessageShown = onQuickAddMessageShown,
+      brandSubtitle = currentLabel,
+      brandCompact = headerState.compact,
+      unreadCount = unreadCount,
+      onOpenDrawer = {
+        scope.launch { drawerState.open() }
+      },
+      onOpenNotifications = {
+        navController.navigate(MaharaniRoutes.NOTIFICATIONS) { launchSingleTop = true }
+      },
+      onOpenAccount = {
+        navController.navigate(MaharaniRoutes.ACCOUNT) { launchSingleTop = true }
+      },
     )
 
     // One catalogue implementation, opened on its Categories pane. The drawer's
@@ -1293,6 +1330,16 @@ private fun DestinationSurface(
     MaharaniRoutes.CATEGORIES -> CatalogScreen(
       initialTab = CatalogTab.CATEGORIES,
       onOpenProduct = onOpenProduct,
+      brandSubtitle = "Categories",
+      brandCompact = headerState.compact,
+      unreadCount = unreadCount,
+      onOpenDrawer = { scope.launch { drawerState.open() } },
+      onOpenNotifications = {
+        navController.navigate(MaharaniRoutes.NOTIFICATIONS) { launchSingleTop = true }
+      },
+      onOpenAccount = {
+        navController.navigate(MaharaniRoutes.ACCOUNT) { launchSingleTop = true }
+      },
     )
 
     // The same catalogue on its Brands pane: one implementation, two entry
@@ -1301,6 +1348,16 @@ private fun DestinationSurface(
     MaharaniRoutes.BRANDS -> CatalogScreen(
       initialTab = CatalogTab.BRANDS,
       onOpenProduct = onOpenProduct,
+      brandSubtitle = "Brands",
+      brandCompact = headerState.compact,
+      unreadCount = unreadCount,
+      onOpenDrawer = { scope.launch { drawerState.open() } },
+      onOpenNotifications = {
+        navController.navigate(MaharaniRoutes.NOTIFICATIONS) { launchSingleTop = true }
+      },
+      onOpenAccount = {
+        navController.navigate(MaharaniRoutes.ACCOUNT) { launchSingleTop = true }
+      },
     )
 
     MaharaniRoutes.FAVORITES -> FavoritesScreen(

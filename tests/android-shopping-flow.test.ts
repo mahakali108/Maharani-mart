@@ -247,3 +247,83 @@ describe('collapsing home header', () => {
     expect(shell).toContain('fun atTop()');
   });
 });
+
+/**
+ * The catalogue's collapsing header and the quantity sheet's direct entry.
+ *
+ * Both are interaction contracts rather than styles, so the Kotlin render tests
+ * prove them by driving the UI. These guards hold the *structure* that makes those
+ * tests possible — and that a later refactor can silently undo: a header that only
+ * scrolls if it is drawn by the scrolling screen, a control strip that only stays
+ * put if it is outside the scroller, and a quantity that can only be typed into if
+ * the number is an input.
+ */
+describe('catalogue chrome and direct quantity entry', () => {
+  const CATALOG = 'android/feature/catalog/src/main/kotlin/com/maharanitraders/feature/catalog/ui/CatalogScreen.kt';
+  const SHEET =
+    'android/feature/catalog/src/main/kotlin/com/maharanitraders/feature/catalog/ui/components/QuantitySelectorSheet.kt';
+  const catalog = read(CATALOG);
+  const sheet = read(SHEET);
+
+  it('draws the catalogue brand header in the catalogue, not in the fixed app bar', () => {
+    // A Scaffold top bar cannot scroll, so the catalogue owns its own header and
+    // the shell renders nothing above it on those routes.
+    expect(catalog).toContain('private fun CatalogBrandHeader(');
+    expect(catalog).toContain('CatalogHeaderTags.BRAND_TITLE');
+    const shellText = read(SHELL);
+    expect(shellText).toContain('catalogRoute -> Unit');
+    // The catalogue must take the status-bar inset itself once the shell stops
+    // padding it, or the gradient starts below a bare strip.
+    expect(catalog).toContain('windowInsetsPadding(');
+    expect(catalog).toContain('WindowInsets.statusBars.only');
+  });
+
+  it('keeps the pane switch and the search field outside the scroller', () => {
+    // In `CatalogContent` the brand header, then the control strip, then the pane
+    // switcher: the strip is a fixed sibling of the panes, never an item inside
+    // them, which is what makes it stay put while the grid moves.
+    const start = catalog.indexOf('fun CatalogContent(');
+    const body = catalog.slice(start, start + 6000);
+    const brand = body.indexOf('CatalogBrandHeader(');
+    const strip = body.indexOf('CatalogHeader(');
+    const panes = body.indexOf('when (state.tab) {');
+    expect(brand).toBeGreaterThan(-1);
+    expect(strip).toBeGreaterThan(brand);
+    expect(panes).toBeGreaterThan(strip);
+    // The strip carries the identity the tests look for, and holds the field.
+    expect(catalog).toContain('.testTag(CatalogHeaderTags.STICKY)');
+    const headerStart = catalog.indexOf('private fun CatalogHeader(');
+    const header = catalog.slice(headerStart, headerStart + 6000);
+    expect(header).toContain('CatalogScreenTags.SEARCH_FIELD');
+  });
+
+  it('collapses the brand header only through the shared scroll state', () => {
+    // One state machine serves both headers, so the two cannot disagree about
+    // what a scroll means.
+    expect(read(SHELL)).toContain('brandCompact = headerState.compact');
+    expect(catalog).toContain('compact: Boolean');
+    expect(catalog).toContain('AnimatedVisibility(');
+  });
+
+  it('makes the quantity a number the shopper types into', () => {
+    expect(sheet).toContain('OutlinedTextField(');
+    expect(sheet).toContain('KeyboardType.Number');
+    expect(sheet).toContain('QuantitySelectorTags.FIELD');
+    // The field drives the same state the stepper and the confirm use.
+    expect(sheet).toMatch(/quantityText\s*=\s*digits/);
+    expect(sheet).toContain('CartQuantityRules.validationMessage(pack, quantity)');
+  });
+
+  it('states what the chosen quantity costs, from the server slab', () => {
+    expect(sheet).toContain('QuantitySelectorTags.TOTAL');
+    expect(sheet).toContain('QuantitySelectorTags.SLAB_NOTE');
+    // The rate is the row the quantity covers — never a local ladder.
+    expect(sheet).toMatch(/val activeRow = offerRows\.firstOrNull \{ it\.covers\(quantity\) \}/);
+    expect(sheet).toMatch(/val lineTotalPaise = activeRatePaise\?\.let \{ it \* quantity\.toLong\(\) \}/);
+  });
+
+  it('still refuses to add below the MOQ or with an empty field', () => {
+    expect(sheet).toContain('enabled = orderable && !submitting');
+    expect(sheet).toMatch(/quantity = if \(parsed == null\) 0 else/);
+  });
+});
