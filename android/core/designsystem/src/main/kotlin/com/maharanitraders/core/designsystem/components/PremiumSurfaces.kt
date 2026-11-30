@@ -130,10 +130,13 @@ fun MahaGradientButton(
         if (active) {
           MahaBazarGradients.hero
         } else {
+          // A quiet grey pill rather than the outline tint: the disabled label
+          // still has to be legible (the cart's rendered capture showed it almost
+          // vanishing into its own background).
           Brush.linearGradient(
             listOf(
-              MaterialTheme.colorScheme.outlineVariant,
-              MaterialTheme.colorScheme.outlineVariant,
+              MaterialTheme.colorScheme.surfaceContainerHighest,
+              MaterialTheme.colorScheme.surfaceContainerHighest,
             ),
           )
         },

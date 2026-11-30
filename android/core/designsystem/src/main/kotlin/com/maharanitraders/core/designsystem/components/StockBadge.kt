@@ -115,10 +115,11 @@ fun FactChip(
     Text(
       text = text,
       style = MaterialTheme.typography.labelMedium,
-      maxLines = 1,
-      // A long pack name ("20kg bulk sack, food grade") must not push the chip
-      // out of its card: it ellipsises inside the width the row gives it.
-      overflow = TextOverflow.Ellipsis,
+      // A pack fact is what a shopkeeper buys by, so it wraps to a second line
+      // instead of ellipsising: "1 kg pou…" told them nothing, and the rendered
+      // card at 158dp produced exactly that.
+      maxLines = 2,
+      softWrap = true,
       modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
     )
   }

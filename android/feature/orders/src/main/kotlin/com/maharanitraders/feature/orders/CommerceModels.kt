@@ -39,7 +39,19 @@ data class CartLine(
   val availability: String,
   val orderable: Boolean,
   val message: String?,
+  /** MRP and the server's discount off it; both null when no MRP is published. */
+  val mrpPaise: Long? = null,
+  val discountPercent: Int? = null,
+  /** Published per-case price from the pricing engine — never derived in the app. */
+  val casePricePaise: Long? = null,
+  /** The slab that produced this rate, when one did. */
+  val appliedTierMinQuantity: Int? = null,
+  /** The pack's published slab table, cheapest quantity first. */
+  val tiers: List<CartTier> = emptyList(),
 )
+
+/** One published price slab carried by a cart line. */
+data class CartTier(val minQuantity: Int, val unitPricePaise: Long)
 
 data class DeliveryAddress(
   val id: String?,

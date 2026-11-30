@@ -40,12 +40,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.SubcomposeAsyncImage
 import com.maharanitraders.core.designsystem.MoneyFormat
+import com.maharanitraders.core.designsystem.components.DiscountTag
 import com.maharanitraders.core.designsystem.components.MahaCard
 import com.maharanitraders.core.designsystem.components.MahaGradientButton
 import com.maharanitraders.core.designsystem.components.SkeletonSurface
@@ -418,6 +420,16 @@ fun CartContent(
   }
 }
 
+/**
+ * The unit, singular — "piece", not "pieces".
+ *
+ * The server sends the plural form for the quantity label ("12 pieces"), which
+ * is right there and wrong next to a rate: a card that reads "₹125.00 / pieces"
+ * looks like a translation bug, and a rate is per ONE of something.
+ */
+private fun unitWord(unit: String): String =
+  if (unit.length > 1 && unit.endsWith("s")) unit.dropLast(1) else unit
+
 @Composable
 private fun CartLineCard(
   line: CartLine,
@@ -508,10 +520,30 @@ private fun CartLineCard(
             // `quantityUnit` — "pieces", "cases", whatever this pack is counted in.
             // Saying "/ piece" over a case-counted line would be a quiet lie about
             // the rate, and the rate is the number a shopkeeper compares.
-            text = line.unitPricePaise?.let { "${MoneyFormat.formatPaise(it)} / ${line.quantityUnit}" }
-              ?: "Current price unavailable",
+            text = line.unitPricePaise?.let {
+              "${MoneyFormat.formatPaise(it)} / ${unitWord(line.quantityUnit)}"
+            } ?: "Current price unavailable",
             style = MaterialTheme.typography.bodyMedium,
           )
+          // MRP and the discount only exist when the server published an MRP AND
+          // priced the line below it. Nothing here is derived from the rate.
+          if (line.mrpPaise != null) {
+            Row(
+              horizontalArrangement = Arrangement.spacedBy(MaharaniDimens.spaceSm),
+              verticalAlignment = Alignment.CenterVertically,
+            ) {
+              Text(
+                text = "MRP ${MoneyFormat.formatPaise(line.mrpPaise)}",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textDecoration = TextDecoration.LineThrough,
+                modifier = Modifier.testTag("cart_mrp_${line.id}"),
+              )
+              line.discountPercent?.takeIf { it > 0 }?.let { percent ->
+                DiscountTag(text = "$percent% OFF")
+              }
+            }
+          }
           Text(
             text = line.lineTotalPaise?.let { "Current line amount ${MoneyFormat.formatPaise(it)}" }
               ?: "Line amount unavailable until repriced",
@@ -544,14 +576,32 @@ private fun CartLineCard(
         Text("MOQ $it pcs · increment ${line.quantityIncrement}", style = MaterialTheme.typography.labelSmall)
       }
       line.unitsPerCase?.takeIf { it > 1 }?.let { perCase ->
-        // Pack size only. A cart line carries no separate case price from the
-        // server, and printing unit × case here would state a rate the checkout is
-        // under no obligation to charge — the summary is the only place a rupee
-        // figure may come from, and it comes from the quote.
+        // The case price is printed ONLY when the server published one. It is the
+        // figure the pricing engine actually used, never `unitPrice × perCase`
+        // reconstructed here — that would state a rate checkout need not honour.
         Text(
-          "Case of $perCase ${line.quantityUnit}",
+          text = line.casePricePaise?.let { casePaise ->
+            "Case of $perCase ${line.quantityUnit} · ${MoneyFormat.formatPaise(casePaise)} per case"
+          } ?: "Case of $perCase ${line.quantityUnit}",  // the server's own plural
           style = MaterialTheme.typography.labelSmall,
           color = MaterialTheme.colorScheme.onSurfaceVariant,
+          modifier = Modifier.testTag("cart_case_${line.id}"),
+        )
+      }
+      // The next cheaper slab, with the quantity that unlocks it. Only slabs that
+      // are strictly cheaper than the rate already shown, with a higher minimum —
+      // the same rule the catalogue uses, so the two cannot disagree.
+      val nextSlab = line.unitPricePaise?.let { current ->
+        line.tiers
+          .filter { it.minQuantity > line.quantity && it.unitPricePaise < current }
+          .minByOrNull { it.minQuantity }
+      }
+      nextSlab?.let { slab ->
+        Text(
+          text = "${slab.minQuantity}+ pcs: ${MoneyFormat.formatPaise(slab.unitPricePaise)}/pc",
+          style = MaterialTheme.typography.labelSmall,
+          color = MaterialTheme.colorScheme.primary,
+          modifier = Modifier.testTag("cart_slab_${line.id}"),
         )
       }
       TextButton(
@@ -925,7 +975,7 @@ private fun CheckoutContent(
               // Same rule as the cart row: the unit comes from the line, so a
               // case-counted pack is never quoted as if it were single pieces.
               Text(
-                "${MoneyFormat.formatPaise(line.unitPricePaise)} / ${line.quantityUnit}",
+                "${MoneyFormat.formatPaise(line.unitPricePaise)} / ${unitWord(line.quantityUnit)}",
                 style = MaterialTheme.typography.bodySmall,
               )
               Text("Line amount ${MoneyFormat.formatPaise(line.lineTotalPaise)} · GST ${formatPercent(line.gstPercent)}", style = MaterialTheme.typography.bodySmall)

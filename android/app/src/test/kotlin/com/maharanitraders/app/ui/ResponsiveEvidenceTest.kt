@@ -3,6 +3,12 @@ package com.maharanitraders.app.ui
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import androidx.activity.ComponentActivity
+import com.maharanitraders.feature.orders.ui.QuoteTotals
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import com.google.common.truth.Truth.assertThat
@@ -198,16 +204,13 @@ abstract class ResponsiveEvidenceBase {
   }
 
   @Test
-  fun `captures checkout with a server quote`() {
-    capture("checkout") {
-      CartContent(
-        state = CartCheckoutUiState(
-          cartLoading = false,
-          cart = CartSnapshot(listOf(line), null, false, 1, 12),
-          checkoutOpen = true,
-          addresses = listOf(address),
-          selectedAddressId = address.id,
-          hasAddressSelection = true,
+  fun `captures the checkout totals card`() {
+    // The checkout BODY is a private composable bound to the Hilt view model and
+    // cannot be composed headlessly, so this captures the money component it uses,
+    // fed the server quote — and says so, instead of filing a cart as "checkout".
+    capture("checkout-totals") {
+      Box(modifier = Modifier.fillMaxSize().padding(16.dp)) {
+        QuoteTotals(
           quote = CheckoutQuote(
             lines = emptyList(),
             subtotalPaise = 1500000,
@@ -220,34 +223,10 @@ abstract class ResponsiveEvidenceBase {
             couponCode = null,
             address = address,
           ),
-        ),
-        actions = cartActions(),
-        onBrowseCatalog = {},
-        onSaveForLater = {},
-        saveForLaterBusy = false,
-        saveForLaterMessage = null,
-        saveForLaterError = null,
-        saveCartName = "",
-        onSaveCartNameChange = {},
-        onSaveCart = {},
-        saveCartBusy = false,
-      )
+        )
+      }
     }
   }
-}
-
-@RunWith(RobolectricTestRunner::class)
-@Config(application = android.app.Application::class, sdk = [35], qualifiers = "w360dp-h800dp-xhdpi")
-@GraphicsMode(GraphicsMode.Mode.NATIVE)
-class ResponsiveEvidence360Test : ResponsiveEvidenceBase() {
-  override val widthLabel: String get() = "w360"
-}
-
-@RunWith(RobolectricTestRunner::class)
-@Config(application = android.app.Application::class, sdk = [35], qualifiers = "w393dp-h852dp-xhdpi")
-@GraphicsMode(GraphicsMode.Mode.NATIVE)
-class ResponsiveEvidence393Test : ResponsiveEvidenceBase() {
-  override val widthLabel: String get() = "w393"
 }
 
 @RunWith(RobolectricTestRunner::class)

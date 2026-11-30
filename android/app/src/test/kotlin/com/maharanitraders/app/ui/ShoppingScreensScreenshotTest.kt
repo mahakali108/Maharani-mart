@@ -5,8 +5,10 @@ import android.graphics.Canvas
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import com.google.common.truth.Truth.assertThat
 import com.maharanitraders.core.designsystem.theme.MaharaniTheme
@@ -31,6 +33,7 @@ import com.maharanitraders.feature.orders.DeliveryAddress
 import com.maharanitraders.feature.orders.OrderHistoryUiState
 import com.maharanitraders.feature.orders.RetailerOrder
 import com.maharanitraders.feature.orders.OrderItem
+import com.maharanitraders.feature.orders.ui.QuoteTotals
 import com.maharanitraders.feature.orders.ui.CartContent
 import com.maharanitraders.feature.orders.ui.OrderHistoryContent
 import java.io.File
@@ -206,40 +209,28 @@ class ShoppingScreensScreenshotTest {
   }
 
   @Test
-  fun `captures checkout with a server quote`() {
-    capture("10-checkout") {
-      CartContent(
-        state = CartCheckoutUiState(
-          cartLoading = false,
-          cart = CartSnapshot(listOf(cartLine), null, false, 1, 7),
-          checkoutOpen = true,
-          addresses = listOf(address),
-          selectedAddressId = address.id,
-          hasAddressSelection = true,
+  fun `captures the checkout totals card`() {
+    // HONEST LABEL: this used to capture `CartContent` with `checkoutOpen = true`,
+    // which renders the CART — the checkout body lives in a private composable bound
+    // to the Hilt view model and cannot be composed headlessly. What IS composable
+    // is the part that matters for money: QuoteTotals, fed the server's own quote.
+    capture("10-checkout-totals") {
+      Box(modifier = Modifier.fillMaxSize().padding(16.dp)) {
+        QuoteTotals(
           quote = CheckoutQuote(
             lines = emptyList(),
-            subtotalPaise = 87500,
-            gstTotalPaise = 4375,
-            discountTotalPaise = 1000,
-            grandTotalPaise = 90875,
+            subtotalPaise = 1500000,
+            gstTotalPaise = 75000,
+            discountTotalPaise = 10000,
+            grandTotalPaise = 1565000,
             coinsBalancePaise = 5000,
-            coinsUsedPaise = 500,
-            balanceAfterCoinsPaise = 4500,
-            couponCode = null,
+            coinsUsedPaise = 0,
+            balanceAfterCoinsPaise = 5000,
+            couponCode = "MAHA10",
             address = address,
           ),
-        ),
-        actions = cartActions(),
-        onBrowseCatalog = {},
-        onSaveForLater = {},
-        saveForLaterBusy = false,
-        saveForLaterMessage = null,
-        saveForLaterError = null,
-        saveCartName = "",
-        onSaveCartNameChange = {},
-        onSaveCart = {},
-        saveCartBusy = false,
-      )
+        )
+      }
     }
   }
 

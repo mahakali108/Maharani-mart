@@ -51,6 +51,33 @@ describe('chrome and price facts stay observable', () => {
   });
 });
 
+describe('a pack fact is never ellipsised, and a total is never called a case price', () => {
+  const CARD = 'android/feature/catalog/src/main/kotlin/com/maharanitraders/feature/catalog/ui/components/ProductCard.kt';
+  const CHIP = 'android/core/designsystem/src/main/kotlin/com/maharanitraders/core/designsystem/components/StockBadge.kt';
+  const PRICE = 'android/core/designsystem/src/main/kotlin/com/maharanitraders/core/designsystem/components/PriceBlock.kt';
+
+  it('lets the pack chips flow and wrap instead of squeezing into one row', () => {
+    // The rendered 360dp card read "1 kg po…" and "12 pcs/…": the two facts shared
+    // one Row with weight(1f, fill = false) and each chip ellipsised.
+    expect(read(CARD)).toContain('FlowRow(');
+    expect(read(CARD)).not.toMatch(/FactChip\([\s\S]{0,200}weight\(/);
+    const chip = read(CHIP);
+    expect(chip).not.toMatch(/style = MaterialTheme\.typography\.labelMedium,\s*maxLines = 1/);
+  });
+
+  it('states a case total with its size, never "per case"', () => {
+    const priceBlock = read(PRICE);
+    expect(priceBlock).toContain('for $caseSize pcs');
+    expect(priceBlock).not.toContain('/ case of');
+  });
+
+  it('prints the cart rate per ONE of the unit', () => {
+    const cart = read('android/feature/orders/src/main/kotlin/com/maharanitraders/feature/orders/ui/CartScreen.kt');
+    expect(cart).toContain('unitWord(line.quantityUnit)');
+    expect(cart).toContain('private fun unitWord(unit: String): String');
+  });
+});
+
 describe('the cart states facts, not opinions', () => {
   const CART = 'android/feature/orders/src/main/kotlin/com/maharanitraders/feature/orders/ui/CartScreen.kt';
 

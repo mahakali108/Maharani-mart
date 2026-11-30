@@ -9,6 +9,7 @@ import com.maharanitraders.core.designsystem.theme.MaharaniTheme
 import com.maharanitraders.feature.orders.CartCheckoutUiState
 import com.maharanitraders.feature.orders.CartLine
 import com.maharanitraders.feature.orders.CartSnapshot
+import com.maharanitraders.feature.orders.CartTier
 import com.maharanitraders.feature.orders.ui.CartContent
 import com.maharanitraders.feature.orders.ui.CartUiActions
 import org.junit.Rule
@@ -57,6 +58,13 @@ class CartLineFactsRenderTest {
     availability = "in_stock",
     orderable = true,
     message = null,
+    // Server-published price facts (see lib/mobile/cart-price-facts.ts): an MRP,
+    // the discount computed off it, the real per-case price, and one cheaper slab.
+    mrpPaise = 150000,
+    discountPercent = 93,
+    casePricePaise = 120000,
+    appliedTierMinQuantity = 1,
+    tiers = listOf(CartTier(minQuantity = 24, unitPricePaise = 10500)),
   )
 
   private fun actions() = CartUiActions(
@@ -120,17 +128,71 @@ class CartLineFactsRenderTest {
   fun `the row prints the server's per-unit rate with its unit`() {
     renderCart()
     // ₹1,250.00 per piece, and the unit is the payload's, not a literal.
-    compose.onNodeWithText("₹1,250.00 / pieces").assertExists()
+    compose.onNodeWithText("₹1,250.00 / piece").assertExists()
   }
 
   @Test
   fun `the row prints the minimum, the step, the case size, GST and the line amount`() {
     renderCart()
     compose.onNodeWithText("MOQ 6 pcs · increment 2").assertExists()
-    compose.onNodeWithText("Case of 12 pieces").assertExists()
+    // The case price is the server's, printed beside the case size.
+    compose.onNodeWithText("Case of 12 pieces · ₹1,200.00 per case").assertExists()
     compose.onNodeWithText("GST rate 5%").assertExists()
     compose.onNodeWithText("Current line amount ₹15,000.00").assertExists()
     compose.onNodeWithText("12 pieces").assertExists()
+  }
+
+  @Test
+  fun `the row prints the MRP, the server's discount and the next cheaper slab`() {
+    renderCart()
+    compose.onNodeWithText("MRP ₹1,500.00").assertExists()
+    compose.onNodeWithText("93% OFF").assertExists()
+    // The slab above the current 12 pieces, priced from the payload, WITH the
+    // quantity that unlocks it.
+    compose.onNodeWithText("24+ pcs: ₹105.00/pc").assertExists()
+  }
+
+  @Test
+  fun `a line with no MRP and no tiers claims neither`() {
+    compose.setContent {
+      MaharaniTheme {
+        CartContent(
+          state = CartCheckoutUiState(
+            cartLoading = false,
+            cart = CartSnapshot(
+              listOf(
+                line.copy(
+                  mrpPaise = null,
+                  discountPercent = null,
+                  casePricePaise = null,
+                  appliedTierMinQuantity = null,
+                  tiers = emptyList(),
+                ),
+              ),
+              null,
+              false,
+              1,
+              12,
+            ),
+          ),
+          actions = actions(),
+          onBrowseCatalog = {},
+          onSaveForLater = {},
+          saveForLaterBusy = false,
+          saveForLaterMessage = null,
+          saveForLaterError = null,
+          saveCartName = "",
+          onSaveCartNameChange = {},
+          onSaveCart = {},
+          saveCartBusy = false,
+        )
+      }
+    }
+    for (claim in listOf("MRP", "OFF", "+ pcs:", "per case")) {
+      assertThat(compose.onAllNodesWithText(claim, substring = true).fetchSemanticsNodes()).isEmpty()
+    }
+    // The case SIZE is still stated even when no case price is published.
+    compose.onNodeWithText("Case of 12 pieces").assertExists()
   }
 
   @Test

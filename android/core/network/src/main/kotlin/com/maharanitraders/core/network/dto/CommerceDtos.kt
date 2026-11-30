@@ -36,10 +36,32 @@ data class MobileCartLineDto(
   val unitsPerCase: Int? = null,
   val unitPricePaise: Long? = null,
   val lineTotalPaise: Long? = null,
+  /**
+   * The pack's MRP, and the discount the server computed off it for the CURRENT
+   * rate. Both are null when the pack publishes no MRP — the app never derives
+   * either, and never prints a discount without an MRP behind it.
+   */
+  val mrpPaise: Long? = null,
+  val discountPercent: Int? = null,
+  /**
+   * The published per-case price the pricing engine used. Null when unknown; the
+   * app must not compute `unitPrice × unitsPerCase` in its place.
+   */
+  val casePricePaise: Long? = null,
+  /** The slab that produced the current rate, if a slab did. */
+  val appliedTierMinQuantity: Int? = null,
+  /** The pack's published slab table, so the cart can show the next rate. */
+  val tiers: List<CartTierDto> = emptyList(),
   val gstPercent: Double? = null,
   val availability: String = "unknown",
   val orderable: Boolean = false,
   val message: String? = null,
+)
+
+@Serializable
+data class CartTierDto(
+  val minQuantity: Int,
+  val unitPricePaise: Long,
 )
 
 @Serializable

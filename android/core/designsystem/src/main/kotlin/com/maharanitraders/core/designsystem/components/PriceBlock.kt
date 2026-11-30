@@ -65,13 +65,20 @@ fun PriceBlock(
   mrpPaise: Long? = null,
   caption: String? = null,
   /**
-   * The pack's CASE price, when the server published one, together with the
-   * case size it belongs to.
+   * What the case size costs, with the case size it belongs to.
    *
-   * WHY IT IS A PAIR: a case price without its case size is unreadable —
-   * "₹480" beside "₹40 / pc" looks like a second, contradictory rate unless
-   * the row says it is 12 pieces. Both come from the same server pack row, and
-   * when either is missing the whole line is omitted rather than half-drawn.
+   * WHY IT IS A PAIR: a figure without its case size is unreadable — "₹480"
+   * beside "₹40 / pc" looks like a second, contradictory rate unless the row
+   * says it is 12 pieces. Both come from the same server pack row, and when
+   * either is missing the whole line is omitted rather than half-drawn.
+   *
+   * WHY THE ROW STATES A TOTAL WITH ITS PIECE COUNT rather than a per-case rate:
+   * the catalogue payload
+   * carries a total derived from the resolved rate (`derivedCasePricePaise`), not
+   * a separately published case rate. Calling a derived total a case PRICE would
+   * be a money claim the checkout is not obliged to honour — so the row states
+   * the pieces and the amount, and the genuine published case price is shown in
+   * the cart, where the server sends one.
    */
   casePricePaise: Long? = null,
   unitsPerCase: Int? = null,
@@ -160,14 +167,15 @@ fun PriceBlock(
       }
     }
 
-    // Price per CASE is spelled out as a case price, never as a bare number:
-    // a wholesale buyer reads "₹480 / case of 12" against "₹40 / pc" without
-    // having to work out which figure the cart will multiply.
+    // The case size is spelled out beside its amount, never as a bare number: a
+    // wholesale buyer reads "₹480 for 12 pcs" against "₹40 / pc" without having
+    // to work out which figure the cart will multiply — and the wording claims a
+    // total, not a separately published case rate.
     val casePrice = casePricePaise
     val caseSize = unitsPerCase
     if (casePrice != null && caseSize != null && caseSize > 1) {
       Text(
-        text = "${MoneyFormat.formatPaiseShort(casePrice)} / case of $caseSize",
+        text = "${MoneyFormat.formatPaiseShort(casePrice)} for $caseSize pcs",
         style = MaterialTheme.typography.labelSmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         // Two lines and a wrap rather than an ellipsis: the case figure and its

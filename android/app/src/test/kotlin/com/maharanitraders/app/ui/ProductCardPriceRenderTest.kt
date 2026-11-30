@@ -108,7 +108,9 @@ class ProductCardPriceRenderTest {
     render(product())
 
     // "₹1,494 / c…" was the broken form; the whole fact must be on screen.
-    compose.onNodeWithText("₹17,928 / case of 12").assertIsDisplayed()
+    // A total for the case size, not a "case rate": the catalogue payload
+    // carries a derived total and the row must not dress it as a published price.
+    compose.onNodeWithText("₹17,928 for 12 pcs").assertIsDisplayed()
     compose.onNodeWithTag(PRICE_BLOCK_CASE_TAG, useUnmergedTree = true).assertIsDisplayed()
   }
 

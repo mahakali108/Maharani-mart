@@ -79,9 +79,10 @@ fun LoginScreen(
   val text = MaharaniText.current
   var showPassword by rememberSaveable { mutableStateOf(false) }
 
+  // No subtitle: the wordmark above the title already carries the tagline, and
+  // printing it twice in one header reads like a copy-paste mistake.
   MahaAuthScaffold(
     title = text.signIn,
-    subtitle = text.tagline,
     modifier = modifier.fillMaxSize(),
   ) {
     // Login Mode Switcher: Password vs Email OTP

@@ -5,6 +5,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.PaddingValues
@@ -109,6 +111,7 @@ fun canQuickAdd(pack: CatalogPack?): Boolean =
  * 1:1 band, so cards in a row line up instead of forming a ragged wall — the
  * "unfinished grid" look this redesign removes.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ProductCard(
   product: CatalogProduct,
@@ -237,18 +240,18 @@ fun ProductCard(
           pack.unitsPerCase?.takeIf { it > 1 }?.let { units -> add("$units pcs/case") }
         }
         if (chips.isNotEmpty()) {
-          Row(
+          // A FlowRow, so each fact takes the width it needs and the second one
+          // drops to its own line. Sharing one Row at 158dp is what produced
+          // "1 kg po…" and "12 pcs/…".
+          FlowRow(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(MaharaniDimens.spaceXs),
+            verticalArrangement = Arrangement.spacedBy(MaharaniDimens.spaceXs),
           ) {
             chips.forEach { chip ->
-              // Weighted, so two long facts split the card width and ellipsis
-              // instead of overflowing a 158dp column.
               FactChip(
                 text = chip,
-                modifier = Modifier
-                  .weight(1f, fill = false)
-                  .testTag(CatalogTags.PACK_NAME),
+                modifier = Modifier.testTag(CatalogTags.PACK_NAME),
               )
             }
           }
