@@ -3,14 +3,14 @@ package com.maharanitraders.app.ui
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import androidx.activity.ComponentActivity
-import com.maharanitraders.feature.orders.ui.QuoteTotals
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.Modifier
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.unit.dp
 import com.google.common.truth.Truth.assertThat
 import com.maharanitraders.core.designsystem.theme.MaharaniTheme
 import com.maharanitraders.feature.auth.ForgotPasswordScreen
@@ -22,38 +22,47 @@ import com.maharanitraders.feature.auth.RegisterUiState
 import com.maharanitraders.feature.orders.CartCheckoutUiState
 import com.maharanitraders.feature.orders.CartLine
 import com.maharanitraders.feature.orders.CartSnapshot
+import com.maharanitraders.feature.orders.CartTier
 import com.maharanitraders.feature.orders.CheckoutQuote
 import com.maharanitraders.feature.orders.DeliveryAddress
 import com.maharanitraders.feature.orders.ui.CartContent
 import com.maharanitraders.feature.orders.ui.CartUiActions
+import com.maharanitraders.feature.orders.ui.QuoteTotals
 import java.io.File
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Robolectric
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * The redesigned auth and commerce screens, rendered at all three phone widths.
+ * The redesigned auth and commerce screens, rendered at 360, 393 and 412dp.
  *
- * WHY ONE BASE CLASS AND THREE SUBCLASSES
- * Robolectric applies `@Config(qualifiers = …)` per test CLASS, not per method, and
- * the window is measured when the activity is created — so a width cannot be
- * switched inside a running test. Inheriting the same captures from one base and
- * pinning the width on each subclass keeps three widths honest without duplicating
- * the screen setup three times.
+ * WHY ONE CLASS AND A PER-CAPTURE QUALIFIER
+ * A device width cannot be switched inside a test whose activity already exists —
+ * Robolectric applies `@Config(qualifiers = …)` per class and the window is measured
+ * when the activity is created. Three sibling subclasses of one base was the first
+ * attempt, and CI published only the 412dp set: with `createAndroidComposeRule` the
+ * activity (and therefore the configuration) is created by the rule, before the class
+ * can distinguish itself. Launching an activity per capture with Robolectric's
+ * controller *after* setting the qualifier makes each width explicit and
+ * deterministic.
  *
- * These PNGs are the evidence this PR ships: the earlier attempt filed an artifact
- * that could not be downloaded from the review environment (GitHub redirects
- * artifact and log downloads to blob storage), so the CI job now commits them into
- * the branch where they can actually be looked at.
+ * These PNGs are the evidence this PR ships. GitHub redirects artifact and log
+ * downloads to blob storage — unreachable from the review environment — so the CI
+ * job commits them into `docs/evidence/android/`, where they can actually be opened.
  */
-abstract class ResponsiveEvidenceBase {
-  @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
+@RunWith(RobolectricTestRunner::class)
+@Config(application = android.app.Application::class, sdk = [35], qualifiers = "w393dp-h852dp-xhdpi")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class ResponsiveEvidenceTest {
+  @get:Rule val compose = createEmptyComposeRule()
 
-  /** 360, 393 or 412 — the width the subclass pinned. */
-  abstract val widthLabel: String
+  /** The three widths the acceptance pass names, narrowest first. */
+  private val widths = listOf(360, 393, 412)
 
   private val line = CartLine(
     id = "line",
@@ -74,6 +83,11 @@ abstract class ResponsiveEvidenceBase {
     availability = "in_stock",
     orderable = true,
     message = null,
+    mrpPaise = 150000,
+    discountPercent = 17,
+    casePricePaise = 1440000,
+    appliedTierMinQuantity = 1,
+    tiers = listOf(CartTier(minQuantity = 24, unitPricePaise = 118000)),
   )
 
   private val address = DeliveryAddress(
@@ -111,42 +125,83 @@ abstract class ResponsiveEvidenceBase {
     toggleLineSelection = { _ -> },
   )
 
-  private fun capture(screen: String, content: @Composable () -> Unit) {
-    compose.setContent { MaharaniTheme { content() } }
-    compose.mainClock.autoAdvance = false
-    compose.mainClock.advanceTimeByFrame()
-    compose.mainClock.advanceTimeByFrame()
-
-    val view = compose.activity.window.decorView
-    val bitmap = Bitmap.createBitmap(
-      view.width.coerceAtLeast(1),
-      view.height.coerceAtLeast(1),
-      Bitmap.Config.ARGB_8888,
+  private fun cartContent(quote: CheckoutQuote? = null): @Composable () -> Unit = {
+    CartContent(
+      state = CartCheckoutUiState(
+        cartLoading = false,
+        cart = CartSnapshot(listOf(line), null, false, 1, 12),
+        quote = quote,
+      ),
+      actions = cartActions(),
+      onBrowseCatalog = {},
+      onSaveForLater = {},
+      saveForLaterBusy = false,
+      saveForLaterMessage = null,
+      saveForLaterError = null,
+      saveCartName = "",
+      onSaveCartNameChange = {},
+      onSaveCart = {},
+      saveCartBusy = false,
     )
-    view.draw(Canvas(bitmap))
+  }
 
-    // A blank raster must never be filed as evidence.
-    val distinct = mutableSetOf<Int>()
-    var y = 0
-    while (y < bitmap.height) {
-      var x = 0
-      while (x < bitmap.width) {
-        distinct += bitmap.getPixel(x, y)
-        x += 19
+  private fun capture(screen: String, content: @Composable () -> Unit) {
+    widths.forEach { width ->
+      // The qualifier has to be set before an activity exists, which is why the
+      // activity is launched here rather than by the rule.
+      RuntimeEnvironment.setQualifiers("w${width}dp-h852dp-xhdpi")
+      // Robolectric's own controller, not ActivityScenario: this keeps the capture
+      // on the Robolectric runtime that already owns the qualifier, with no extra
+      // androidx.test dependency on the unit-test classpath.
+      val controller = Robolectric.buildActivity(ComponentActivity::class.java).setup()
+      try {
+        val activity = controller.get()
+        activity.setContent { MaharaniTheme { content() } }
+        compose.waitForIdle()
+
+        val view = activity.window.decorView
+        val bitmap = Bitmap.createBitmap(
+          view.width.coerceAtLeast(1),
+          view.height.coerceAtLeast(1),
+          Bitmap.Config.ARGB_8888,
+        )
+        view.draw(Canvas(bitmap))
+
+        // A blank raster must never be filed as evidence.
+        val distinct = mutableSetOf<Int>()
+        var y = 0
+        while (y < bitmap.height) {
+          var x = 0
+          while (x < bitmap.width) {
+            distinct += bitmap.getPixel(x, y)
+            x += 19
+          }
+          y += 19
+        }
+        assertThat(distinct.size).isGreaterThan(1)
+
+        val dir = File("build/visual-evidence").apply { mkdirs() }
+        File(dir, "w$width-$screen.png").outputStream().use { out ->
+          bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
+        }
+      } finally {
+        controller.pause().stop().destroy()
       }
-      y += 19
-    }
-    assertThat(distinct.size).isGreaterThan(1)
-
-    val dir = File("build/visual-evidence").apply { mkdirs() }
-    File(dir, "$widthLabel-$screen.png").outputStream().use { out ->
-      bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
     }
   }
 
   @Test
   fun `captures sign in`() {
-    capture("login") { LoginScreen(state = LoginUiState(), onIdentifierChange = {}, onPasswordChange = {}, onSubmit = {}, onOpenRegister = {}, onOpenForgotPassword = {}) }
+    capture("login") {
+      LoginScreen(
+        state = LoginUiState(),
+        onIdentifierChange = {},
+        onPasswordChange = {},
+        onSubmit = {},
+        onOpenRegister = {},
+        onOpenForgotPassword = {},
+      )
+    }
   }
 
   @Test
@@ -183,24 +238,7 @@ abstract class ResponsiveEvidenceBase {
 
   @Test
   fun `captures the cart`() {
-    capture("cart") {
-      CartContent(
-        state = CartCheckoutUiState(
-          cartLoading = false,
-          cart = CartSnapshot(listOf(line), null, false, 1, 12),
-        ),
-        actions = cartActions(),
-        onBrowseCatalog = {},
-        onSaveForLater = {},
-        saveForLaterBusy = false,
-        saveForLaterMessage = null,
-        saveForLaterError = null,
-        saveCartName = "",
-        onSaveCartNameChange = {},
-        onSaveCart = {},
-        saveCartBusy = false,
-      )
-    }
+    capture("cart", cartContent())
   }
 
   @Test
@@ -227,11 +265,4 @@ abstract class ResponsiveEvidenceBase {
       }
     }
   }
-}
-
-@RunWith(RobolectricTestRunner::class)
-@Config(application = android.app.Application::class, sdk = [35], qualifiers = "w412dp-h915dp-xhdpi")
-@GraphicsMode(GraphicsMode.Mode.NATIVE)
-class ResponsiveEvidence412Test : ResponsiveEvidenceBase() {
-  override val widthLabel: String get() = "w412"
 }

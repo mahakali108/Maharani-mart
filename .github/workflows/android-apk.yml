@@ -842,7 +842,10 @@ jobs:
       # blob-storage redirect. This step puts the same PNGs where a reviewer can
       # actually open them: in the branch, on a path a human can browse.
       - name: Publish rendered screens into the branch
-        if: always()
+        # Not `always()`: a cancelled run can leave a partial folder behind, and
+        # publishing that would silently replace a complete evidence set with one
+        # screen set (which is exactly what happened once).
+        if: success() || failure()
         run: |
           set -euo pipefail
           src="android/app/build/visual-evidence"
@@ -852,8 +855,10 @@ jobs:
           fi
           count=$(find "$src" -name '*.png' | wc -l)
           echo "Found $count PNG(s)."
-          if [ "$count" -eq 0 ]; then
-            echo "Nothing to publish."
+          # A partial run must not overwrite a complete set: 13 single-screen
+          # captures plus 5 screens at 3 widths is the expected shape.
+          if [ "$count" -lt 20 ]; then
+            echo "Only $count PNG(s) — refusing to publish a partial evidence set."
             exit 0
           fi
           dest="docs/evidence/android"
