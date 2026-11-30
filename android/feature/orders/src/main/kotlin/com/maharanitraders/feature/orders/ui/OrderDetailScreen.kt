@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.maharanitraders.core.designsystem.MoneyFormat
+import com.maharanitraders.core.designsystem.humanTimestamp
 import com.maharanitraders.core.designsystem.components.ErrorState
 import com.maharanitraders.core.designsystem.components.LoadingState
 import com.maharanitraders.core.designsystem.components.OfflineState
@@ -166,7 +167,7 @@ fun OrderDetailContent(
         Text("Order details", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(order.orderNumber, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
         Text(orderStatusHeading(order.status), style = MaterialTheme.typography.titleSmall)
-        Text("Placed ${order.placedAt} (UTC)", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text("Placed ${humanTimestamp(order.placedAt)}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
       }
     }
 

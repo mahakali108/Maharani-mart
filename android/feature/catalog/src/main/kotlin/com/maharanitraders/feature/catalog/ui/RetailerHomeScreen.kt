@@ -45,6 +45,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.maharanitraders.core.designsystem.MoneyFormat
+import com.maharanitraders.core.designsystem.countLabel
 import com.maharanitraders.core.designsystem.components.AccentIcon
 import com.maharanitraders.core.designsystem.components.BellGlyph
 import com.maharanitraders.core.designsystem.components.BoltGlyph
@@ -957,7 +958,7 @@ private fun LastOrderCard(
             fontWeight = FontWeight.SemiBold,
           )
           Text(
-            text = "${order.itemCount} item(s)",
+            text = countLabel(order.itemCount, "item"),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
           )

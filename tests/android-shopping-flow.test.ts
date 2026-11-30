@@ -51,6 +51,29 @@ describe('chrome and price facts stay observable', () => {
   });
 });
 
+describe('no screen shows machine text to a shopkeeper', () => {
+  it('never prints the parenthesised plural', () => {
+    // Comment lines are excluded: the doc that explains why "item(s)" is banned
+    // has to be able to say the word, or the rule cannot be explained at all.
+    const isCode = (line: string) => {
+      const trimmed = line.trim();
+      return !trimmed.startsWith('//') && !trimmed.startsWith('*') && !trimmed.startsWith('/*');
+    };
+    const offenders = PRODUCTION
+      .filter((file) => file.text.split('\n').some((line) => isCode(line) && line.includes('item(s)')))
+      .map((file) => file.path);
+    expect(offenders).toEqual([]);
+  });
+
+  it('never prints a raw ISO timestamp', () => {
+    // The API sends `2026-10-08T10:00:00Z`; a shop reads "8 Oct 2026, 10:00 UTC".
+    const offenders = PRODUCTION
+      .filter((file) => /\$\{[a-zA-Z.]*(placedAt|updatedAt|createdAt|deliveredAt)\}/.test(file.text))
+      .map((file) => file.path);
+    expect(offenders).toEqual([]);
+  });
+});
+
 describe('a pack fact is never ellipsised, and a total is never called a case price', () => {
   const CARD = 'android/feature/catalog/src/main/kotlin/com/maharanitraders/feature/catalog/ui/components/ProductCard.kt';
   const CHIP = 'android/core/designsystem/src/main/kotlin/com/maharanitraders/core/designsystem/components/StockBadge.kt';

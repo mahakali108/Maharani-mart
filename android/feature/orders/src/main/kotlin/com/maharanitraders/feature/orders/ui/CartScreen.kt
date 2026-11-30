@@ -47,6 +47,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.SubcomposeAsyncImage
 import com.maharanitraders.core.designsystem.MoneyFormat
+import com.maharanitraders.core.designsystem.humanTimestamp
 import com.maharanitraders.core.designsystem.components.DiscountTag
 import com.maharanitraders.core.designsystem.components.MahaCard
 import com.maharanitraders.core.designsystem.components.MahaGradientButton
@@ -1123,7 +1124,7 @@ private fun OrderConfirmationContent(
     Text(orderStatusHeading(order.status), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
     Text(order.orderNumber, style = MaterialTheme.typography.titleLarge)
     Text("Server status: ${order.status}", style = MaterialTheme.typography.bodyLarge)
-    Text("Placed (UTC): ${order.placedAt}", style = MaterialTheme.typography.bodyMedium)
+    Text("Placed ${humanTimestamp(order.placedAt)}", style = MaterialTheme.typography.bodyMedium)
     Text("Server-confirmed total: ${MoneyFormat.formatPaise(order.grandTotalPaise)}", style = MaterialTheme.typography.titleMedium)
     order.coinsUsedPaise?.let { Text("Coins used: ${MoneyFormat.formatPaise(it)}", style = MaterialTheme.typography.bodyMedium) }
     order.balanceAfterCoinsPaise?.let { Text("Coins balance after order: ${MoneyFormat.formatPaise(it)}", style = MaterialTheme.typography.bodyMedium) }

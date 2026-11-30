@@ -196,11 +196,14 @@ class CartLineFactsRenderTest {
   }
 
   @Test
-  fun `the row never invents a saving, a case price or a slab the server did not send`() {
+  fun `the row never labels anything the cart does not price`() {
     renderCart()
-    // A cart line payload has no MRP, no discount and no tiers. Anything that
-    // looked like one would be fabricated, so none of the usual words may appear.
-    for (claim in listOf("OFF", "Save ₹", "You save", "per case", "/case", "Lowest")) {
+    // The cart does not price savings per line and does not quote a "/case"
+    // rate, so those two shapes of claim must not appear even on a line whose
+    // payload carries an MRP, a discount and a case price. (What DOES appear when
+    // the payload carries it is asserted above; that the row stays silent when it
+    // does not is asserted by `a line with no MRP and no tiers claims neither`.)
+    for (claim in listOf("Save ₹", "You save", "/case", "Lowest")) {
       val found = compose.onAllNodesWithText(claim, substring = true).fetchSemanticsNodes()
       assertThat(found).isEmpty()
     }

@@ -35,6 +35,8 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.maharanitraders.core.designsystem.humanTimestamp
+import com.maharanitraders.core.designsystem.countLabel
 import com.maharanitraders.core.designsystem.components.EmptyState
 import com.maharanitraders.core.designsystem.components.ErrorState
 import com.maharanitraders.core.designsystem.components.LoadingState
@@ -152,7 +154,7 @@ private fun SavedCartCard(
         }
       } else {
         Text(cart.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-        Text("${cart.items.size} item(s) · updated ${cart.updatedAt.replace('T', ' ').take(16)}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text("${countLabel(cart.items.size, "item")} · updated ${humanTimestamp(cart.updatedAt)}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (reserved) Text("Items you moved out of the live cart to save for later.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
           Button(

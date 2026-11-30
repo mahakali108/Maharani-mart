@@ -1079,10 +1079,12 @@ private fun CatalogDirectoryPane(
             .testTag(CatalogScreenTags.DIRECTORY_SCOPE),
         ) {
           DirectoryScopeLabel(
+            // "1 brands published" is the kind of plural that makes a shop look
+            // machine-built, and a directory can legitimately open with one brand.
             text = if (showingCategories) {
-              "$publishedCount categories published"
+              "$publishedCount ${if (publishedCount == 1) "category" else "categories"} published"
             } else {
-              "$publishedCount brands published"
+              "$publishedCount ${if (publishedCount == 1) "brand" else "brands"} published"
             },
           )
           DirectoryScopeLabel(
