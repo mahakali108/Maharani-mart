@@ -34,11 +34,17 @@ broken render fails the build instead of being filed as evidence.
 | `12-brands.png` | brand directory | `ShoppingScreensScreenshotTest` |
 | `13-app-bar-gradient.png` | the app bar surface alone | `AppBarChromeRenderTest` |
 | `w360-*`, `w393-*`, `w412-*` | sign-in, registration, forgot password, cart, checkout totals at each width | `ResponsiveEvidenceTest` |
+| `w{360,393,412}-catalog-top.png` | catalogue at the top: full brand header, pinned tabs and search | `CatalogCollapseRenderTest` |
+| `w{360,393,412}-catalog-scrolled.png` | catalogue scrolled: brand header gone, tabs and search unchanged | `CatalogCollapseRenderTest` |
+| `w{360,393,412}-quantity-sheet.png` | quantity sheet untouched, at the MOQ (6) | `CatalogCollapseRenderTest` |
+| `w{360,393,412}-quantity-12.png` | the same sheet after typing `12`: rate, slab, condition and total all moved | `CatalogCollapseRenderTest` |
 
 ## Known gaps in this evidence
 
 - **Retailer dashboard / account screen**: no capture yet. The dashboard is the home
   screen (captured above); `AccountScreen` is carded but has no rendered evidence.
 - **Checkout body**: not captured, for the reason in the table.
+- **Status bar**: the test window has no inset, so the gradient strip that survives
+  above the pinned tabs on a phone is not in the captures.
 - **Product imagery**: the fixtures use no images, so cards show the monogram tile.
   Layout and every price fact are real; the artwork is not.

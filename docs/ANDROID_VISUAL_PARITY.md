@@ -379,3 +379,61 @@ one below was opened and read.
 
 Artifacts on the last run: `maharani-traders-debug-apk` **15,845,641 B**,
 `android-visual-evidence` **4,146,984 B** (28 PNGs), `android-reports` **476,329 B**.
+
+---
+
+## 8. Collapsing catalogue header and direct quantity entry
+
+Both changes are interactions, not styling, so the evidence is the interaction
+being driven: the four PNGs per width (`w{360,393,412}-catalog-top`,
+`-catalog-scrolled`, `-quantity-sheet`, `-quantity-12`) are captured *inside* the
+tests that also assert what they show.
+
+### The catalogue header
+
+The brand block used to be the shell's Scaffold `topBar`, which cannot scroll — so
+"the header scrolls away and the tabs stay" was impossible while it lived there. It
+now lives in the catalogue: gradient, `Maharani Traders`, the pane's name, and the
+drawer / bell / account discs, with the status-bar inset applied inside the gradient
+so the colour reaches the top of the display. The shell yields the app bar and the
+inset for the three catalogue routes (`catalogRoute -> Unit`, `WindowInsets(0)`) and
+hands the collapse flag down.
+
+The flag is `headerState.compact`, the same state that already collapses the home
+header: one scroll means one thing in the app. `HeaderCollapseStateTest` now drives
+that machine directly — seven cases including "reversing the drag restores it" and
+"a fling back to the top restores it".
+
+What stays pinned is the strip that was always meant to be pinned: the pane switch
+and the search field, composed *above* the panes rather than inside them, so the grid
+moves and they do not. It takes a shadow once the brand block is gone, because cards
+sliding under a white bar with no edge read as a rendering bug.
+
+**Known limitation:** the tests run in a window with no status-bar inset, so the thin
+gradient strip that survives above the tabs on a real phone is not visible in the
+captures. The inset is applied in code (`windowInsetsPadding(WindowInsets.statusBars…)`)
+and the shell's zero-inset override is what makes it correct — neither has been seen
+on hardware.
+
+### The quantity sheet
+
+The number is now an `OutlinedTextField` with `KeyboardType.Number`, between the minus
+and plus buttons that remain for fine adjustment. Typing `12`:
+
+- moves the per-piece rate to the row that covers 12 (₹118, caption `at 12+ pcs`),
+- moves `CURRENT` in the ladder to `12–22 pcs`,
+- recomputes the total as rate × quantity (₹1,416.00) and names the condition,
+- and sends **12** to the cart, not the MOQ it opened at.
+
+Validation is unchanged in strength and clearer in intent: below MOQ, above the
+documented maximum, out of stock, no price, or an emptied field all block the button
+and print the reason. Non-digits are dropped rather than parsed (`1a2b` → 12).
+The cart endpoint still revalidates price and stock when the add lands.
+
+The sheet's body is now `QuantitySelectorContent`, separate from the
+`ModalBottomSheet` around it, because a dialog draws into its own window and no
+decorView capture can see it. That is why the sheet can now be photographed at all.
+
+**Not done:** the product-detail screen still adds at the pack's minimum quantity
+rather than opening this sheet; the shared selector is used by the catalogue cards,
+the home rails and favourites. That gap is real and is not claimed as covered.
