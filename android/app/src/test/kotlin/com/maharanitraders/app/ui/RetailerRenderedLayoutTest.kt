@@ -253,7 +253,15 @@ class RetailerRenderedLayoutTest {
               tab = if(route == MaharaniRoutes.CATEGORIES) CatalogTab.CATEGORIES else if(route == MaharaniRoutes.BRANDS) CatalogTab.BRANDS else CatalogTab.PRODUCTS),
             onSearchChange = {}, onSelectTab = { navigate(if(it == CatalogTab.CATEGORIES) MaharaniRoutes.CATEGORIES else if(it == CatalogTab.BRANDS) MaharaniRoutes.BRANDS else MaharaniRoutes.CATALOG) },
             onSelectCategory = { navigate(MaharaniRoutes.CATALOG) }, onSelectSort = {}, onToggleInStock = {}, onClearBrand = {}, onClearFilters = {}, onRetry = {}, onLoadMore = {},
-            onOpenProduct = { navigate(MaharaniRoutes.productDetail(it)) })
+            onOpenProduct = { navigate(MaharaniRoutes.productDetail(it)) },
+            // The catalogue draws its own header now, so the account and
+            // notification controls the shell's bar used to carry are part of the
+            // screen. A stub that omitted them would be testing a screen that no
+            // longer exists.
+            unreadCount = 2,
+            onOpenDrawer = {},
+            onOpenNotifications = { navigate(MaharaniRoutes.NOTIFICATIONS) },
+            onOpenAccount = { navigate(MaharaniRoutes.ACCOUNT) })
           MaharaniRoutes.CART -> cart()
           MaharaniRoutes.ORDERS -> OrderHistoryContent(OrderHistoryUiState(loading = false, orders = listOf(order)), {}, {}, {})
           MaharaniRoutes.ACCOUNT -> AccountScreen(snapshot, {})

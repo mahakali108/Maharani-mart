@@ -105,7 +105,12 @@ class CatalogCollapseRenderTest {
    * Launches an activity, composes [content] into it and — when [screen] is not
    * null — writes the rendered frame into the evidence folder.
    */
-  private fun render(width: Int, screen: String?, content: @Composable () -> Unit) {
+  private fun <T> render(
+    width: Int,
+    screen: String?,
+    content: @Composable () -> Unit,
+    block: () -> T,
+  ): T {
     RuntimeEnvironment.setQualifiers("w${width}dp-h852dp-xhdpi")
     val controller = Robolectric.buildActivity(ComponentActivity::class.java).setup()
     try {
@@ -139,16 +144,20 @@ class CatalogCollapseRenderTest {
           bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
         }
       }
+      // The block runs while the activity is alive: destroying it first is what
+      // makes "No compose hierarchies found" out of a perfectly good screen.
+      return block()
     } finally {
       controller.pause().stop().destroy()
     }
   }
 
   private fun capture(width: Int, screen: String, content: @Composable () -> Unit) =
-    render(width, screen, content)
+    render(width, screen, content) {}
 
-  /** Composes without writing a PNG: for tests that only assert. */
-  private fun assertOnly(content: @Composable () -> Unit) = render(393, null, content)
+  /** Composes without writing a PNG and hands the live screen to [block]. */
+  private fun <T> assertOnly(content: @Composable () -> Unit, block: () -> T): T =
+    render(393, null, content, block)
 
   @Composable
   private fun Catalog(compact: Boolean) {
@@ -200,64 +209,59 @@ class CatalogCollapseRenderTest {
 
   @Test
   fun `the brand title and the pinned controls are mutually exclusive states`() {
-    searchTab = com.maharanitraders.feature.catalog.CatalogTab.PRODUCTS
-    assertOnly { Catalog(compact = false) }
-
-    // Expanded: the brand title is there, and so are the controls.
-    compose.onNodeWithTag(CatalogHeaderTags.BRAND_TITLE).assertIsDisplayed()
-    compose.onNodeWithTag(CatalogHeaderTags.STICKY).assertIsDisplayed()
-    compose.onNodeWithTag(CatalogScreenTags.TAB_ROW).assertIsDisplayed()
-    compose.onNodeWithTag(CatalogScreenTags.SEARCH_FIELD).assertIsDisplayed()
+    assertOnly({ Catalog(compact = false) }) {
+      // Expanded: the brand title is there, and so are the controls.
+      compose.onNodeWithTag(CatalogHeaderTags.BRAND_TITLE).assertIsDisplayed()
+      compose.onNodeWithTag(CatalogHeaderTags.STICKY).assertIsDisplayed()
+      compose.onNodeWithTag(CatalogScreenTags.TAB_ROW).assertIsDisplayed()
+      compose.onNodeWithTag(CatalogScreenTags.SEARCH_FIELD).assertIsDisplayed()
+    }
   }
 
   @Test
   fun `collapsed, the controls survive and the brand title does not`() {
-    searchTab = com.maharanitraders.feature.catalog.CatalogTab.PRODUCTS
-    assertOnly { Catalog(compact = true) }
-
-    compose.onNodeWithTag(CatalogHeaderTags.BRAND_TITLE).assertDoesNotExist()
-    compose.onNodeWithTag(CatalogHeaderTags.STICKY).assertIsDisplayed()
-    compose.onNodeWithTag(CatalogScreenTags.TAB_ROW).assertIsDisplayed()
-    compose.onNodeWithTag(CatalogScreenTags.SEARCH_FIELD).assertIsDisplayed()
+    assertOnly({ Catalog(compact = true) }) {
+      compose.onNodeWithTag(CatalogHeaderTags.BRAND_TITLE).assertDoesNotExist()
+      compose.onNodeWithTag(CatalogHeaderTags.STICKY).assertIsDisplayed()
+      compose.onNodeWithTag(CatalogScreenTags.TAB_ROW).assertIsDisplayed()
+      compose.onNodeWithTag(CatalogScreenTags.SEARCH_FIELD).assertIsDisplayed()
+    }
   }
 
   @Test
   fun `the grid scrolls while the pinned controls stay put`() {
-    searchTab = com.maharanitraders.feature.catalog.CatalogTab.PRODUCTS
-    assertOnly { Catalog(compact = true) }
+    assertOnly({ Catalog(compact = true) }) {
+      compose.onNodeWithTag(PRODUCT_GRID_TAG).performTouchInput { swipeUp() }
+      compose.waitForIdle()
 
-    compose.onNodeWithTag(PRODUCT_GRID_TAG).performTouchInput { swipeUp() }
-    compose.waitForIdle()
-
-    // The controls did not move with the cards.
-    compose.onNodeWithTag(CatalogHeaderTags.STICKY).assertIsDisplayed()
-    compose.onNodeWithTag(CatalogScreenTags.SEARCH_FIELD).assertIsDisplayed()
+      // The controls did not move with the cards.
+      compose.onNodeWithTag(CatalogHeaderTags.STICKY).assertIsDisplayed()
+      compose.onNodeWithTag(CatalogScreenTags.SEARCH_FIELD).assertIsDisplayed()
+    }
   }
 
   @Test
   fun `search keeps accepting text while the header is collapsed`() {
-    searchTab = com.maharanitraders.feature.catalog.CatalogTab.PRODUCTS
-    assertOnly { Catalog(compact = true) }
+    assertOnly({ Catalog(compact = true) }) {
+      compose.onNodeWithTag(CatalogScreenTags.SEARCH_FIELD).performClick()
+      compose.onNodeWithTag(CatalogScreenTags.SEARCH_FIELD).performTextInput("rice")
+      compose.waitForIdle()
 
-    compose.onNodeWithTag(CatalogScreenTags.SEARCH_FIELD).performClick()
-    compose.onNodeWithTag(CatalogScreenTags.SEARCH_FIELD).performTextInput("rice")
-    compose.waitForIdle()
-
-    // The field kept the term and reported it: the query is not reset by the
-    // collapse, because the field lives in the state the shell owns.
-    assertThat(searchChanges).isGreaterThan(0)
+      // The field kept the term and reported it: the query is not reset by the
+      // collapse, because the field lives in the state the shell owns.
+      assertThat(searchChanges).isGreaterThan(0)
+    }
   }
 
   @Test
   fun `switching panes still works from the pinned strip`() {
-    searchTab = com.maharanitraders.feature.catalog.CatalogTab.PRODUCTS
-    assertOnly { Catalog(compact = true) }
-
-    compose.onNodeWithTag(CatalogScreenTags.TAB_CATEGORIES).performClick()
-    compose.waitForIdle()
-    compose.onNodeWithTag(CatalogScreenTags.TAB_CATEGORIES).assertIsDisplayed()
-    assertThat(searchTab)
-      .isEqualTo(com.maharanitraders.feature.catalog.CatalogTab.CATEGORIES)
+    assertOnly({ Catalog(compact = true) }) {
+      compose.onNodeWithTag(CatalogScreenTags.TAB_CATEGORIES).performClick()
+      compose.waitForIdle()
+      compose.onNodeWithTag(CatalogScreenTags.TAB_CATEGORIES).assertIsDisplayed()
+      assertThat(searchTab)
+        .isEqualTo(com.maharanitraders.feature.catalog.CatalogTab.CATEGORIES)
+    }
   }
 
   // ---------------------------------------------------------------------------
@@ -312,29 +316,29 @@ class CatalogCollapseRenderTest {
 
   @Test
   fun `typing twelve updates the slab rate and the total on screen`() {
-    assertOnly { QuantityBody() }
+    assertOnly({ QuantityBody() }) {
+      compose.onNodeWithTag(QuantitySelectorTags.FIELD).performClick()
+      compose.onNodeWithTag(QuantitySelectorTags.FIELD).performTextReplacement("12")
+      compose.waitForIdle()
 
-    compose.onNodeWithTag(QuantitySelectorTags.FIELD).performClick()
-    compose.onNodeWithTag(QuantitySelectorTags.FIELD).performTextReplacement("12")
-    compose.waitForIdle()
-
-    // 12 pieces at the 12–23 slab (₹118.00/pc) = ₹1,416.00.
-    compose.onNodeWithTag(QuantitySelectorTags.TOTAL).assertTextEquals("₹1,416.00")
-    compose.onNodeWithTag(QuantitySelectorTags.SLAB_NOTE)
-      .assertTextEquals("Wholesale rate ₹118.00/pc from 12 pcs")
-    compose.onNodeWithTag(QuantitySelectorTags.VALUE).assertTextEquals("12 pieces")
+      // 12 pieces at the 12–23 slab (₹118.00/pc) = ₹1,416.00.
+      compose.onNodeWithTag(QuantitySelectorTags.TOTAL).assertTextEquals("₹1,416.00")
+      compose.onNodeWithTag(QuantitySelectorTags.SLAB_NOTE)
+        .assertTextEquals("Wholesale rate ₹118.00/pc from 12 pcs")
+      compose.onNodeWithTag(QuantitySelectorTags.VALUE).assertTextEquals("12 pieces")
+    }
   }
 
   @Test
   fun `the exact typed quantity is what reaches the cart`() {
-    assertOnly { QuantityBody() }
+    assertOnly({ QuantityBody() }) {
+      compose.onNodeWithTag(QuantitySelectorTags.FIELD).performClick()
+      compose.onNodeWithTag(QuantitySelectorTags.FIELD).performTextReplacement("12")
+      compose.waitForIdle()
+      compose.onNodeWithTag(QuantitySelectorTags.ADD).performClick()
+      compose.waitForIdle()
 
-    compose.onNodeWithTag(QuantitySelectorTags.FIELD).performClick()
-    compose.onNodeWithTag(QuantitySelectorTags.FIELD).performTextReplacement("12")
-    compose.waitForIdle()
-    compose.onNodeWithTag(QuantitySelectorTags.ADD).performClick()
-    compose.waitForIdle()
-
-    assertThat(confirmedQuantity).isEqualTo(12)
+      assertThat(confirmedQuantity).isEqualTo(12)
+    }
   }
 }

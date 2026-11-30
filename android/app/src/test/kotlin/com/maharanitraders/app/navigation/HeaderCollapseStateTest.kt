@@ -37,12 +37,17 @@ class HeaderCollapseStateTest {
   }
 
   @Test
-  fun `any upward drag restores it`() {
+  fun `reversing the drag restores it`() {
     val state = HeaderCollapseState()
     state.onScroll(-60f, threshold)
     assertThat(state.compact).isTrue()
 
+    // The rule is measured in distance, not in single frames: dragging back the
+    // distance that collapsed the bar brings it back, and a stray pixel does not.
     state.onScroll(1f, threshold)
+    assertThat(state.compact).isTrue()
+
+    state.onScroll(60f, threshold)
     assertThat(state.compact).isFalse()
   }
 
