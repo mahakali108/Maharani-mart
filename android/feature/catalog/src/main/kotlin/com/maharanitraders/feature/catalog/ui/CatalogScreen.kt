@@ -9,11 +9,11 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -908,6 +908,7 @@ private fun CatalogProductsPane(
  * and server-backed sort and stock controls. Brand discovery itself lives in
  * the dedicated Brands pane; the removable chip here only clears its filter.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun CatalogScopeBar(
   state: CatalogUiState,
@@ -989,15 +990,14 @@ private fun CatalogScopeBar(
     // Sort, stock and the filter sheet are all backed by real mobile-catalog
     // query parameters, resolved by the SERVER against this retailer's own rate
     // (`lib/mobile/catalog.ts`). Nothing here filters a page on the device.
-    // Scrollable rather than weighted: at 360dp the three controls do not fit, and
-    // a weighted sort chip answered that by truncating its own label to "Recom…".
-    // A row that scrolls keeps every label whole; a row that squeezes does not.
-    Row(
-      modifier = Modifier
-        .fillMaxWidth()
-        .horizontalScroll(rememberScrollState()),
-      verticalAlignment = Alignment.CenterVertically,
+    // Wrapping rather than weighted or scrolling: at 360dp the three controls do
+    // not fit, and the weighted version answered that by truncating the sort label
+    // to "Recom…", while a scrolling row clipped the last chip at the screen edge.
+    // A flow puts "In stock" on its own line and leaves every label whole.
+    FlowRow(
+      modifier = Modifier.fillMaxWidth(),
       horizontalArrangement = Arrangement.spacedBy(MaharaniDimens.spaceSm),
+      verticalArrangement = Arrangement.spacedBy(MaharaniDimens.spaceXs),
     ) {
       SortMenu(
         current = state.query.sort,
