@@ -1310,7 +1310,9 @@ private fun DestinationSurface(
       quickAddPackId = quickAddPackId,
       quickAddMessage = quickAddMessage,
       onQuickAddMessageShown = onQuickAddMessageShown,
-      brandSubtitle = currentLabel,
+      // The destination's own label, spelled here because the header is drawn
+      // below the Scaffold's scope: "Catalog" is this route's name either way.
+      brandSubtitle = "Catalog",
       brandCompact = headerState.compact,
       unreadCount = unreadCount,
       onOpenDrawer = {
