@@ -330,3 +330,52 @@ None of these have been applied. They are requests for approval, not changes:
 
 Migrations `0114`/`0115` already written in this branch remain **unapplied** and
 await explicit approval.
+
+---
+
+## 7. Completion pass: what the screenshots changed
+
+The previous section could only say "the layouts render". This pass could finally say
+what they look like, because the CI job now commits its captures into
+`docs/evidence/android/` (GitHub redirects artifact and log downloads to blob storage,
+so the review environment cannot fetch them any other way). **28 images** are in that
+folder — 13 single-screen captures plus five screens at 360, 393 and 412dp — and each
+one below was opened and read.
+
+### Defects the images exposed, and what was done
+
+| Seen in | Defect | Fix |
+|---|---|---|
+| `07-login` | the tagline printed **twice** in one header (wordmark + subtitle) | login passes no subtitle; the wordmark already carries it |
+| `05-home-collapsed`, `06-card-price` | pack facts ellipsised to **"1 kg po…" / "12 pcs/…"** — the exact class of truncation the brief forbids | the two chips now share a `FlowRow` and wrap; `FactChip` no longer sets `maxLines = 1` + ellipsis |
+| `06-card-price` | the case row read **"₹17,928 / case of 12"** over a figure derived from the rate — a case *price* the server never published | the row states a total with its piece count ("₹17,928 for 12 pcs"); the genuine published case price appears in the cart, where the server sends it |
+| `09-cart` | **"₹125.00 / pieces"** | `unitWord()` singularises the server's unit for a per-one rate |
+| `09-cart` | no MRP, no discount, no slab, no case price — the cart payload carried none of them | the payload now carries all four (`lib/mobile/cart-price-facts.ts`), each a value the engine used or null; the row prints "MRP ₹1,500.00", "17% OFF", "₹14,400.00 per case" and "24+ pcs: ₹1,180.00/pc" |
+| `11-orders` | **"Placed (UTC): 2026-10-08T10:00:00Z"** and **"1 item(s)"** | `humanTimestamp()` → "8 Oct 2026, 10:00 UTC"; `countLabel()` → "1 item" |
+| `12-brands` | **"1 brands published"** | singular/plural, including the irregular `category/categories` |
+| `10-checkout` | there was no checkout image at all: the file was a byte-identical copy of the cart | it captures `QuoteTotals` with a server quote and is named for what it shows |
+
+### What is NOT claimed
+
+- **No device, emulator or Play-installed build.** Nothing has run on hardware.
+- The screenshots are JVM renders (see `docs/evidence/android/README.md`), not camera
+  captures of a phone.
+- **No reference-image comparison.** The brief mentions supplied reference
+  screenshots; none are present in this repository, so "matches the reference" is not
+  claimed. What is claimed is that each screen was inspected against the design rules
+  in §1 of this document (palette, contrast, no Material-default bodies, no truncated
+  money or pack facts).
+- **Retailer dashboard/account and the checkout body** still have no rendered evidence.
+- The cart's checkout CTA sits below the fold on a 393dp screen; the cart was not
+  re-composed into a sticky payable bar, so a shopper scrolls to pay. This is a known
+  limitation, not a fixed defect.
+
+### CI at the time of writing
+
+| Run | Commit | Result |
+|---|---|---|
+| [`46341907697`](https://github.com/mahakali108/Maharani-mart/actions/runs/46341907697) | `a3b3ed2` | green — unit tests, lint, APK, web, production probe |
+| [`46343170534`](https://github.com/mahakali108/Maharani-mart/actions/runs/46343170534) | `2704cfc` | green — same, with the three-width capture fix |
+
+Artifacts on the last run: `maharani-traders-debug-apk` **15,845,641 B**,
+`android-visual-evidence` **4,146,984 B** (28 PNGs), `android-reports` **476,329 B**.
