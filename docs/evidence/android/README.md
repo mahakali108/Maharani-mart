@@ -38,13 +38,19 @@ broken render fails the build instead of being filed as evidence.
 | `w{360,393,412}-catalog-scrolled.png` | catalogue scrolled: brand header gone, tabs and search unchanged | `CatalogCollapseRenderTest` |
 | `w{360,393,412}-quantity-sheet.png` | quantity sheet untouched, at the MOQ (6) | `CatalogCollapseRenderTest` |
 | `w{360,393,412}-quantity-12.png` | the same sheet after typing `12`: rate, slab, condition and total all moved | `CatalogCollapseRenderTest` |
+| `w{360,393,412}-product-detail.png` | product details before any purchase action | `ProductDetailQuantityEvidenceTest` |
+| `w{360,393,412}-product-detail-sheet.png` | the quantity sheet opened from the detail bar — captured from the sheet's own dialog window | `ProductDetailQuantityEvidenceTest` |
+| `w{360,393,412}-product-detail-quantity-12.png` | that sheet after typing `12` | `ProductDetailQuantityEvidenceTest` |
+| `w{360,393,412}-cart-after-quantity-12.png` | the cart holding the confirmed line: 12 pcs at ₹118.00, ₹1,416.00 | `ProductDetailQuantityEvidenceTest` |
+| `w393-catalog-status-insets.png` | the catalogue with a 36dp system-bar inset dispatched onto the window | `ProductDetailQuantityEvidenceTest` |
 
 ## Known gaps in this evidence
 
 - **Retailer dashboard / account screen**: no capture yet. The dashboard is the home
   screen (captured above); `AccountScreen` is carded but has no rendered evidence.
 - **Checkout body**: not captured, for the reason in the table.
-- **Status bar**: the test window has no inset, so the gradient strip that survives
-  above the pinned tabs on a phone is not in the captures.
+- **Status bar**: the ordinary captures have no inset, so the gradient strip above the
+  pinned tabs is absent there. `w393-catalog-status-insets.png` is the one image with a
+  real inset, dispatched in software.
 - **Product imagery**: the fixtures use no images, so cards show the monogram tile.
   Layout and every price fact are real; the artwork is not.

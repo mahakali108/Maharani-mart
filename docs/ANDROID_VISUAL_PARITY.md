@@ -437,3 +437,62 @@ decorView capture can see it. That is why the sheet can now be photographed at a
 **Not done:** the product-detail screen still adds at the pack's minimum quantity
 rather than opening this sheet; the shared selector is used by the catalogue cards,
 the home rails and favourites. That gap is real and is not claimed as covered.
+
+---
+
+## 9. Product details: the last place that assumed a quantity
+
+The detail screen's bar sent `pack.moq` the instant it was tapped — the one screen
+in the app where a shopkeeper could not say how many pieces they wanted. **Buy now**
+did the same. Both now open the shelf sheet the catalogue cards open.
+
+The bridge is an adapter, not a second pricing path:
+`ProductDetail.asSelectorProduct(pack)` copies the server's pack detail — unit rate,
+MRP, tiers, case price, availability, MOQ, units per case — into the model the
+shared sheet already prices. A pack sold in whole cases of 24 opens at 24; a pack
+with one slab shows one row. Nothing is derived, nothing is defaulted.
+
+The button no longer promises a number (`Add to cart`, not `Add 6 pieces to cart`)
+and the ordering note says where the choice happens. Only the confirmed quantity
+reaches `onAddToCart`; the cart endpoint still revalidates stock and price.
+
+### What the tests prove (`ProductDetailQuantityTest`, 9 cases)
+
+| Case | Claim |
+|---|---|
+| the add action opens the sheet instead of adding | tapping adds nothing |
+| typing twelve sends twelve | 12 reaches the cart, not the MOQ |
+| the sheet prices the typed quantity | ₹118 slab, ₹1,416.00 total |
+| below MOQ cannot be added | button disabled, server MOQ printed |
+| an out-of-stock pack cannot be added from the bar | bar disabled, nothing in flight |
+| the sheet uses THIS pack's MOQ | a case-of-24 pack opens at 24 |
+| buy now asks for the quantity too | 12 bought, 0 added |
+| a back press dismisses the sheet | product still on screen, nothing added |
+| the sticky bar stays put while the details scroll | bar visible before and after |
+
+### Insets — what was actually verified
+
+`ProductDetailQuantityEvidenceTest` dispatches a **36dp system-bar inset** onto the
+window the way the framework does
+(`ViewCompat.dispatchApplyWindowInsets(decorView, …)`) and asserts the catalogue's
+brand title moves down by that inset (≥ 68px at xhdpi). The capture
+`w393-catalog-status-insets.png` shows the result: the gradient runs to the top edge
+of the window, the title starts below it, and the pinned tabs and search field follow
+it down. That is an inset dispatched in a JVM test, **not** a phone.
+
+### Evidence (committed by CI, all inspected)
+
+`w{360,393,412}-product-detail.png`, `-product-detail-sheet.png`,
+`-product-detail-quantity-12.png`, `-cart-after-quantity-12.png`, plus
+`w393-catalog-status-insets.png`. The sheet captures are taken from the sheet's **own
+dialog window** — a `ModalBottomSheet` draws outside the activity, so a decorView
+capture of the activity would photograph the product behind the sheet and call it the
+sheet.
+
+### Not claimed
+
+- No hardware, no emulator session: the inset is dispatched in software.
+- The cart image is the cart screen fed the line the confirmation produces; this test
+  has no server, so it proves the rendering, not the round trip.
+- The gallery in the PDP captures is empty (the fixture has no images), so the hero
+  shows its monogram placeholder.
