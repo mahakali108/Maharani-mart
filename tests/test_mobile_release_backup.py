@@ -12,6 +12,7 @@ from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
 import mobile_release_backup as backup
 import mobile_backup_phone_test as phone_test
+ROOT_SCRIPT = Path(__file__).resolve().parents[1] / 'scripts/mobile_backup_phone_test.py'
 from cryptography.exceptions import InvalidTag
 
 
@@ -55,6 +56,35 @@ class MobileBackupTests(unittest.TestCase):
             with patch.dict(os.environ, {'ANDROID_PHONE_TRANSFER_TEST': fixture[:-10]}, clear=True), patch.object(sys, 'argv', ['phone', 'verify']):
                 with self.assertRaises(Exception):
                     phone_test.main()
+
+    def test_phone_diagnostic_categories_without_secret_output(self):
+        import base64
+        valid = backup.encrypt(phone_test.FIXTURE, phone_test.FIXTURE_PASSWORD).decode()
+        raw = bytearray(base64.b64decode(valid))
+        tampered = bytearray(raw)
+        tampered[-1] ^= 1
+        wrong_plaintext = backup.encrypt(b'X' * len(phone_test.FIXTURE), phone_test.FIXTURE_PASSWORD).decode()
+        cases = [
+            ('', 'EMPTY_OR_UNAVAILABLE'),
+            ('अ', 'NON_ASCII'),
+            ('not base64!', 'INVALID_BASE64'),
+            (base64.b64encode(b'wrong fixture').decode(), 'WRONG_FORMAT'),
+            (base64.b64encode(raw[:-4]).decode(), 'SIZE_MISMATCH'),
+            (base64.b64encode(tampered).decode(), 'AUTHENTICATION_FAILED'),
+            (wrong_plaintext, 'WRONG_FIXTURE'),
+        ]
+        for value, expected in cases:
+            with self.subTest(category=expected):
+                self.assertEqual(phone_test.classify_fixture(value), expected)
+                env = dict(os.environ, ANDROID_PHONE_TRANSFER_TEST=value)
+                result = subprocess.run(
+                    [sys.executable, str(ROOT_SCRIPT), 'verify'],
+                    env=env, capture_output=True, text=True,
+                )
+                self.assertEqual(result.returncode, 1)
+                self.assertEqual(result.stdout, '')
+                self.assertEqual(result.stderr, f'::error title=Phone transfer diagnostic::{expected}\n')
+        self.assertIsNone(phone_test.classify_fixture(valid))
 
     def test_creation_requires_owner_approval_and_no_existing_key(self):
         for env in ({}, {'OWNER_CREATION_CONFIRMATION':'CREATE_FIRST_PERMANENT_KEY',

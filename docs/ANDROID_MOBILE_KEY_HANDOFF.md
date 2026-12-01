@@ -85,6 +85,18 @@ fixture, not recovery of a real key or backup. Remove the test secret afterwards
 Do not start permanent-key creation until this and the owner approval steps have
 been completed.
 
+The `phone-test` step emits only a fixed diagnostic category on failure, never
+any secret text, length or digest. `EMPTY_OR_UNAVAILABLE` means missing, empty,
+or unavailable to the workflow; `NON_ASCII` means non-ASCII text;
+`INVALID_BASE64` includes bad alphabet, internal whitespace or bad padding;
+`WRONG_FORMAT` means this is not the expected backup format; `SIZE_MISMATCH`
+means incomplete, extra or different data; `AUTHENTICATION_FAILED` means the
+content is altered or from an incompatible fixture; `WRONG_FIXTURE` means it
+decrypted but did not contain the expected public fixture. `INTERNAL_ERROR` is
+not a conclusion about the input. These categories cannot prove exactly where a
+copy error occurred. Diagnostics are emitted only for this **public fixture**,
+never for the permanent-key backup.
+
 ## Proposed mobile sequence — after approval and end-to-end review
 
 1. Confirm this app has never had a production signing certificate or recover the
