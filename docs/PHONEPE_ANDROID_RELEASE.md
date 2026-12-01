@@ -30,6 +30,10 @@ reach Google/Gradle download hosts; actual build, signing, installed launch,
 ABI contents, certificate and checksum remain unverified. GitHub secret-list
 access was denied, so no assumption can be made about whether a key is configured.
 
+For the proposed mobile-only process (not yet end-to-end verified), see
+[`ANDROID_MOBILE_KEY_HANDOFF.md`](ANDROID_MOBILE_KEY_HANDOFF.md). Do not create
+a key until the owner approves and the recovery workflow has been tested.
+
 ## Release key: owner action
 
 1. **If a production signing key already exists, use it.** Compare its public
