@@ -148,6 +148,7 @@ def restore():
 
 
 if __name__ == '__main__':
+    os.umask(0o077)
     try:
         if len(sys.argv) != 2 or sys.argv[1] not in ('create', 'restore'):
             fail('Expected create or restore.')

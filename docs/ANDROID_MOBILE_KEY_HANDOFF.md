@@ -1,8 +1,8 @@
 # Mobile-only Android signing: design and safety gate
 
 **Status: NOT READY for real key creation or release.** This is an implemented
-candidate, not proof of a secure end-to-end mobile recovery. The owner has not
-confirmed that no signing key exists anywhere outside GitHub. The cloud runner,
+candidate, not proof of a secure end-to-end mobile recovery. The owner confirmed
+this is the first production release and only a debug APK was uploaded. The cloud runner,
 Android browser, artifact download, backup storage, restore and signed APK have
 not yet been verified end-to-end. Do not run `create` or `build` until reviewed,
 tested and explicitly approved by the owner. No key was generated in developing
@@ -20,12 +20,15 @@ without authorization. GitHub's UI may show the default branch's input form;
 the `inspect` mode defaults safely and can be triggered by an authorized agent
 via the API for this branch. Manual UI input support on mobile is unverified.
 
-There are five operations, all manual, no deployment or store submission:
+There are six operations, all manual, no deployment or store submission:
 
 1. **inspect** (default): generates no key, reads no key, builds no APK.
 2. **test**: runs encryption and safety tests using mocked non-key fixtures; no
-   real keystore is generated or read.
-3. **create**: only after explicit owner approval, only if an existing key and
+   real keystore is generated or read. It also uploads a clearly labelled public
+   transfer fixture containing no key, expiring after seven days.
+3. **phone-test**: verifies that the public fixture copied back from a phone can
+   be recovered. It reads only `ANDROID_PHONE_TRANSFER_TEST`, never a real key.
+4. **create**: only after explicit owner approval, only if an existing key and
    existing encrypted-backup secret are absent. The runner uses `keytool` to
    create one production PKCS12 keystore, with a separate random keystore
    password. The password, keystore and public certificate fingerprint are
@@ -34,10 +37,10 @@ There are five operations, all manual, no deployment or store submission:
    seven-day Actions artifact; the private temporary files are removed in an
    always-run step. This is still a permanent production key, **not** a test key.
    Creating more than one risks confusion and must not be repeated casually.
-4. **restore**: decrypts the encrypted text from an Actions secret on a fresh
+5. **restore**: decrypts the encrypted text from an Actions secret on a fresh
    runner, extracts the certificate and checks its public SHA-256 fingerprint
    against the owner's approved Actions variable. No APK is built.
-5. **build**: requires both an owner confirmation input and a backup-confirmed
+6. **build**: requires both an owner confirmation input and a backup-confirmed
    variable, restores the same key, builds only `:app:assembleRelease`, and
    runs the existing SDK verification gate before uploading an APK and checksum.
    Actual device launch and functional tests remain separate requirements.
@@ -68,6 +71,19 @@ Never keep all copies and the passphrase only on one phone. Protect GitHub with
 2FA and restrict repository writers, since repository writers can access Actions
 secrets via modified workflows. Owner-controlled verification of backup copies
 cannot be automated by a checkbox: the confirmation is an attestation, not proof.
+
+## Phone transfer rehearsal — no key, no password
+
+An authorized agent can run `test` on this branch and provide the Actions run
+link. On an Android phone, open its **Artifacts** section and download
+`maha-PUBLIC-phone-transfer-test-NOT-A-KEY`. In the Files app, extract the ZIP
+and open `maha-PUBLIC-PHONE-TEST.txt`. This is public dummy data, not a signing
+key or password. Report whether you can open it; do not paste it into chat.
+For the next rehearsal only, copy its entire content to the GitHub Actions secret
+`ANDROID_PHONE_TRANSFER_TEST` and run `phone-test`. It proves transfer for this
+fixture, not recovery of a real key or backup. Remove the test secret afterwards.
+Do not start permanent-key creation until this and the owner approval steps have
+been completed.
 
 ## Proposed mobile sequence — after approval and end-to-end review
 

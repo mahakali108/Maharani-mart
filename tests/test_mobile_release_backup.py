@@ -11,6 +11,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
 import mobile_release_backup as backup
+import mobile_backup_phone_test as phone_test
 from cryptography.exceptions import InvalidTag
 
 
@@ -39,6 +40,21 @@ class MobileBackupTests(unittest.TestCase):
                 backup.password()
         with self.assertRaises(Exception):
             backup.decrypt(b'garbage', b'A'*50)
+
+    def test_public_phone_transfer_fixture_is_not_a_key(self):
+        with tempfile.TemporaryDirectory() as temp:
+            env = {'RUNNER_TEMP': temp}
+            with patch.dict(os.environ, env, clear=True), patch.object(sys, 'argv', ['phone', 'make']):
+                with contextlib.redirect_stdout(io.StringIO()):
+                    phone_test.main()
+            fixture = Path(temp, 'maha-PUBLIC-PHONE-TEST.txt').read_text()
+            self.assertGreater(len(fixture), 8000)
+            with patch.dict(os.environ, {'ANDROID_PHONE_TRANSFER_TEST': fixture}, clear=True), patch.object(sys, 'argv', ['phone', 'verify']):
+                with contextlib.redirect_stdout(io.StringIO()):
+                    phone_test.main()
+            with patch.dict(os.environ, {'ANDROID_PHONE_TRANSFER_TEST': fixture[:-10]}, clear=True), patch.object(sys, 'argv', ['phone', 'verify']):
+                with self.assertRaises(Exception):
+                    phone_test.main()
 
     def test_creation_requires_owner_approval_and_no_existing_key(self):
         for env in ({}, {'OWNER_CREATION_CONFIRMATION':'CREATE_FIRST_PERMANENT_KEY',

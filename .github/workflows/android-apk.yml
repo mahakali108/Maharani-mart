@@ -41,7 +41,7 @@ on:
         required: true
         type: choice
         default: inspect
-        options: [inspect, test, create, restore, build]
+        options: [inspect, test, phone-test, create, restore, build]
       confirmation:
         description: 'Leave empty unless the documented owner confirmation is required'
         required: false
@@ -57,7 +57,7 @@ permissions:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   mobile-signing:
@@ -72,6 +72,7 @@ jobs:
       ANDROID_RELEASE_BACKUP_PASSPHRASE: ${{ secrets.ANDROID_RELEASE_BACKUP_PASSPHRASE }}
       ANDROID_RELEASE_ENCRYPTED_BACKUP: ${{ secrets.ANDROID_RELEASE_ENCRYPTED_BACKUP }}
       ANDROID_RELEASE_KEYSTORE_BASE64: ${{ secrets.ANDROID_RELEASE_KEYSTORE_BASE64 }}
+      ANDROID_PHONE_TRANSFER_TEST: ${{ secrets.ANDROID_PHONE_TRANSFER_TEST }}
 
   web:
     name: Web typecheck, lint, tests, and build
