@@ -20,10 +20,12 @@ without authorization. GitHub's UI may show the default branch's input form;
 the `inspect` mode defaults safely and can be triggered by an authorized agent
 via the API for this branch. Manual UI input support on mobile is unverified.
 
-There are four operations, all manual, no deployment or store submission:
+There are five operations, all manual, no deployment or store submission:
 
 1. **inspect** (default): generates no key, reads no key, builds no APK.
-2. **create**: only after explicit owner approval, only if an existing key and
+2. **test**: runs encryption and safety tests using mocked non-key fixtures; no
+   real keystore is generated or read.
+3. **create**: only after explicit owner approval, only if an existing key and
    existing encrypted-backup secret are absent. The runner uses `keytool` to
    create one production PKCS12 keystore, with a separate random keystore
    password. The password, keystore and public certificate fingerprint are
@@ -32,10 +34,10 @@ There are four operations, all manual, no deployment or store submission:
    seven-day Actions artifact; the private temporary files are removed in an
    always-run step. This is still a permanent production key, **not** a test key.
    Creating more than one risks confusion and must not be repeated casually.
-3. **restore**: decrypts the encrypted text from an Actions secret on a fresh
+4. **restore**: decrypts the encrypted text from an Actions secret on a fresh
    runner, extracts the certificate and checks its public SHA-256 fingerprint
    against the owner's approved Actions variable. No APK is built.
-4. **build**: requires both an owner confirmation input and a backup-confirmed
+5. **build**: requires both an owner confirmation input and a backup-confirmed
    variable, restores the same key, builds only `:app:assembleRelease`, and
    runs the existing SDK verification gate before uploading an APK and checksum.
    Actual device launch and functional tests remain separate requirements.
