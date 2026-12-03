@@ -45,5 +45,8 @@ export async function GET(request: Request): Promise<Response> {
 }
 
 export async function POST(): Promise<Response> {
-  return NextResponse.json({ error: 'Method not allowed' }, { status: 405 });
+  return NextResponse.json(
+    { error: 'Method not allowed' },
+    { status: 405, headers: { Allow: 'GET' } },
+  );
 }

@@ -67,7 +67,11 @@ function findEndOfCentralDirectory(bytes: Buffer): number {
   // EOCD is 22 bytes plus a comment of at most 65,535 bytes.
   const earliest = Math.max(0, bytes.length - 22 - 0xffff);
   for (let offset = bytes.length - 22; offset >= earliest; offset -= 1) {
-    if (bytes.readUInt32LE(offset) === EOCD_SIGNATURE) return offset;
+    if (bytes.readUInt32LE(offset) !== EOCD_SIGNATURE) continue;
+    // A ZIP comment can itself contain the EOCD magic. Accept only the record
+    // whose declared comment ends exactly at EOF.
+    const commentLength = bytes.readUInt16LE(offset + 20);
+    if (offset + 22 + commentLength === bytes.length) return offset;
   }
   return -1;
 }
@@ -357,6 +361,9 @@ export function inspectApk(
 
   const manifestEntry = parsed.entries.find((entry) => entry.name === 'AndroidManifest.xml');
   if (!manifestEntry) return fail('AndroidManifest.xml is missing — this is not an Android APK.');
+  if (manifestEntry.uncompressedSize > 16 * 1024 * 1024) {
+    return fail('AndroidManifest.xml is unreasonably large.');
+  }
   if (!parsed.entries.some((entry) => /^classes[0-9]*\.dex$/.test(entry.name))) {
     return fail('No classes.dex was found — this is not an installable Android application.');
   }
@@ -376,14 +383,20 @@ export function inspectApk(
     return fail('The APK has only a legacy v1 signature. Rebuild it with APK Signature Scheme v2/v3 enabled.');
   }
   const certificates = signingBlockCertificates(bytes, parsed.centralDirectoryOffset);
-  if (certificates.length !== 1) {
+  // AGP/apksigner normally writes the SAME certificate into both the v2 and
+  // v3 (and sometimes v3.1) signer blocks. Dedupe by certificate bytes before
+  // enforcing one signing identity; distinct certificates are still rejected.
+  const uniqueCertificates = [
+    ...new Map(certificates.map((certificate) => [certificate.toString('base64'), certificate])).values(),
+  ];
+  if (uniqueCertificates.length !== 1) {
     return fail(
-      certificates.length === 0
+      uniqueCertificates.length === 0
         ? 'The APK signing certificate could not be read from the v2/v3 signature block.'
         : 'The APK has multiple signer certificates. Use a single release signing identity.',
     );
   }
-  const signingCertificateSha256 = createHash('sha256').update(certificates[0]!).digest('hex');
+  const signingCertificateSha256 = createHash('sha256').update(uniqueCertificates[0]!).digest('hex');
 
   let manifest: Buffer;
   let facts: BinaryXmlFacts;

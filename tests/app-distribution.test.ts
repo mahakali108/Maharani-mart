@@ -250,15 +250,26 @@ function zip(entries: ZipEntry[], signingBlock: Buffer | null): Buffer {
   ]);
 }
 
+function signingBlockWithPairs(pairs: { pairId: number; certificate: Buffer }[]): Buffer {
+  const encodedPairs = pairs.map(({ pairId, certificate }) => {
+    const certificates = lp(lp(certificate));
+    const digests = lp(Buffer.alloc(0));
+    const signedData = lp(Buffer.concat([digests, certificates]));
+    const signer = lp(Buffer.concat([signedData, lp(Buffer.alloc(0)), lp(Buffer.from([1, 2, 3]))]));
+    const value = lp(signer);
+    return Buffer.concat([u64(4 + value.length), u32(pairId), value]);
+  });
+  const size = encodedPairs.reduce((sum, pair) => sum + pair.length, 0) + 24;
+  return Buffer.concat([
+    u64(size),
+    ...encodedPairs,
+    u64(size),
+    Buffer.from('APK Sig Block 42', 'ascii'),
+  ]);
+}
+
 function signingBlock(certificate: Buffer, pairId = 0x7109871a): Buffer {
-  const certificates = lp(lp(certificate));
-  const digests = lp(Buffer.alloc(0));
-  const signedData = lp(Buffer.concat([digests, certificates]));
-  const signer = lp(Buffer.concat([signedData, lp(Buffer.alloc(0)), lp(Buffer.from([1, 2, 3]))]));
-  const value = lp(signer);
-  const pair = Buffer.concat([u64(4 + value.length), u32(pairId), value]);
-  const size = pair.length + 24;
-  return Buffer.concat([u64(size), pair, u64(size), Buffer.from('APK Sig Block 42', 'ascii')]);
+  return signingBlockWithPairs([{ pairId, certificate }]);
 }
 
 function makeApk(options: ManifestOptions & { certificate?: Buffer; signed?: boolean; dex?: boolean } = {}): Buffer {
@@ -333,6 +344,38 @@ describe('APK inspection', () => {
     if (result.ok) {
       expect(result.signingCertificateSha256).toBe(createHash('sha256').update(certificate).digest('hex'));
     }
+  });
+
+  it('accepts the same certificate repeated in v2, v3 and v3.1 blocks', () => {
+    const certificate = Buffer.from('same-release-certificate');
+    const entries: ZipEntry[] = [
+      { name: 'AndroidManifest.xml', data: binaryManifest() },
+      { name: 'classes.dex', data: Buffer.from('dex') },
+    ];
+    const block = signingBlockWithPairs([
+      { pairId: 0x7109871a, certificate },
+      { pairId: 0xf05368c0, certificate },
+      { pairId: 0x1b93ad61, certificate },
+    ]);
+    const result = inspectApk(zip(entries, block), expected);
+    expect(result).toMatchObject({ ok: true });
+    if (result.ok) {
+      expect(result.signingCertificateSha256).toBe(createHash('sha256').update(certificate).digest('hex'));
+    }
+  });
+
+  it('rejects two distinct signing certificates even across signature schemes', () => {
+    const entries: ZipEntry[] = [
+      { name: 'AndroidManifest.xml', data: binaryManifest() },
+      { name: 'classes.dex', data: Buffer.from('dex') },
+    ];
+    const block = signingBlockWithPairs([
+      { pairId: 0x7109871a, certificate: Buffer.from('certificate-a') },
+      { pairId: 0xf05368c0, certificate: Buffer.from('certificate-b') },
+    ]);
+    const result = inspectApk(zip(entries, block), expected);
+    expect(result).toMatchObject({ ok: false });
+    if (!result.ok) expect(result.error).toContain('multiple signer certificates');
   });
 });
 

@@ -9,9 +9,9 @@
 - No signing key was created, recovered, replaced, or read. No production-signed
   APK has been built or uploaded. Existing release signing secrets and variables
   are untouched.
-- Nothing is deployed, merged, or published. The stable URL below becomes active
-  only after the migration, the deployment, and a real signed release are in
-  place.
+- Nothing is deployed, merged, or published to production. The stable URL below
+  becomes active only after the migration, the deployment, and a real signed
+  release are in place. The implementation branch has a pull request for review.
 
 ## 1. What was added
 
@@ -154,6 +154,9 @@ changes through the normal CI path.
 - `tests/app-distribution-api.test.ts` — public mobile envelope, absence of
   storage internals, retryable failure shape, stable redirect, external-host
   guard, method guards.
+- Full web suite — 263 files / 3886 tests passed, and the production Next.js
+  build compiled `/download`, `/download/apk`, `/api/mobile/v1/app-release` and
+  `/admin/app-distribution` successfully.
 - Existing migration, Android integrity, design-system and India-date contract
   suites were updated only where the new module legitimately changed their
   expected inventory (new bucket, migration 0116 pin, `MaharaniApi` test
@@ -161,8 +164,11 @@ changes through the normal CI path.
 
 Kotlin tests in `android/app/src/test/.../update/AppUpdatePolicyTest.kt` cover
 the update decision, throttling, once-per-release prompts, mandatory behavior,
-same-host HTTPS URLs and malformed release rows. They are CI-only here because
-the sandbox has no JDK or Android SDK.
+same-host HTTPS URLs and malformed release rows. The sandbox has no JDK or
+Android SDK, so they run in the repository's manual native CI. GitHub Actions
+run `47147609589` passed `testDebugUnitTest`, `lintDebug` and `assembleDebug`,
+including the new update code; the signed-release steps were correctly skipped
+because release keystore secrets are not configured.
 
 ## 8. Manual steps still required before calling distribution "ready"
 
