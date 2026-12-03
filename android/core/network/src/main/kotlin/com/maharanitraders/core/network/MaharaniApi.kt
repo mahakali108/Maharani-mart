@@ -3,6 +3,7 @@ package com.maharanitraders.core.network
 import com.maharanitraders.core.network.dto.AckDto
 import com.maharanitraders.core.network.dto.AddressPayloadDto
 import com.maharanitraders.core.network.dto.ApiEnvelope
+import com.maharanitraders.core.network.dto.AppReleasePayloadDto
 import com.maharanitraders.core.network.dto.AreasDto
 import com.maharanitraders.core.network.dto.AuthSessionDto
 import com.maharanitraders.core.network.dto.CatalogBrandsDto
@@ -106,6 +107,13 @@ interface MaharaniApi {
 
   @GET("api/mobile/v1/health")
   suspend fun health(): ApiEnvelope<HealthDto>
+
+  /**
+   * Public Android release metadata. No session is required: a customer whose
+   * token expired must still be able to discover a mandatory security update.
+   */
+  @GET("api/mobile/v1/app-release")
+  suspend fun appRelease(): ApiEnvelope<AppReleasePayloadDto>
 
   @GET("api/mobile/v1/session")
   suspend fun session(): ApiEnvelope<SessionDto>

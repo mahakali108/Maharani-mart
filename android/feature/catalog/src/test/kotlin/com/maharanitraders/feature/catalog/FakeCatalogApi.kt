@@ -3,6 +3,7 @@ package com.maharanitraders.feature.catalog
 import com.maharanitraders.core.network.MaharaniApi
 import com.maharanitraders.core.network.dto.AckDto
 import com.maharanitraders.core.network.dto.ApiEnvelope
+import com.maharanitraders.core.network.dto.AppReleasePayloadDto
 import com.maharanitraders.core.network.dto.AreasDto
 import com.maharanitraders.core.network.dto.AuthSessionDto
 import com.maharanitraders.core.network.dto.CatalogBrandsDto
@@ -208,6 +209,8 @@ class FakeCatalogApi : MaharaniApi {
   // -------------------------------------------------------------------------
 
   override suspend fun health(): ApiEnvelope<HealthDto> = unsupported("health")
+
+  override suspend fun appRelease(): ApiEnvelope<AppReleasePayloadDto> = unsupported("appRelease")
 
   override suspend fun session(): ApiEnvelope<SessionDto> = ApiEnvelope(
     SessionDto(

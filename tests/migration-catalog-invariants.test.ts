@@ -162,6 +162,7 @@ describe('storage buckets and object policies', () => {
       select id, public from storage.buckets order by id`);
     const map = Object.fromEntries(rows.map((r) => [r.id, r.public]));
     expect(map).toEqual({
+      'app-releases': false,
       avatars: true,
       'banner-drafts': false,
       banners: true,
@@ -183,6 +184,7 @@ describe('storage buckets and object policies', () => {
       select policyname, qual from pg_policies
        where schemaname = 'storage' and tablename = 'objects' and cmd = 'SELECT'`);
     const privateBuckets = [
+      'app-releases',
       'banner-drafts',
       'compliance-evidence',
       'delivery-proofs',

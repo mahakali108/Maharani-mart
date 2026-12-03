@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  App-private storage exposed read-only to Android's package installer.
+  Only the verified update APK directory is shared; nothing else in the
+  app sandbox is reachable through the FileProvider.
+-->
+<paths xmlns:android="http://schemas.android.com/apk/res/android">
+    <files-path
+        name="app_updates"
+        path="updates/" />
+</paths>

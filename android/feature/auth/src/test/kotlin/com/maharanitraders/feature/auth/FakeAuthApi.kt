@@ -4,6 +4,7 @@ import com.maharanitraders.core.network.MaharaniApi
 import com.maharanitraders.core.network.dto.AckDto
 import com.maharanitraders.core.network.dto.AddressPayloadDto
 import com.maharanitraders.core.network.dto.ApiEnvelope
+import com.maharanitraders.core.network.dto.AppReleasePayloadDto
 import com.maharanitraders.core.network.dto.AreasDto
 import com.maharanitraders.core.network.dto.AuthSessionDto
 import com.maharanitraders.core.network.dto.CartLineRequestDto
@@ -121,6 +122,8 @@ class FakeAuthApi : MaharaniApi {
     throw AssertionError("Unexpected API call in an auth-feature test: $name")
 
   override suspend fun health(): ApiEnvelope<HealthDto> = unexpected("health")
+
+  override suspend fun appRelease(): ApiEnvelope<AppReleasePayloadDto> = unexpected("appRelease")
 
   override suspend fun session(): ApiEnvelope<SessionDto> = unexpected("session")
 
