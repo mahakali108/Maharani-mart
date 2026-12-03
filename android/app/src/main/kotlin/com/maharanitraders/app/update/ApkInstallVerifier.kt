@@ -11,6 +11,40 @@ import java.security.MessageDigest
 import javax.inject.Inject
 import javax.inject.Singleton
 
+/** Current and historical signer fingerprints, kept separate on purpose. */
+internal data class SignerSnapshot(
+  val current: Set<String>,
+  val history: Set<String> = emptySet(),
+)
+
+/**
+ * True only when both packages have the same non-empty CURRENT signer set.
+ * `signingCertificateHistory` is deliberately not consulted.
+ */
+internal fun currentSignersMatch(installed: Set<String>, archive: Set<String>): Boolean =
+  installed.isNotEmpty() && installed == archive
+
+/**
+ * Release policy: one pinned signing identity. Multi-signer archives are
+ * rejected rather than guessing which certificate is the update identity.
+ */
+internal fun evaluateSignerGate(
+  installed: SignerSnapshot,
+  archive: SignerSnapshot,
+  pinnedCertificateSha256: String,
+): String? {
+  if (!currentSignersMatch(installed.current, archive.current)) {
+    return "The APK is signed with a different key than the installed app. It was not installed."
+  }
+  if (archive.current.size != 1) {
+    return "This multi-signer APK is not supported for direct updates. It was not installed."
+  }
+  if (archive.current.single() != pinnedCertificateSha256) {
+    return "The APK signing certificate does not match the published fingerprint."
+  }
+  return null
+}
+
 /**
  * On-device gate between a downloaded APK and Android's package installer.
  *
@@ -49,19 +83,19 @@ class ApkInstallVerifier @Inject constructor(
       return Result.Rejected("Version name mismatch: expected ${release.versionName}, found ${archive.versionName}.")
     }
 
-    val expectedCertificate = AppUpdatePolicy.normalizeFingerprint(release.signingCertificateSha256)
+    val pinnedCertificate = AppUpdatePolicy.normalizeFingerprint(release.signingCertificateSha256)
       ?: return Result.Rejected("The release has no valid signing certificate fingerprint.")
-    val archiveCertificate = signingCertificateSha256(archive)
+    val archiveSigners = currentSignerSha256(archive)
       ?: return Result.Rejected("The APK signing certificate could not be read.")
-    val installedCertificate = signingCertificateSha256(installed)
+    val installedSigners = currentSignerSha256(installed)
       ?: return Result.Rejected("The installed app's signing certificate could not be read.")
 
-    if (archiveCertificate != installedCertificate) {
-      return Result.Rejected("The APK is signed with a different key than the installed app. It was not installed.")
-    }
-    if (archiveCertificate != expectedCertificate) {
-      return Result.Rejected("The APK signing certificate does not match the published fingerprint.")
-    }
+    val signerProblem = evaluateSignerGate(
+      installed = SignerSnapshot(current = installedSigners),
+      archive = SignerSnapshot(current = archiveSigners),
+      pinnedCertificateSha256 = pinnedCertificate,
+    )
+    if (signerProblem != null) return Result.Rejected(signerProblem)
     return Result.Ok
   }
 
@@ -99,17 +133,23 @@ class ApkInstallVerifier @Inject constructor(
   private fun versionCode(info: PackageInfo): Long =
     if (Build.VERSION.SDK_INT >= 28) info.longVersionCode else info.versionCode.toLong()
 
+  /**
+   * Current signers ONLY. `signingCertificateHistory` is intentionally not
+   * consulted: it may contain rotated/previous certificates and is not proof
+   * of the identity that signed this APK.
+   */
   @Suppress("DEPRECATION")
-  private fun signingCertificateSha256(info: PackageInfo): String? {
+  private fun currentSignerSha256(info: PackageInfo): Set<String>? {
     val signatures: Array<Signature> = if (Build.VERSION.SDK_INT >= 28) {
-      val signing = info.signingInfo ?: return null
-      if (signing.hasMultipleSigners()) signing.signingCertificateHistory else signing.apkContentsSigners
+      info.signingInfo?.apkContentsSigners
     } else {
       info.signatures
     } ?: return null
-    val certificate = signatures.firstOrNull()?.toByteArray() ?: return null
-    return MessageDigest.getInstance("SHA-256")
-      .digest(certificate)
-      .joinToString("") { byte -> "%02x".format(byte) }
+    if (signatures.isEmpty()) return null
+    return signatures.map { signature ->
+      MessageDigest.getInstance("SHA-256")
+        .digest(signature.toByteArray())
+        .joinToString("") { byte -> "%02x".format(byte) }
+    }.toSet()
   }
 }

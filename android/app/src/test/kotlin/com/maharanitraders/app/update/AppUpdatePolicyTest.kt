@@ -149,6 +149,64 @@ class AppUpdatePolicyTest {
   }
 
   @Test
+  fun `only a valid mandatory prompt is a blocking gate`() {
+    val mandatory = AppUpdatePolicy.decide(2, release(code = 7, minimum = 3))!!
+    val prompt = AppUpdateState.Prompt(
+      offer = mandatory,
+      currentVersionName = "1.0.0",
+      currentVersionCode = 2,
+    )
+    assertTrue(AppUpdatePolicy.isBlockingGate(prompt))
+
+    val optional = AppUpdatePolicy.decide(6, release(code = 7))!!
+    assertFalse(
+      AppUpdatePolicy.isBlockingGate(
+        AppUpdateState.Prompt(
+          offer = optional,
+          currentVersionName = "1.1.0",
+          currentVersionCode = 6,
+        ),
+      ),
+    )
+
+    // Download/checksum/certificate/installer failures must be escapable even
+    // when the release row that failed was mandatory.
+    val failed = AppUpdateState.Failed(mandatory, "certificate mismatch")
+    assertFalse(AppUpdatePolicy.isBlockingGate(failed))
+    assertEquals("certificate mismatch", failed.message)
+  }
+
+  @Test
+  fun `feed changes clear stale prompts and failures but never an in-flight install`() {
+    val mandatory = AppUpdatePolicy.decide(2, release(code = 7, minimum = 3))!!
+    val prompt = AppUpdateState.Prompt(mandatory, "1.0.0", 2)
+    val failed = AppUpdateState.Failed(mandatory, "bad certificate")
+
+    assertTrue(AppUpdatePolicy.shouldReplaceInactivePrompt(prompt, null))
+    assertTrue(AppUpdatePolicy.shouldReplaceInactivePrompt(failed, null))
+    assertTrue(
+      AppUpdatePolicy.shouldReplaceInactivePrompt(
+        prompt,
+        mandatory.copy(release = mandatory.release.copy(id = "release-2", versionCode = 8)),
+      ),
+    )
+    assertTrue(AppUpdatePolicy.shouldReplaceInactivePrompt(failed, mandatory))
+    assertFalse(AppUpdatePolicy.shouldReplaceInactivePrompt(prompt, mandatory))
+    assertFalse(
+      AppUpdatePolicy.shouldReplaceInactivePrompt(
+        AppUpdateState.Downloading(mandatory, 40),
+        null,
+      ),
+    )
+    assertFalse(
+      AppUpdatePolicy.shouldReplaceInactivePrompt(
+        AppUpdateState.ReadyToInstall(mandatory, "/tmp/app.apk", false),
+        null,
+      ),
+    )
+  }
+
+  @Test
   fun `a malformed release row is ignored rather than installed`() {
     val valid = AppReleaseDto(
       id = "release-1",

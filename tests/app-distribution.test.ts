@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 import { inspectApk, sha256Hex } from '@/lib/app-distribution/apk';
 import {
+  checkCertificateApproval,
   decideUpdate,
   isSafeExternalDownloadUrl,
   isSha256Hex,
@@ -430,6 +431,17 @@ describe('release metadata and update policy', () => {
     expect(isSafeExternalDownloadUrl('https://127.0.0.1/app.apk')).toBe(false);
     expect(isSafeExternalDownloadUrl('https://[::1]/app.apk')).toBe(false);
     expect(isSafeExternalDownloadUrl('https://user:pass@example.com/app.apk')).toBe(false);
+  });
+
+  it('fails closed unless the approved permanent certificate is configured and matched', () => {
+    const certificate = 'a'.repeat(64);
+    expect(checkCertificateApproval(certificate, certificate)).toBe('approved');
+    const formatted = certificate.match(/.{2}/g)!.join(':').toUpperCase();
+    expect(checkCertificateApproval(formatted, certificate)).toBe('approved');
+    expect(checkCertificateApproval(certificate, `AA:BB:${'cc'.repeat(30)}`)).toBe('mismatch');
+    expect(checkCertificateApproval(certificate, undefined)).toBe('missing_configuration');
+    expect(checkCertificateApproval(certificate, 'not-a-fingerprint')).toBe('invalid_configuration');
+    expect(checkCertificateApproval(null, certificate)).toBe('mismatch');
   });
 
   it('generates stable test ids for upload tickets', () => {

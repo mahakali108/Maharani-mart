@@ -64,10 +64,25 @@ class AppUpdateViewModel @Inject constructor(
         is AppResult.Success -> {
           // Record only a completed HTTP round-trip, not a failed one.
           preferences.recordUpdateCheck(nowEpochMillis)
-          val offer = AppUpdatePolicy.decide(currentVersionCode, result.value.release) ?: return
+          val offer = AppUpdatePolicy.decide(currentVersionCode, result.value.release)
+          if (AppUpdatePolicy.shouldReplaceInactivePrompt(_state.value, offer)) {
+            clearInactivePrompt()
+          }
+          if (offer == null) return
           val dismissed = preferences.dismissedUpdateVersion()
           val lastPrompted = preferences.lastPromptedUpdateVersion()
-          if (!AppUpdatePolicy.shouldShowPrompt(offer, dismissed, lastPrompted)) return
+          if (!AppUpdatePolicy.shouldShowPrompt(offer, dismissed, lastPrompted)) {
+            // A release that was mandatory may have been disabled or replaced
+            // while this process was alive. Never leave its old gate behind.
+            clearInactivePrompt()
+            return
+          }
+          // Never clobber an in-flight download/verification/install. A check
+          // only owns the Prompt/Failed surface.
+          if (_state.value !is AppUpdateState.Idle &&
+            _state.value !is AppUpdateState.Prompt &&
+            _state.value !is AppUpdateState.Failed
+          ) return
           if (!offer.mandatory) preferences.recordUpdatePrompt(offer.release.versionCode)
           activeOffer = offer
           _state.value = AppUpdateState.Prompt(
@@ -177,11 +192,27 @@ class AppUpdateViewModel @Inject constructor(
     )
   }
 
+  /**
+   * Failure is always escapable. A mandatory release is a hard gate only while
+   * it is a valid, installable prompt; a failed download/verification/installer
+   * handoff must never brick the installed app.
+   */
   fun dismissFailure() {
     val failed = _state.value as? AppUpdateState.Failed ?: return
-    if (failed.offer?.mandatory == true) return
+    if (AppUpdatePolicy.isBlockingGate(failed)) return
     activeOffer = null
     _state.value = AppUpdateState.Idle
+  }
+
+  /** Clear a stale Prompt/Failed left by a feed that no longer offers it. */
+  private fun clearInactivePrompt() {
+    when (_state.value) {
+      is AppUpdateState.Prompt, is AppUpdateState.Failed -> {
+        activeOffer = null
+        _state.value = AppUpdateState.Idle
+      }
+      else -> Unit
+    }
   }
 
   fun retry() {

@@ -110,6 +110,31 @@ export function isSha256Hex(value: string | null | undefined): value is string {
   return typeof value === 'string' && /^[0-9a-f]{64}$/.test(value);
 }
 
+export type CertificateApproval =
+  | 'approved'
+  | 'missing_configuration'
+  | 'invalid_configuration'
+  | 'mismatch';
+
+/**
+ * Publishing is fail-closed: the operator must configure the independently
+ * approved permanent certificate (the public fingerprint from the recovered
+ * signing identity) in `ANDROID_RELEASE_CERT_SHA256`. A release may only be
+ * published when its server-derived/recorded certificate matches it.
+ */
+export function checkCertificateApproval(
+  releaseCertificate: string | null | undefined,
+  configuredCertificate: string | null | undefined,
+): CertificateApproval {
+  const configured = configuredCertificate?.trim();
+  if (!configured) return 'missing_configuration';
+  const approved = normalizeSha256Fingerprint(configured);
+  if (!approved) return 'invalid_configuration';
+  const release = normalizeSha256Fingerprint(releaseCertificate);
+  if (!release || release !== approved) return 'mismatch';
+  return 'approved';
+}
+
 export function isPlainVersionName(value: string): boolean {
   return /^[0-9]+\.[0-9]+\.[0-9]+$/.test(value);
 }

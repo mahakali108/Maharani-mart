@@ -5,6 +5,10 @@ download authorization, rollback, and migration/RLS. This review did not merge,
 deploy, apply a migration, create a key, change secrets/variables, or modify
 production settings.
 
+**Blocker-fix update:** the three implementation findings in section 3 are now
+fixed on the PR branch with regression tests. The signing-key recovery finding
+remains open and is a release blocker. See section 4 for the resolution log.
+
 ## 1. Signing-key history — confirmed facts
 
 - PR #146's branch `arena/1f8a5c02-maharani-mart` (head `7aacd849`) was used for
@@ -90,9 +94,10 @@ certificate variable at that time. This says nothing about their current state.
   service role; lifecycle functions enforce Super Admin; audit events are
   append-only.
 
-### Findings and proposed fixes
+### Findings and fixes
 
-1. **Blocker: mandatory mode can trap users on an invalid release.**
+1. **RESOLVED: mandatory mode can no longer permanently trap users on an
+   invalid release.**
    `AppUpdateState.Failed` is non-dismissible when `offer.mandatory` is true,
    and `dismissFailure()` refuses to dismiss it. Verification failures (wrong
    signing certificate, checksum/size mismatch, malformed release, no package
@@ -100,28 +105,50 @@ certificate variable at that time. This says nothing about their current state.
    using the installed app. A wrong first-release certificate would trap every
    affected device until an administrator changes the server row. Checks can
    also be six hours apart.
-   **Proposed fix:** make failure states a safety valve: an uninstallable or
-   invalid release must always offer "Continue with current version" while
-   keeping Retry. A successful later check that returns no offer, or a different offer,
-   must clear the stale Prompt/Failed state. Keep valid mandatory prompts
-   non-dismissible, and have the publish UI/RPC reject certificate changes
-   against the existing published identity.
+   **Fix:** `AppUpdatePolicy.isBlockingGate()` returns false for every Failed
+   state. The failure dialog now shows a clear warning plus Retry and
+   "Continue with installed version". `AppUpdateViewModel` clears stale
+   Prompt/Failed state when the feed no longer offers the release or the prompt
+   is no longer eligible, and never clobbers an in-flight download/install.
+   Valid mandatory prompts remain non-dismissible.
 
-2. **Correctness: signer comparison should use current signers, not history.**
-   `ApkInstallVerifier` currently takes `signingCertificateHistory.first()`
-   when `hasMultipleSigners()` is true. History can contain rotated/previous
-   certificates and is not the current signer set.
-   **Proposed fix:** compare `apkContentsSigners` for archive and installed
-   packages as sets (and require the release's single pinned certificate), never
-   `signingCertificateHistory`. Add a unit test for a rotated-history fixture.
+2. **RESOLVED: signer comparison uses current signers, not history.**
+   `ApkInstallVerifier` now builds current signer sets from
+   `apkContentsSigners` (API 28+) / `signatures` (older) and requires exact set
+   equality. `evaluateSignerGate()` enforces one pinned release certificate.
+   `signingCertificateHistory` is no longer consulted. Single-signer,
+   multi-signer, certificate-rotation, historical-certificate and
+   pinned-certificate regression tests were added.
 
-3. **Hardening: existing bucket conflict is not checked.**
-   The migration uses `on conflict (id) do nothing` for `app-releases`; a
-   pre-existing public bucket with that id would remain public.
-   **Proposed fix:** fail preflight if the bucket exists and is not private, or
-   force `public=false` and the intended limits in the conflict update.
+3. **RESOLVED: existing bucket conflict is enforced private.**
+   The migration now uses `on conflict (id) do update` to force
+   `public = false`, the 150 MB limit and the two APK MIME types. A PGlite
+   regression test creates a public bucket before applying 0116 and proves it
+   is converted to the required private configuration.
 
-4. **Release gating depends on unverified key recovery.**
+4. **OPEN: release gating depends on unverified key recovery.**
    Until the fingerprint and restore are proven, no production-signed APK can
    be trusted for publication. This is a release blocker, not something PR
    #147 can solve in code.
+
+### Publishing safety added with the fixes
+
+- Web publish/enable/rollback actions call `checkCertificateApproval()` and
+  fail closed unless the server-side `ANDROID_RELEASE_CERT_SHA256` public
+  fingerprint is configured and matches the release certificate.
+- The database independently rejects a published row whose certificate differs
+  from another published row, and rejects certificate changes to a published
+  row. Rollback to a different historical identity is therefore blocked.
+- The first publish remains a deliberate owner action: the approved
+  fingerprint must be configured before any release can be published through
+  the application.
+
+## 4. Resolution log
+
+| Finding | Status | Evidence |
+| --- | --- | --- |
+| Mandatory invalid release trap | Resolved in code | `AppUpdatePolicy.isBlockingGate`, `AppUpdateViewModel.clearInactivePrompt`, escapable `FailureDialog`; `AppUpdatePolicyTest` |
+| Current signer verification | Resolved in code | `ApkInstallVerifier` current-signer sets; `AppUpdateSignerTest` |
+| Public bucket conflict | Resolved in code | `0116` conflict update; `app-distribution-db.test.ts` |
+| Cross-certificate publishing | Resolved in code | `checkCertificateApproval`, action gate, DB trigger; `app-distribution.test.ts` and DB tests |
+| Signing-key recovery/fingerprint | **Open — owner action required** | Run #403/#404 evidence; no replacement key or secret changes made |

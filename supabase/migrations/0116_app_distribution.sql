@@ -244,6 +244,25 @@ begin
        and new.signing_certificate_sha256 is distinct from old.signing_certificate_sha256 then
       raise exception 'the APK signing certificate is immutable for an uploaded release' using errcode = '23514';
     end if;
+    -- A published release's identity is immutable. A different certificate
+    -- requires an explicit draft/publish review, and it can only become live
+    -- when no other published row uses a different identity.
+    if old.status = 'published'
+       and new.signing_certificate_sha256 is distinct from old.signing_certificate_sha256 then
+      raise exception 'the signing certificate is immutable once a release is published' using errcode = '23514';
+    end if;
+  end if;
+
+  if new.status = 'published'
+     and exists (
+       select 1
+         from public.app_releases r
+        where r.platform = new.platform
+          and r.status = 'published'
+          and r.id is distinct from new.id
+          and r.signing_certificate_sha256 is distinct from new.signing_certificate_sha256
+     ) then
+    raise exception 'all published releases must use the approved signing certificate' using errcode = '23514';
   end if;
 
   new.updated_at := now();
@@ -564,7 +583,12 @@ values (
   157286400,
   array['application/vnd.android.package-archive', 'application/octet-stream']
 )
-on conflict (id) do nothing;
+on conflict (id) do update
+  set name = excluded.name,
+      public = false,
+      file_size_limit = excluded.file_size_limit,
+      allowed_mime_types = excluded.allowed_mime_types,
+      updated_at = now();
 
 drop policy if exists app_releases_objects_super_admin_read on storage.objects;
 create policy app_releases_objects_super_admin_read on storage.objects

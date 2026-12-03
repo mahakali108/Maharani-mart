@@ -225,6 +225,56 @@ describe('0116 app distribution', () => {
     expect(denied).toContain('Super Admin');
   });
 
+  it('rejects publishing or enabling a release with a different signing certificate', async () => {
+    const approved = await insertRelease(superAdminId, { code: 10, name: '2.0.0', certificate: 'a'.repeat(64) });
+    await as(db, superAdminId, (tx) => tx.query(`select public.publish_app_release($1)`, [approved]));
+
+    const rogue = await insertRelease(superAdminId, { code: 11, name: '2.1.0', certificate: 'b'.repeat(64) });
+    const publishError = await errorOf(db, superAdminId, (tx) =>
+      tx.query(`select public.publish_app_release($1)`, [rogue]),
+    );
+    expect(publishError).toContain('approved signing certificate');
+
+    // Re-enabling a previously published row with a different identity is
+    // blocked by the same database invariant, not only by the UI.
+    const direct = await errorOf(db, superAdminId, (tx) =>
+      tx.query(`update public.app_releases set status = 'published' where id = $1`, [rogue]),
+    );
+    expect(direct).toContain('approved signing certificate');
+
+    // The certificate of the already-published row itself cannot be swapped.
+    const recertify = await errorOf(db, superAdminId, (tx) =>
+      tx.query(`update public.app_releases set signing_certificate_sha256 = $2 where id = $1`, [
+        approved,
+        'b'.repeat(64),
+      ]),
+    );
+    expect(recertify).toContain('immutable');
+  });
+
+  it('forces a pre-existing public app-releases bucket to private with the required limits', async () => {
+    const pre = await createMigratedDb({ lastMigration: '0115_banner_surface_targeting.sql' });
+    await pre.query(
+      `insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+       values ('app-releases', 'app-releases', true, 1, array['text/plain'])`,
+    );
+    const sql = readFileSync('supabase/migrations/0116_app_distribution.sql', 'utf8');
+    await pre.exec(sql);
+    const { rows } = await pre.query<{
+      public: boolean;
+      file_size_limit: number;
+      allowed_mime_types: string[];
+    }>(`select public, file_size_limit, allowed_mime_types from storage.buckets where id = 'app-releases'`);
+    expect(rows).toEqual([
+      {
+        public: false,
+        file_size_limit: 157286400,
+        allowed_mime_types: ['application/vnd.android.package-archive', 'application/octet-stream'],
+      },
+    ]);
+    await pre.close();
+  }, 180_000);
+
   it('rolls the module back cleanly after the data has been exported', async () => {
     const sql = readFileSync('supabase/rollbacks/0116_app_distribution.down.sql', 'utf8');
     await db.exec(sql);

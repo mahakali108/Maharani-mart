@@ -35,6 +35,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.maharanitraders.app.update.AppUpdatePolicy
 import com.maharanitraders.app.update.AppUpdateState
 import com.maharanitraders.app.update.UpdateReason
 import com.maharanitraders.core.designsystem.components.MahaBazarGradients
@@ -61,7 +62,9 @@ private data class Copy(
   val permissionBody: String,
   val openSettings: String,
   val retry: String,
+  val continueCurrent: String,
   val failedTitle: String,
+  val failureWarning: String,
   val mandatoryNote: String,
 )
 
@@ -84,7 +87,9 @@ private val EnglishCopy = Copy(
   permissionBody = "To install the verified update, Android needs your permission. Tap Open Settings, allow \"Install unknown apps\" for Maha Bazar, then return here and tap Install update. Maha Bazar never installs anything without your confirmation.",
   openSettings = "Open Settings",
   retry = "Try again",
+  continueCurrent = "Continue with installed version",
   failedTitle = "Update could not continue",
+  failureWarning = "The update could not be installed safely. You can keep using the installed version for now; no app data was changed.",
   mandatoryNote = "This update is required to keep using Maha Bazar. Please update to continue.",
 )
 
@@ -107,7 +112,9 @@ private val HindiCopy = Copy(
   permissionBody = "सत्यापित अपडेट इंस्टॉल करने के लिए Android को आपकी अनुमति चाहिए। Open Settings दबाकर Maha Bazar के लिए \"Install unknown apps\" अनुमति दें, फिर यहाँ लौटकर Install update दबाएँ। आपकी पुष्टि के बिना Maha Bazar कुछ भी इंस्टॉल नहीं करता।",
   openSettings = "सेटिंग्स खोलें",
   retry = "फिर कोशिश करें",
+  continueCurrent = "इंस्टॉल किए संस्करण का उपयोग जारी रखें",
   failedTitle = "अपडेट जारी नहीं रह सका",
+  failureWarning = "अपडेट सुरक्षित रूप से इंस्टॉल नहीं हो सका। आप अभी इंस्टॉल किए संस्करण का उपयोग जारी रख सकते हैं; ऐप डेटा नहीं बदला गया।",
   mandatoryNote = "Maha Bazar का उपयोग जारी रखने के लिए यह अपडेट आवश्यक है। कृपया अपडेट करें।",
 )
 
@@ -181,7 +188,7 @@ fun AppUpdateSurface(
     is AppUpdateState.Failed -> FailureDialog(
       copy = copy,
       message = state.message,
-      mandatory = state.offer?.mandatory == true,
+      blocking = AppUpdatePolicy.isBlockingGate(state),
       onRetry = onRetry,
       onDismiss = onDismissFailure,
     )
@@ -469,25 +476,37 @@ private fun InstallDialog(
 private fun FailureDialog(
   copy: Copy,
   message: String,
-  mandatory: Boolean,
+  blocking: Boolean,
   onRetry: () -> Unit,
   onDismiss: () -> Unit,
 ) {
   AlertDialog(
-    onDismissRequest = { if (!mandatory) onDismiss() },
+    onDismissRequest = { if (!blocking) onDismiss() },
     title = { Text(copy.failedTitle, fontWeight = FontWeight.Bold) },
-    text = { Text(message, style = MaterialTheme.typography.bodyMedium) },
+    text = {
+      Column {
+        Text(message, style = MaterialTheme.typography.bodyMedium)
+        if (!blocking) {
+          Spacer(Modifier.height(10.dp))
+          Text(
+            copy.failureWarning,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+          )
+        }
+      }
+    },
     confirmButton = {
       Button(onClick = onRetry) { Text(copy.retry) }
     },
     dismissButton = {
-      if (!mandatory) {
-        TextButton(onClick = onDismiss) { Text(copy.later) }
+      if (!blocking) {
+        TextButton(onClick = onDismiss) { Text(copy.continueCurrent) }
       }
     },
     properties = DialogProperties(
-      dismissOnBackPress = !mandatory,
-      dismissOnClickOutside = !mandatory,
+      dismissOnBackPress = !blocking,
+      dismissOnClickOutside = !blocking,
     ),
   )
 }

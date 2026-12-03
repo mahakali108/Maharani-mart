@@ -41,6 +41,11 @@
   below the floor.
 - `is_current` is the one live row. Publishing/rolling back only re-points this
   flag; release history and audit rows are never rewritten.
+- All published releases must share one approved signing certificate. The web
+  publish/enable/rollback actions fail closed unless the server-side
+  `ANDROID_RELEASE_CERT_SHA256` public fingerprint is configured and matches the
+  release; the database independently rejects cross-certificate published rows
+  and post-publication certificate changes.
 - Disabling removes a release from the public projection; the stable link falls
   back to the highest remaining published release, if any. Re-enabling requires
   a previously published row.
@@ -85,11 +90,11 @@ rejected. The native app still verifies bytes and certificate before install.
   downgrades a device.
 - Optional/recommended prompts are shown at most once per release; "Later"
   records that release as dismissed. Mandatory prompts (or a device below the
-  minimum supported floor) are a non-dismissible gate until updated.
-  **Known blocker from the second-pass review:** a mandatory release that fails
-  verification can currently leave a non-dismissible failure with no safe exit.
-  Do not publish a mandatory release until the escape/clearing fix in
-  `docs/release/PR147_SECOND_PASS_SAFETY_REVIEW.md` is implemented and tested.
+  minimum supported floor) are a non-dismissible gate only while the release is
+  a valid, installable prompt. A download, checksum, certificate, or installer
+  failure shows a clear warning with **Retry** and **Continue with installed
+  version**; a failed release can never brick the app. A later feed that no
+  longer offers the release clears the stale Prompt/Failed state.
 - **Update Now** downloads from the stable URL with a dedicated OkHttp client
   that has **no auth interceptor, cookies or bearer token**. Redirects must stay
   HTTPS. Bytes go to app-private storage under a temporary name.
@@ -131,6 +136,9 @@ rejected. The native app still verifies bytes and certificate before install.
   multi-signer APK is refused rather than guessing which certificate is the
   update identity. The same certificate repeated in v2/v3/v3.1 blocks is
   accepted; distinct certificates are rejected.
+- On-device signer verification uses the current `apkContentsSigners` set of
+  the installed app and downloaded APK. `signingCertificateHistory` is never
+  used as the current identity, so a rotated/old certificate cannot pass.
 
 ## 6. Migration review and rollback
 
@@ -145,9 +153,15 @@ rejected. The native app still verifies bytes and certificate before install.
   module. It does not delete stored APK objects automatically; export anything
   needed first, then remove objects deliberately.
 
+The migration also explicitly enforces `public = false`, the 150 MB limit and
+the two APK MIME types if an `app-releases` bucket already exists; it never
+silently accepts a public bucket.
+
 **Do not apply to production without approval.** After approval, apply `0116`
 in order, verify with the migration/security audit, then deploy the web/Android
-changes through the normal CI path.
+changes through the normal CI path. Configure the server-side
+`ANDROID_RELEASE_CERT_SHA256` public fingerprint before publishing; without it
+the publish/enable/rollback actions deliberately refuse to run.
 
 ## 7. Verification performed in this repository
 
@@ -164,6 +178,10 @@ changes through the normal CI path.
 - `tests/app-distribution-api.test.ts` — public mobile envelope, absence of
   storage internals, retryable failure shape, stable redirect, external-host
   guard, method guards.
+- `tests/app-distribution.test.ts` also covers fail-closed certificate approval.
+- `tests/app-distribution-db.test.ts` also covers cross-certificate publish/
+  enable rejection, post-publish certificate immutability, and forcing a
+  pre-existing public bucket back to private with the required limits.
 - Full web suite — 263 files / 3886 tests passed, and the production Next.js
   build compiled `/download`, `/download/apk`, `/api/mobile/v1/app-release` and
   `/admin/app-distribution` successfully.
@@ -172,13 +190,15 @@ changes through the normal CI path.
   expected inventory (new bucket, migration 0116 pin, `MaharaniApi` test
   doubles).
 
-Kotlin tests in `android/app/src/test/.../update/AppUpdatePolicyTest.kt` cover
-the update decision, throttling, once-per-release prompts, mandatory behavior,
-same-host HTTPS URLs and malformed release rows. The sandbox has no JDK or
-Android SDK, so they run in the repository's manual native CI. GitHub Actions
-run `47147609589` passed `testDebugUnitTest`, `lintDebug` and `assembleDebug`,
-including the new update code; the signed-release steps were correctly skipped
-because release keystore secrets are not configured.
+Kotlin tests in `android/app/src/test/.../update/` cover the update decision,
+throttling, once-per-release prompts, mandatory behavior, escapable failure
+states, same-host HTTPS URLs, malformed release rows, single/multi-signer set
+comparison, certificate rotation, and pinned-certificate enforcement. The
+sandbox has no JDK or Android SDK, so they run in the repository's manual native
+CI. GitHub Actions run `47147609589` passed `testDebugUnitTest`, `lintDebug` and
+`assembleDebug` for the initial implementation; the final blocker-fix run is
+recorded in the PR checks. Signed-release steps remain skipped because release
+keystore secrets are not configured.
 
 ## 8. Manual steps still required before calling distribution "ready"
 

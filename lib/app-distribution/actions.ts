@@ -14,6 +14,7 @@ import {
   APK_MAX_BYTES,
   APP_RELEASE_BUCKET,
   UPDATE_MODES,
+  checkCertificateApproval,
   isSafeExternalDownloadUrl,
   isSha256Hex,
   normalizeSha256Fingerprint,
@@ -281,6 +282,39 @@ export async function updateReleaseMetadataAction(input: {
   refresh();
 }
 
+/**
+ * Fail-closed publishing gate. The APK's certificate must equal the owner's
+ * independently approved permanent fingerprint, configured server-side as
+ * ANDROID_RELEASE_CERT_SHA256. The value is public (a certificate fingerprint),
+ * never a private key or passphrase.
+ */
+async function assertApprovedReleaseCertificate(releaseId: string): Promise<void> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from('app_releases' as never)
+    .select('signing_certificate_sha256')
+    .eq('id', releaseId)
+    .maybeSingle<{ signing_certificate_sha256: string | null }>();
+  if (error) throw new Error(`Could not verify the release certificate: ${error.message}`);
+  const approval = checkCertificateApproval(
+    data?.signing_certificate_sha256 ?? null,
+    process.env.ANDROID_RELEASE_CERT_SHA256,
+  );
+  if (approval === 'missing_configuration') {
+    throw new Error(
+      'Publishing is disabled until ANDROID_RELEASE_CERT_SHA256 is configured with the approved permanent certificate fingerprint.',
+    );
+  }
+  if (approval === 'invalid_configuration') {
+    throw new Error('ANDROID_RELEASE_CERT_SHA256 is not a valid SHA-256 certificate fingerprint.');
+  }
+  if (approval === 'mismatch') {
+    throw new Error(
+      'This release is signed by a different certificate than the approved permanent identity. It was not published.',
+    );
+  }
+}
+
 async function releaseRpc(fn: 'publish_app_release' | 'rollback_app_release' | 'disable_app_release' | 'enable_app_release', releaseId: string, reason: string | null) {
   const id = z.string().uuid().parse(releaseId);
   const supabase = await createClient();
@@ -294,12 +328,16 @@ async function releaseRpc(fn: 'publish_app_release' | 'rollback_app_release' | '
 
 export async function publishReleaseAction(releaseId: string, reason?: string): Promise<void> {
   await requireSuperAdmin();
-  await releaseRpc('publish_app_release', releaseId, reason ?? null);
+  const id = z.string().uuid().parse(releaseId);
+  await assertApprovedReleaseCertificate(id);
+  await releaseRpc('publish_app_release', id, reason ?? null);
 }
 
 export async function rollbackReleaseAction(releaseId: string, reason?: string): Promise<void> {
   await requireSuperAdmin();
-  await releaseRpc('rollback_app_release', releaseId, reason ?? null);
+  const id = z.string().uuid().parse(releaseId);
+  await assertApprovedReleaseCertificate(id);
+  await releaseRpc('rollback_app_release', id, reason ?? null);
 }
 
 export async function disableReleaseAction(releaseId: string, reason?: string): Promise<void> {
@@ -309,7 +347,9 @@ export async function disableReleaseAction(releaseId: string, reason?: string): 
 
 export async function enableReleaseAction(releaseId: string, reason?: string): Promise<void> {
   await requireSuperAdmin();
-  await releaseRpc('enable_app_release', releaseId, reason ?? null);
+  const id = z.string().uuid().parse(releaseId);
+  await assertApprovedReleaseCertificate(id);
+  await releaseRpc('enable_app_release', id, reason ?? null);
 }
 
 export async function getReleaseAuditEvents(limit = 100) {

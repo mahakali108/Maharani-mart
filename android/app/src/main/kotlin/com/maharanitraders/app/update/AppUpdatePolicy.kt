@@ -77,6 +77,35 @@ object AppUpdatePolicy {
     return local && target.scheme.equals("http", ignoreCase = true)
   }
 
+  /**
+   * A valid mandatory Prompt is the only hard gate. A Failed state is never a
+   * hard gate: a broken/unreachable release must not brick the installed app.
+   */
+  fun isBlockingGate(state: AppUpdateState): Boolean = when (state) {
+    is AppUpdateState.Prompt -> state.offer.mandatory
+    is AppUpdateState.Downloading -> state.offer.mandatory
+    is AppUpdateState.Verifying -> state.offer.mandatory
+    is AppUpdateState.ReadyToInstall -> state.offer.mandatory
+    is AppUpdateState.Installing -> state.offer.mandatory
+    is AppUpdateState.Failed -> false
+    AppUpdateState.Idle -> false
+  }
+
+  /**
+   * True when an incoming feed must replace the current Prompt/Failed surface.
+   * Download/verify/install states are never touched by a feed refresh.
+   */
+  fun shouldReplaceInactivePrompt(current: AppUpdateState, next: UpdateOffer?): Boolean {
+    val currentOffer = when (current) {
+      is AppUpdateState.Prompt -> current.offer
+      is AppUpdateState.Failed -> current.offer
+      else -> return false
+    }
+    if (next == null) return true
+    if (current is AppUpdateState.Failed) return true
+    return currentOffer == null || currentOffer != next
+  }
+
   fun isValidSha256(value: String): Boolean =
     value.length == 64 && value.all { it in '0'..'9' || it in 'a'..'f' }
 
