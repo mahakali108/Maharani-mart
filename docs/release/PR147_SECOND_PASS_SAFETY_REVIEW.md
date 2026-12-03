@@ -152,3 +152,43 @@ certificate variable at that time. This says nothing about their current state.
 | Public bucket conflict | Resolved in code | `0116` conflict update; `app-distribution-db.test.ts` |
 | Cross-certificate publishing | Resolved in code | `checkCertificateApproval`, action gate, DB trigger; `app-distribution.test.ts` and DB tests |
 | Signing-key recovery/fingerprint | **Open — owner action required** | Run #403/#404 evidence; no replacement key or secret changes made |
+
+## 5. Final blocker-fix verification
+
+The fixes were committed on the PR branch and the independent manual native
+workflow was re-run as **Run `47163479967`** (head `e65dc64d`):
+
+| Check | Result |
+| --- | --- |
+| Android `testDebugUnitTest` | Passed, including `AppUpdatePolicyTest` and `AppUpdateSignerTest` |
+| Android `lintDebug` | Passed |
+| Android `assembleDebug` | Passed |
+| Web typecheck / lint | Passed in CI and locally |
+| Web tests | 263 files / 3889 tests passed |
+| Next.js production build | Passed; `/download`, `/download/apk`, `/api/mobile/v1/app-release`, `/admin/app-distribution` compiled |
+| Production probe | `PRODUCTION_REACHABLE` |
+| Signed release steps | Skipped: release keystore secrets are not configured; no signed APK claimed |
+
+A final code re-review found no new blocker in the release API, RLS, Storage
+signing, rollback, version policy, or official-installer handoff:
+
+- the public release API remains `no-store` and returns only the safe
+  projection; storage bucket/path are absent;
+- `/download/apk` remains dynamic and uncached, resolves only the published
+  current row, revalidates external HTTPS targets, and uses a five-minute
+  service-role signed URL for the private bucket;
+- RLS is enabled on all three tables with anon/authenticated revocations,
+  Super-Admin-only policies, service-role-only public projections, and
+  append-only audit events;
+- publish/enable/rollback reject a certificate outside the approved configured
+  identity, and the database independently rejects mixed published identities
+  and post-publication certificate changes;
+- rollback only re-points `is_current`; the Android strict-newer policy still
+  prevents a downgrade;
+- the APK is shared only through the non-exported FileProvider with a
+  one-time read grant, and Android's consent/installer remains mandatory.
+
+The only remaining release blockers are operational and unchanged:
+production migration approval/application, proof of signing-key
+recoverability/fingerprint, a real signed release build, and real-device
+install/upgrade/certificate-mismatch/rollback/data-preservation testing.

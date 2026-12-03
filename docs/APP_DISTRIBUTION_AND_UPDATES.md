@@ -182,7 +182,7 @@ the publish/enable/rollback actions deliberately refuse to run.
 - `tests/app-distribution-db.test.ts` also covers cross-certificate publish/
   enable rejection, post-publish certificate immutability, and forcing a
   pre-existing public bucket back to private with the required limits.
-- Full web suite — 263 files / 3886 tests passed, and the production Next.js
+- Full web suite — 263 files / 3889 tests passed, and the production Next.js
   build compiled `/download`, `/download/apk`, `/api/mobile/v1/app-release` and
   `/admin/app-distribution` successfully.
 - Existing migration, Android integrity, design-system and India-date contract
@@ -195,10 +195,11 @@ throttling, once-per-release prompts, mandatory behavior, escapable failure
 states, same-host HTTPS URLs, malformed release rows, single/multi-signer set
 comparison, certificate rotation, and pinned-certificate enforcement. The
 sandbox has no JDK or Android SDK, so they run in the repository's manual native
-CI. GitHub Actions run `47147609589` passed `testDebugUnitTest`, `lintDebug` and
-`assembleDebug` for the initial implementation; the final blocker-fix run is
-recorded in the PR checks. Signed-release steps remain skipped because release
-keystore secrets are not configured.
+CI. GitHub Actions run `47163479967` passed `testDebugUnitTest`, `lintDebug`,
+`assembleDebug`, the independent web typecheck/lint/test/build job, and the
+production probe for the blocker-fix head. Its signed-release steps were skipped
+because release keystore secrets are not configured; no production-signed APK is
+claimed.
 
 ## 8. Manual steps still required before calling distribution "ready"
 
