@@ -41,7 +41,9 @@ class MainActivity : ComponentActivity() {
     super.onResume()
     // Returning from the system installer: do not claim success, but make the
     // verified release's prompt available again so the customer can finish.
-    if (::updateViewModel.isInitialized) updateViewModel.onInstallerReturned()
+    // `by viewModels()` is lazy, so accessing it here is safe and initializes it
+    // only when the activity is already past onCreate().
+    updateViewModel.onInstallerReturned()
   }
 
   override fun onCreate(savedInstanceState: Bundle?) {
@@ -52,9 +54,8 @@ class MainActivity : ComponentActivity() {
     setContent {
       LaunchedEffect(Unit) {
         preferences.hydrateUiPreferences()
-        // Guaranteed launch check; ON_START below also covers every later
-        // foreground return. Both are throttled by the view model.
-        updateViewModel.onAppForegrounded()
+        // The lifecycle observer in MaharaniApp performs the launch check and
+        // every later foreground check (both throttled by the view model).
       }
 
       val state by session.state.collectAsStateWithLifecycle()
