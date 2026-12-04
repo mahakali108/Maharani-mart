@@ -2,6 +2,11 @@
 
 import { useState } from 'react';
 import {
+  // Super Admin System Usage / Database Management icons. Declared FIRST in
+  // this list on purpose: PR #147 appends its own icon at the END of the
+  // import list, so the two PRs edit distant lines and merge without conflict.
+  Activity,
+  TableProperties,
   PackageCheck, BadgeIndianRupee,
   LayoutDashboard,
   Gauge,
@@ -33,11 +38,6 @@ import {
   Crown,
   Palette,
   Store,
-  // Super Admin section icons (System Usage / Database Management). Appended
-  // at the END of the list on purpose: PR #147 adds its own icon at the TOP
-  // of this list, so the two PRs never edit the same line and merge cleanly.
-  Activity,
-  TableProperties,
 } from 'lucide-react';
 
 import { Sidebar, type NavItem } from '@/components/layout/sidebar';
