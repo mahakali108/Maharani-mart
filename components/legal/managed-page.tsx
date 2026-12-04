@@ -7,12 +7,25 @@ import { formatPolicyDate, renderRichText } from '@/lib/site-content/render';
 import type { PublishedPageRecord, PublishedPageSummary } from '@/lib/site-content/types';
 import { footerLinksFromPages } from '@/lib/site-content/nav';
 import { BRAND } from '@/lib/brand';
+import { PlatformRoleDisclosure } from '@/components/legal/platform-role-disclosure';
 
 /** Navigation built from the pages the Super Admin has published, in order. */
 export function informationNav(pages: readonly PublishedPageSummary[]): InformationNavLink[] | undefined {
   const links = footerLinksFromPages(pages);
   return links.length ? links : undefined;
 }
+
+/**
+ * Pages where the platform-role disclosure is shown in addition to the managed
+ * content. These are the two places a reader asks "who am I dealing with?": the
+ * contact page and the contact-and-legal-information page. Keeping the list tight
+ * means the disclosure is not repeated on every policy page.
+ *
+ * The list is a slug allow-list, not a content flag, for the same reason the
+ * disclosure itself lives in code: an editor must not be able to remove the
+ * statement that the platform does not sell and does not collect payment.
+ */
+const PLATFORM_ROLE_DISCLOSURE_SLUGS = new Set(['contact', 'business-disclosure']);
 
 function PageBody({ page, related }: { page: PublishedPageRecord; related: PublishedPageSummary[] }) {
   return (
@@ -63,6 +76,8 @@ function PageBody({ page, related }: { page: PublishedPageRecord; related: Publi
           ) : null}
         </InfoCard>
       ))}
+
+      {PLATFORM_ROLE_DISCLOSURE_SLUGS.has(page.slug) ? <PlatformRoleDisclosure /> : null}
 
       {related.length ? (
         <InfoCard title="Related pages">

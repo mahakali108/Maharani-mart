@@ -43,6 +43,10 @@ const LAUNCH_CHAIN = [
   '0115_banner_surface_targeting.sql',
   '0116_app_distribution.sql',
   '0117_super_admin_system_usage.sql',
+  // Single-seller business model: cardinality enforcement, then the revised
+  // document versions the model change introduced.
+  '0118_single_seller_enforcement.sql',
+  '0119_revised_document_versions.sql',
 ];
 
 /** Objects the production page and the two PRs depend on. */
@@ -59,6 +63,7 @@ const REQUIRED_AFTER_APPLY: Array<[kind: 'table' | 'function', name: string, why
   ['table', 'system_usage_snapshots', 'PR #148 usage snapshots (0117)'],
   ['function', 'product_is_sale_eligible', 'catalogue visibility + publish gate'],
   ['function', 'super_admin_database_usage', 'PR #148 measured usage RPC'],
+  ['function', 'single_seller_status', 'single-seller enforcement report (0118)'],
 ];
 
 /** Every migration file present in the repo must be covered by a known chain entry. */
@@ -73,7 +78,10 @@ function assertChainMatchesRepository(): void {
   const above = onDisk.filter((f) => Number(f.slice(0, 4)) >= 104);
   const missingFromChain = above.filter((f) => !LAUNCH_CHAIN.includes(f));
   expect(missingFromChain, 'migrations above the baseline missing from the rehearsal chain').toEqual([]);
-  expect(highest).toBe(117);
+  // Derived from the chain rather than hard-coded, so adding a migration means
+  // adding it to LAUNCH_CHAIN — not editing a magic number that can drift.
+  const chainHighest = Math.max(...LAUNCH_CHAIN.map((f) => Number(f.slice(0, 4))));
+  expect(chainHighest, 'the chain must reach the highest migration on disk').toBe(highest);
 }
 
 async function callVoid(db: PGlite, name: string): Promise<void> {

@@ -9,7 +9,7 @@ improvisation.
 | Official project | `Maharani-mart` — ref `fhrmsrumsraprvutrpeo` |
 | Legacy project | `gbxhmffsbsfhdrfuwurx` — **never** target this |
 | Repository | `mahakali108/Maharani-mart` |
-| Migrations in scope | `0116_app_distribution.sql`, `0117_super_admin_system_usage.sql` |
+| Migrations in scope | `0116_app_distribution.sql`, `0117_super_admin_system_usage.sql`, `0118_single_seller_enforcement.sql`, `0119_revised_document_versions.sql` |
 
 ---
 
@@ -97,7 +97,9 @@ for f in 0104_site_content_management \
          0114_banner_studio_brand_showcase \
          0115_banner_surface_targeting \
          0116_app_distribution \
-         0117_super_admin_system_usage ; do
+         0117_super_admin_system_usage \
+         0118_single_seller_enforcement \
+         0119_revised_document_versions ; do
   echo "=== applying $f ==="
   psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -f "supabase/migrations/$f.sql" || break
   psql "$SUPABASE_DB_URL" -c "select version, name from supabase_migrations.schema_migrations order by version desc limit 1"
@@ -120,6 +122,12 @@ select count(*) from public.wholesale_pricing_rules;            -- 1 (seeded sin
 select to_regclass('public.product_tier_prices');               -- not null
 select to_regclass('public.system_usage_snapshots');            -- not null
 select to_regclass('public.app_releases');                      -- not null
+-- Single-seller business model (0118/0119).
+select public.single_seller_status();                           -- as a Super Admin
+select count(*) from public.sellers where status = 'active';     -- 0 or 1, never 2
+select document_key, document_version
+  from public.legal_document_current_versions
+ where document_key in ('marketplace-disclaimer','seller-agreement'); -- both 1.1
 -- Grants must be authenticated-only, never anon.
 select grantee, privilege_type from information_schema.role_table_grants
  where table_name = 'wholesale_pricing_rules';

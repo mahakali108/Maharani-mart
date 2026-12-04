@@ -25,11 +25,40 @@ interface Split {
  * the checkout key `order:<parent>:<child>`. Rows that checkout would create
  * are seeded with triggers off; all triggers are back on before the test acts.
  */
+/**
+ * One active seller for the whole suite. 0118 allows exactly one active seller,
+ * and 0087 refuses to activate a seller without a compliance review. This suite
+ * needs the row for foreign keys only, so it seeds it with triggers disabled —
+ * the same mechanism the rest of this file uses for checkout-created rows.
+ */
+let cachedSellerId: string | null = null;
+async function singleActiveSellerFixture(): Promise<string> {
+  if (cachedSellerId) return cachedSellerId;
+  const id = randomUUID();
+  await db.exec(`set session_replication_role = 'replica'`);
+  try {
+    await db.query(
+      `insert into public.sellers (id, business_name, status) values ($1, $2, 'active')`,
+      [id, 'Fixture Seller'],
+    );
+  } finally {
+    await db.exec(`set session_replication_role = 'origin'`);
+  }
+  cachedSellerId = id;
+  return id;
+}
+
 async function splitOrder(opts: { sellerCoins?: number; maharaniCoins?: number; status?: string; coupon?: boolean } = {}): Promise<Split> {
   const sellerCoins = opts.sellerCoins ?? 20000;
   const maharaniCoins = opts.maharaniCoins ?? 30000;
   const retailer = (await createRetailer(db)).id;
-  const order = randomUUID(), product = randomUUID(), pack = randomUUID(), seller = randomUUID();
+  const order = randomUUID(), product = randomUUID(), pack = randomUUID();
+  // SINGLE-SELLER MODEL (migration 0118): at most one seller row may be `active`,
+  // and a unique index enforces that even under session_replication_role. This
+  // suite needs a seller row for foreign keys only — it is about cancellation
+  // arithmetic, not seller onboarding — so it reuses ONE active seller for the
+  // whole file instead of minting a new one per case.
+  const seller = await singleActiveSellerFixture();
   const offer = randomUUID(), sellerChild = randomUUID(), maharaniChild = randomUUID();
   await db.query(`insert into public.orders (id, order_number, retailer_id, status) values ($1, $2, $3, 'pending')`, [order, `S-${order.slice(0, 13)}`, retailer]);
   let coupon: string | null = null;
@@ -37,7 +66,6 @@ async function splitOrder(opts: { sellerCoins?: number; maharaniCoins?: number; 
   try {
     await db.query(`insert into public.products (id, sku_code, name, unit, base_price) values ($1, $2, 'Split product', 'PCS', 10)`, [product, product]);
     await db.query(`insert into public.product_packs (id, product_id, pack_name, pack_sku_code, base_price, case_price, stock_quantity) values ($1, $2, 'Pack', $3, 10, 10, 7)`, [pack, product, pack]);
-    await db.query(`insert into public.sellers (id, business_name, status) values ($1, $2, 'active')`, [seller, `Seller ${seller}`]);
     await db.query(`insert into public.seller_offers (id, seller_id, product_id, pack_id, fulfilment_type, unit_price_paise, stock_quantity) values ($1, $2, $3, $4, 'seller', 1000, 8)`, [offer, seller, product, pack]);
     await db.query(
       `insert into public.sub_orders (id, parent_order_id, seller_id, fulfilment_type, coins_share_paise, status)

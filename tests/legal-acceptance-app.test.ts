@@ -44,14 +44,19 @@ beforeEach(() => {
 
 describe('legal acceptance server action', () => {
   it('records the registry versions, ignoring any version or document sent by the browser', async () => {
-    await acceptLegalDocumentsAction(form({ audience: 'seller', confirm: 'on', version: '99.0', document_key: 'forged' }));
-    expect(mocks.rpc.mock.calls.map(([, args]) => args.p_document_key)).toEqual([...REQUIRED_ACCEPTANCE.seller]);
+    await acceptLegalDocumentsAction(form({ audience: 'retailer', confirm: 'on', version: '99.0', document_key: 'forged' }));
+    expect(mocks.rpc.mock.calls.map(([, args]) => args.p_document_key)).toEqual([...REQUIRED_ACCEPTANCE.retailer]);
     for (const [fn, args] of mocks.rpc.mock.calls) {
       expect(fn).toBe('record_legal_acceptance');
       expect(args.p_document_version).toBe(legalDocumentByKey(args.p_document_key)!.version);
-      expect(args.p_context).toBe('seller_onboarding');
+      expect(args.p_context).toBe('account');
       expect(args).not.toHaveProperty('p_user_id');
     }
+  });
+
+  it('refuses a seller acceptance flow, because no seller onboarding exists', async () => {
+    await acceptLegalDocumentsAction(form({ audience: 'seller', confirm: 'on' }));
+    expect(mocks.rpc).not.toHaveBeenCalled();
   });
 
   it('records nothing without the explicit confirmation or with an unknown audience', async () => {

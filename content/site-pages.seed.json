@@ -305,7 +305,7 @@
         {
           "heading": "How we resolve it",
           "body": [
-            "After checking the complaint we will offer the remedy that fits the problem: replacement, collection of the goods with a refund, or a price adjustment. Every order on this website is sold and fulfilled by Maharani Traders from its own stock, so we handle the whole complaint ourselves and there is no third party to pass it to. See the [Marketplace Disclaimer](/legal/marketplace-disclaimer) for the record of the discontinued marketplace programme.",
+            "After checking the complaint we will offer the remedy that fits the problem: replacement, collection of the goods with a refund, or a price adjustment. Every product here is sold by the single seller, Ajay General, so the complaint is handled with that seller and followed up to a conclusion; see the Marketplace Disclaimer.",
             "Please keep the product, its packaging and the invoice until the complaint is closed. Do not use or resell a product you believe is unsafe or not genuine.",
             "Opened or used cosmetics and personal-care products are not accepted back for a change of mind, for hygiene reasons. This does not apply where the product is defective, damaged, wrong, expired or not genuine."
           ],
@@ -321,103 +321,51 @@
     {
       "slug": "seller-agreement",
       "kind": "legal",
-      "audience": "sellers",
+      "audience": "everyone",
       "nav_label": "Seller agreement",
       "short_label": "Seller agreement",
       "eyebrow": "Legal policies",
       "title": "Seller Agreement",
-      "intro": "The agreement between Maharani Traders (the marketplace operator) and each independent seller who lists goods on this website. A seller must accept the current version before any offer can go live.",
-      "meta_description": "Duties of third-party sellers: registration, genuine goods, labelling, fulfilment, taxes and payouts.",
-      "version": "1.0",
-      "effective_date": "2026-11-14",
+      "intro": "This page records why a seller agreement is not published on this website. It is shown for transparency, not as terms you can accept.",
+      "meta_description": "Why there is no seller agreement on this website: there is exactly one seller and no seller programme to register for.",
+      "version": "1.1",
+      "effective_date": "2026-12-03",
       "sort_order": 60,
       "show_in_footer": true,
       "show_in_index": true,
       "show_contact_details": true,
       "related_slugs": [
-        "prohibited-products",
         "marketplace-disclaimer",
-        "gst-pricing-invoice",
-        "suspension-termination",
-        "ip-complaints"
+        "product-safety",
+        "grievance",
+        "suspension-termination"
       ],
       "is_system": true,
       "sections": [
         {
-          "heading": "Who can sell",
+          "heading": "There is no seller programme to agree to",
           "body": [
-            "Selling is by invitation only. A seller account is created only from an invitation issued by the Super Admin. There is no public seller sign-up.",
-            "Before the account is activated the seller must provide true and current business details and documents for verification, including legal name, business address, GST registration details and PAN where applicable, and bank account details for payouts. The seller must tell us promptly if any of these change.",
-            "We may refuse, pause or end onboarding if details cannot be verified."
+            "Maha Bazar by Maharani operates a single-seller store. The only seller is Ajay General (proprietorship), trading as Maharani Traders, which is the business that owns and sells the goods on this website.",
+            "Because no other seller can register, be invited, be onboarded or list goods here, there is no seller agreement offered to the public and none can be entered into through this website."
           ],
           "bullets": []
         },
         {
-          "heading": "What can be listed",
+          "heading": "What replaced it",
           "body": [
-            "Only cosmetics, personal-care and non-food FMCG goods in categories that we have approved may be listed. Food and drink of every kind are not permitted on this website. See the Prohibited and Restricted Products Policy.",
-            "Every offer is reviewed before it is shown to buyers. We keep a record of each approval, rejection and suspension and the reason for it."
+            "The duties that used to be written as a seller agreement now sit with the one seller, and are described where they apply: the Marketplace Disclaimer explains who sells and who operates the platform, the Product Authenticity and Safety Policy explains what the seller promises about the goods, and the Grievance Redressal Policy explains how a complaint is handled."
           ],
           "bullets": []
         },
         {
-          "heading": "Seller’s promises about the goods",
-          "body": [],
-          "bullets": [
-            "The goods are genuine, lawfully sourced and the seller has the right to sell them.",
-            "Cosmetics are made by a licensed manufacturer or lawfully imported, and carry the label particulars required by the Cosmetics Rules, 2020.",
-            "Pre-packaged goods carry the declarations required by the Legal Metrology (Packaged Commodities) Rules, 2011, including MRP, net quantity, month and year of manufacture or packing, manufacturer or importer details, consumer-care details and, for imported goods, country of origin.",
-            "Goods are not expired, recalled, tampered with or re-labelled, and have a reasonable remaining shelf life when dispatched.",
-            "The description, images, price and stock shown on the listing are accurate and are kept up to date.",
-            "The seller will give us invoices, licences, test reports or brand authorisations when we ask for them to check a listing or a complaint."
-          ]
-        },
-        {
-          "heading": "Orders, delivery and returns",
+          "heading": "Historical seller records",
           "body": [
-            "The seller must make the ordered goods ready in the quantity and condition ordered. If the seller cannot fulfil an order it must tell us at once so the buyer can be informed.",
-            "The seller is responsible for the goods it sells and must accept back, replace or refund goods that are damaged, defective, wrong, expired, not genuine or not as described, in line with the policies published on this website and with the law.",
-            "The seller must name a person who will respond to buyer complaints that we forward, and must respond within the timelines in the Grievance Redressal Policy."
-          ],
-          "bullets": []
-        },
-        {
-          "heading": "Prices, taxes, fees and payouts",
-          "body": [
-            "The seller sets its selling price, which must not exceed the MRP printed on the pack. The seller is the supplier of its goods for GST purposes and is responsible for its own tax invoices, returns and tax payments.",
-            "Our commission or fees, and the payout cycle, are those agreed with the seller in writing and recorded against the seller account. Payouts are made after deducting agreed fees, refunds, and any tax that the law requires us to collect or deduct on the seller’s sales, and are shown in the seller ledger.",
-            "We may hold a payout for an order that is the subject of an open complaint, return or investigation until it is resolved."
-          ],
-          "bullets": []
-        },
-        {
-          "heading": "Buyer data",
-          "body": [
-            "The seller receives only the buyer information needed to fulfil an order. It must be used only for that order, kept secure, and not used for marketing or shared with anyone else."
-          ],
-          "bullets": []
-        },
-        {
-          "heading": "Suspension and ending the agreement",
-          "body": [
-            "We may remove a listing or suspend a seller where there is a safety concern, a suspected counterfeit, a breach of this agreement or of the law, or a failure to respond to complaints. When a seller is suspended its offers are withdrawn from sale automatically.",
-            "Either side may end the agreement by written notice. Orders already accepted, complaints, returns, payouts due and record-keeping duties continue until they are completed. See the Suspension, Termination and Dispute Policy."
-          ],
-          "bullets": []
-        },
-        {
-          "heading": "Changes to this agreement",
-          "body": [
-            "When this agreement changes we publish a new version with a new version number and date. A seller is asked to accept the new version; the version accepted and the time of acceptance are recorded."
+            "Records of any earlier seller arrangement are retained securely for audit and dispute handling. They do not create any ability to register as a seller, and they are never shown publicly."
           ],
           "bullets": []
         }
       ],
-      "owner_decisions": [
-        "Commission / fee rates and the payout cycle (kept out of this document on purpose; they must be agreed in writing with each seller).",
-        "Whether the operator has registered for, and will collect, tax at source on seller sales under section 52 of the CGST Act, and deduct tax under section 194-O of the Income-tax Act. Confirm with a Chartered Accountant before the first third-party sale.",
-        "Liability caps, indemnity wording, notice period and governing court: to be settled by a lawyer before the first seller is onboarded."
-      ],
+      "owner_decisions": [],
       "internal_notes": "Owner verification pending. This wording was published before website content management existed and was carried over verbatim by migration 0105 so no customer-visible policy text changed. It still requires the owner and an Indian legal/tax reviewer to confirm the commercial points listed in the open decisions."
     },
     {
@@ -500,51 +448,58 @@
       "short_label": "Marketplace",
       "eyebrow": "Legal policies",
       "title": "Marketplace Disclaimer",
-      "intro": "This website sells goods from our own stock and can also show offers from independent sellers. This page explains the difference.",
-      "meta_description": "Which goods are sold by us and which by independent sellers, and who is responsible for what.",
-      "version": "1.0",
-      "effective_date": "2026-11-14",
+      "intro": "This website is operated as a single-seller store. There is exactly one seller, Ajay General, and this page explains who does what.",
+      "meta_description": "Who operates this website and who sells the goods, and why there is exactly one seller.",
+      "version": "1.1",
+      "effective_date": "2026-12-03",
       "sort_order": 80,
       "show_in_footer": true,
       "show_in_index": true,
       "show_contact_details": true,
       "related_slugs": [
-        "seller-agreement",
         "product-safety",
         "grievance",
-        "ip-complaints"
+        "coins-loyalty",
+        "business-disclosure"
       ],
       "is_system": true,
       "sections": [
         {
-          "heading": "Two kinds of offer",
+          "heading": "One seller, not a marketplace",
           "body": [
-            "Own stock: goods bought, stored and sold by Maharani Traders. We are the seller and issue the invoice.",
-            "Seller offer: goods offered by an independent seller that we have invited and verified. That seller is the seller of those goods and is responsible for their quality, labelling, authenticity and tax invoice. The offer shows the seller’s name."
+            "Every product on this website is sold by Ajay General (proprietorship), which trades under the brand Maharani Traders. Ajay General is the legal seller and invoice issuer for every item you order here.",
+            "This website does not host, invite or display offers from any other seller. There is no seller registration, no seller onboarding and no third-party listing on this platform, so you are never choosing between sellers when you order."
           ],
           "bullets": []
         },
         {
-          "heading": "What we do for seller offers",
-          "body": [],
-          "bullets": [
-            "Invite sellers individually and check their business details before they can list.",
-            "Review each offer before it is shown, and allow only approved cosmetics and non-food FMCG categories.",
-            "Take a written agreement from each seller that goods are genuine and correctly labelled.",
-            "Receive your complaints, forward them to the seller, and follow them up to a conclusion.",
-            "Remove listings and suspend sellers where we find a problem."
-          ]
+          "heading": "What the platform does, and what the seller does",
+          "body": [
+            "Maha Bazar by Maharani provides the website, the catalogue, the shopping interface and the order-request facility. It does not purchase or own product inventory and does not independently sell products.",
+            "Ajay General owns and sells the goods, and is responsible for stock, product accuracy, accepting or rejecting an order, packing, delivery, fulfilment, refunds and the seller obligations that apply to the goods it sells."
+          ],
+          "bullets": []
+        },
+        {
+          "heading": "Paying for an order",
+          "body": [
+            "Payment is made directly to Ajay General, not to Maha Bazar. No payment gateway operates on this website and Maha Bazar does not collect, hold or settle buyer payments.",
+            "Any amount remaining after any Coins you have are applied is collected on delivery of the goods."
+          ],
+          "bullets": []
         },
         {
           "heading": "What we do not do",
           "body": [
-            "We do not manufacture any product sold here. We do not make any health, medical or treatment claim for any product. Product descriptions and images for seller offers come from the seller; always read the label on the pack before using or reselling a product.",
-            "This page does not limit any liability that the law places on a marketplace operator or on a seller, and it does not limit your right to complain to us about any order placed on this website."
+            "We do not manufacture any product sold here. We do not make any health, medical or treatment claim for any product. Always read the label on the pack before using or reselling a product.",
+            "This page does not limit any liability that the law places on a seller, and it does not limit your right to complain to us about any order placed on this website."
           ],
           "bullets": []
         }
       ],
-      "owner_decisions": [],
+      "owner_decisions": [
+        "Confirm, once the platform operator is published, the exact legal description of the platform’s role that the operator will stand behind. Until then no operator is named anywhere on this website."
+      ],
       "internal_notes": "Owner verification pending. This wording was published before website content management existed and was carried over verbatim by migration 0105 so no customer-visible policy text changed. It still requires the owner and an Indian legal/tax reviewer to confirm the commercial points listed in the open decisions."
     },
     {
@@ -692,7 +647,7 @@
         {
           "heading": "Invoices",
           "body": [
-            "An invoice or bill is issued for every delivered order. The seller and invoice issuer is the AJAY GENERAL proprietorship, which trades under the brand MAHARANI TRADERS; the GSTIN and registered address printed on the invoice are the ones registered for that business. Because there is no marketplace, an order never contains goods supplied by another seller and you will not receive an invoice from a third party.",
+            "An invoice or bill is issued for every delivered order by the seller of the goods. There is one seller on this website, Ajay General, so one order is invoiced by that seller and you will not receive invoices from more than one seller for a single order.",
             "The app shows a tax invoice only when the registration and tax details needed for a valid tax invoice are complete. Until then the document is marked as an order summary and is not a tax invoice.",
             "For returns and price corrections, a credit note or revised document is issued as the GST law requires."
           ],
@@ -703,7 +658,7 @@
         "GSTIN of the business (the owner reports GST registration; the number has not been supplied, so no tax invoice can be issued yet).",
         "Invoice numbering series and financial-year prefix.",
         "HSN codes and GST rates for every product, confirmed by a Chartered Accountant.",
-        "Tax-collection-at-source registration and returns for third-party seller sales, if seller offers are switched on."
+        "TCS/TDS applicability: the owner and a Chartered Accountant must confirm whether any tax is collectible or deductible at source. TCS under s.52 CGST and TDS under s.194-O arise on third-party marketplace sales, and this website has no third-party sales, so neither should apply — but that conclusion is the CA’s to confirm, not the application’s. Do not assume GST is unnecessary merely because the platform collects no payment."
       ],
       "internal_notes": "Owner verification pending. This wording was published before website content management existed and was carried over verbatim by migration 0105 so no customer-visible policy text changed. It still requires the owner and an Indian legal/tax reviewer to confirm the commercial points listed in the open decisions."
     },
@@ -1020,8 +975,9 @@
         {
           "heading": "Coins",
           "body": [
-            "Coins are a balance on your account. Coins are added when we credit a refund or adjustment to you, for example for goods that were short or damaged at delivery, or for a cancelled order on which Coins had been used.",
-            "At checkout the available Coins balance may be applied to the order automatically, and the amount applied is shown before you confirm. The rest is paid by Cash on Delivery.",
+            "Coins are a promotional balance on your account. They are not money, not a deposit and not a payment held for you. They are added when we credit a refund or adjustment to you, for example for goods that were short or damaged at delivery, or for a cancelled order on which Coins had been used.",
+            "At checkout the available Coins balance may be applied to the order automatically, and the amount applied is shown before you confirm. The rest is paid by Cash on Delivery directly to the seller, Ajay General.",
+            "Because Coins are a promotional balance and not money, they are not topped up with cash and cannot be withdrawn or transferred. This website has no wallet, no stored value and no payment gateway: the only payment made anywhere is the payment you make to the seller on delivery.",
             "If an order is cancelled or returned, Coins used on it are credited back. Each credit is recorded once against the order or delivery, so the same refund cannot be credited twice.",
             "Every Coins entry appears in your account ledger with its date and reason."
           ],

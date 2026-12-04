@@ -36,7 +36,10 @@ describe('release migrations are re-runnable (PostgreSQL 16)', () => {
 
   it('replays 0104, 0105 and 0106 without changing a row', async () => {
     const before = await counts();
-    expect(before).toMatchObject({ pages: 19, sections: 70, notes: 19, published: 0 });
+    // Section counts follow the seeded content. They are asserted as exact totals
+    // because the point of this test is that a replay is a no-op, and a drifting
+    // seed total would mean it is not.
+    expect(before).toMatchObject({ pages: 19, sections: 66, notes: 19, published: 0 });
     for (const [name, sql] of Object.entries(files)) {
       await expect(db.exec(sql), `${name} must be re-runnable`).resolves.toBeDefined();
     }

@@ -43,6 +43,8 @@ const REQUIRED_ROLLBACKS = [
   '0111_storefront_branding.down.sql',
   '0112_maha_bazar_storefront_experience.down.sql',
   '0115_banner_surface_targeting.down.sql',
+  '0118_single_seller_enforcement.down.sql',
+  '0119_revised_document_versions.down.sql',
 ] as const;
 
 const PHASE3_TABLES = [
@@ -196,9 +198,13 @@ describe('Migration Validation — Production Baseline (0103) -> Upgrade (0104�
     // approval required; see
     // supabase/migrations/0117_super_admin_system_usage.sql). Neither
     // migration depends on the other, so they coexist in either merge order.
+    // 0118 enforces exactly one active seller, and 0119 republishes the two
+    // policy documents the single-seller model reworded.
+    // The single-seller business model adds 0118 (cardinality enforcement) and
+    // 0119 (the revised document versions that model introduced).
     // Bumping this pin is a deliberate act: it asserts the highest migration
     // number in the repository.
-    expect(maxNum).toBe(117);
+    expect(maxNum).toBe(119);
 
     // Verify rollback scripts exist for schema/data migrations in 0104–0109
     // (0107 is a pure column-privilege security lockdown and intentionally omits a rollback)
