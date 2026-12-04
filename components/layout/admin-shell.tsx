@@ -67,8 +67,11 @@ const NAV_ITEMS: NavItem[] = [
   { label: 'Coupons', href: '/admin/coupons', icon: Ticket },
   { label: 'Orders', href: '/admin/orders', icon: ShoppingCart },
   { label: 'Delivered Orders', href: '/admin/delivered', icon: PackageCheck },
-  { label: 'Wallets', href: '/admin/wallets', icon: Wallet },
-  { label: 'Collections', href: '/admin/collections', icon: BadgeIndianRupee },
+  { label: 'Coins (promotional)', href: '/admin/wallets', icon: Wallet },
+  // Renamed, not removed: the page is now read-only history plus a rejection
+  // queue. Leaving it labelled "Collections" implied the platform still collects
+  // customer money, which migration 0120 closed at the database level.
+  { label: 'Collections (legacy)', href: '/admin/collections', icon: BadgeIndianRupee },
   { label: 'Retailers', href: '/admin/retailers', icon: Users },
   { label: 'Staff & Salesmen', href: '/admin/team', icon: UserCog },
   { label: 'Targets', href: '/admin/targets', icon: Target },

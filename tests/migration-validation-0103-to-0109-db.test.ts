@@ -45,6 +45,8 @@ const REQUIRED_ROLLBACKS = [
   '0115_banner_surface_targeting.down.sql',
   '0118_single_seller_enforcement.down.sql',
   '0119_revised_document_versions.down.sql',
+  '0120_wallet_payment_channels.down.sql',
+  '0121_order_payment_confirmation.down.sql',
 ] as const;
 
 const PHASE3_TABLES = [
@@ -202,9 +204,12 @@ describe('Migration Validation — Production Baseline (0103) -> Upgrade (0104�
     // policy documents the single-seller model reworded.
     // The single-seller business model adds 0118 (cardinality enforcement) and
     // 0119 (the revised document versions that model introduced).
+    // 0120 closes the money->Coins channels (no platform cash collection, no
+    // PAYMENT_CREDIT from money received) — see
+    // supabase/migrations/0120_wallet_payment_channels.sql.
     // Bumping this pin is a deliberate act: it asserts the highest migration
     // number in the repository.
-    expect(maxNum).toBe(119);
+    expect(maxNum).toBe(121);
 
     // Verify rollback scripts exist for schema/data migrations in 0104–0109
     // (0107 is a pure column-privilege security lockdown and intentionally omits a rollback)

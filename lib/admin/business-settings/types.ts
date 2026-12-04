@@ -254,16 +254,71 @@ export const ORDERING_READINESS_CATEGORY_KEYS = [
 
 export type OrderingReadinessCategoryKey = (typeof ORDERING_READINESS_CATEGORY_KEYS)[number];
 
+/**
+ * The six states a readiness area can be in — the vocabulary the Super Admin
+ * dashboard must show, because "approved / pending" hid the difference between
+ * "the owner has not sent it yet", "a professional has to review it" and "it does
+ * not apply to us".
+ *
+ * Only `approved` and `not_applicable` allow ordering. Every other state blocks,
+ * including `expired` — an expiry is not an implicit renewal.
+ */
+export const ORDERING_READINESS_STATUSES = [
+  'approved',
+  'owner_action_required',
+  'ca_review_required',
+  'legal_review_required',
+  'not_applicable',
+  'expired',
+] as const;
+
+export type OrderingReadinessStatus = (typeof ORDERING_READINESS_STATUSES)[number];
+
 export interface OrderingReadinessApproval {
   status: 'approved';
   approvalReference: string;
+  /** ISO timestamp. An approval with no expiry cannot be represented, so renewal is explicit. */
+  validUntil: string;
+  /** Who or what the evidence came from, e.g. "owner-supplied GST portal screenshot". */
+  evidenceSource?: string;
 }
 
-export interface OrderingReadinessPending {
-  status: 'pending';
+/**
+ * `not_applicable` is an OWNER ASSERTION, not a default and not a guess: it needs
+ * a written reason, because "it does not apply to us" is the easiest way to wave a
+ * legal requirement away. The reason is displayed on the dashboard and audited.
+ */
+export interface OrderingReadinessNotApplicable {
+  status: 'not_applicable';
+  reason: string;
 }
 
-export type OrderingReadinessCategory = OrderingReadinessApproval | OrderingReadinessPending;
+/** A blocking state that names what is missing and who has to act. */
+export interface OrderingReadinessBlocked {
+  status: Exclude<OrderingReadinessStatus, 'approved' | 'not_applicable'>;
+  /** What exactly is outstanding. Required — a bare status is not actionable. */
+  detail: string;
+}
+
+export type OrderingReadinessCategory =
+  | OrderingReadinessApproval
+  | OrderingReadinessNotApplicable
+  | OrderingReadinessBlocked;
+
+/** True only for the two states that may allow a new order. */
+export function readinessAllowsOrdering(
+  category: OrderingReadinessCategory,
+  now: Date = new Date()
+): boolean {
+  // A not-applicable claim needs a sentence, not a gesture: "n/a" is how a real
+  // obligation gets waved away, so the bar is the same as any other justification.
+  if (category.status === 'not_applicable') return category.reason.trim().length >= 10;
+  if (category.status !== 'approved') return false;
+  const until = Date.parse(category.validUntil);
+  const nowMs = now.getTime();
+  if (!Number.isFinite(until) || !Number.isFinite(nowMs)) return false;
+  return until > nowMs;
+}
 
 /**
  * The owner must explicitly set an expiry for the approval record. There is no
@@ -293,9 +348,44 @@ const approvalReferenceSchema = z
   .max(200, 'Approval references must be 200 characters or fewer.')
   .refine((value) => !PLACEHOLDER_TEXT.test(value), 'Approval references cannot be placeholders.');
 
+const evidenceSourceSchema = z
+  .string()
+  .trim()
+  .min(3, 'Record where the evidence came from (e.g. "owner-supplied GST portal screenshot").')
+  .max(200)
+  .refine((value) => !PLACEHOLDER_TEXT.test(value), 'Evidence source cannot be a placeholder.');
+
+const detailSchema = z
+  .string()
+  .trim()
+  .min(5, 'Say what is outstanding and who has to act.')
+  .max(300)
+  .refine((value) => !PLACEHOLDER_TEXT.test(value), 'Detail cannot be a placeholder.');
+
 const orderingReadinessCategorySchema = z.discriminatedUnion('status', [
-  z.object({ status: z.literal('pending') }).strict(),
-  z.object({ status: z.literal('approved'), approvalReference: approvalReferenceSchema }).strict(),
+  z
+    .object({
+      status: z.literal('approved'),
+      approvalReference: approvalReferenceSchema,
+      validUntil: strictUtcTimestampSchema,
+      evidenceSource: evidenceSourceSchema.optional(),
+    })
+    .strict(),
+  z
+    .object({
+      status: z.literal('not_applicable'),
+      reason: z
+        .string()
+        .trim()
+        .min(10, 'Explain why this requirement does not apply.')
+        .max(300)
+        .refine((value) => !PLACEHOLDER_TEXT.test(value), 'A not-applicable reason cannot be a placeholder.'),
+    })
+    .strict(),
+  z.object({ status: z.literal('owner_action_required'), detail: detailSchema }).strict(),
+  z.object({ status: z.literal('ca_review_required'), detail: detailSchema }).strict(),
+  z.object({ status: z.literal('legal_review_required'), detail: detailSchema }).strict(),
+  z.object({ status: z.literal('expired'), detail: detailSchema }).strict(),
 ]);
 
 const orderingApprovalValidityPolicySchema = z.object({

@@ -79,8 +79,9 @@ export default async function AdminWalletsPage({
       <div>
         <h1 className="text-2xl font-semibold text-ink-950">🪙 Retailer coins</h1>
         <p className="mt-1 text-sm text-ink-500">
-          The coin balance each shop can spend, funded by you and spent on orders — with every top-up, deduction and
-          refund recorded in the ledger with a reason and an actor. Maharani Traders does not extend retailer credit.
+          The promotional coin balance each shop can spend — granted by you, spent on orders, never bought with money.
+          Every grant, deduction and refund is recorded in the ledger with a reason and an actor. Maha Bazar collects no
+          payments: customers pay the seller directly, so no cash or transfer can create coins.
         </p>
       </div>
 

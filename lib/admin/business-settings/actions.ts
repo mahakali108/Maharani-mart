@@ -11,6 +11,7 @@ import {
   contactGrievanceSchema,
   marketplaceComplianceSchema,
   orderingReadinessPayloadSchema,
+  ORDERING_READINESS_CATEGORY_KEYS,
 } from './types';
 
 interface SettingRow {
@@ -250,6 +251,25 @@ export async function updateOrderingLaunchReadinessAction(
     const validUntil = Date.parse(parsed.data.approvalValidityPolicy.validUntil);
     if (!Number.isFinite(validUntil) || validUntil <= Date.now()) {
       return { success: false, error: 'The owner-recorded approval validity policy must expire at a future UTC time.' };
+    }
+
+    // Each approval carries its OWN expiry, and the record is only coherent if no
+    // approval outlives the policy that governs it. A per-area date already in the
+    // past would write an `expired` area and block ordering, which is correct — but
+    // writing it as a fresh approval would be misleading, so it is refused here.
+    for (const key of ORDERING_READINESS_CATEGORY_KEYS) {
+      const entry = parsed.data[key];
+      if (entry.status !== 'approved') continue;
+      const areaUntil = Date.parse(entry.validUntil);
+      if (!Number.isFinite(areaUntil) || areaUntil <= Date.now()) {
+        return { success: false, error: `The approval for "${key}" must expire at a future UTC time.` };
+      }
+      if (areaUntil > validUntil) {
+        return {
+          success: false,
+          error: `The approval for "${key}" cannot outlive the approval validity policy.`,
+        };
+      }
     }
 
     const supabase = (await createClient());

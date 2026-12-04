@@ -6,6 +6,7 @@ import {
   contactGrievanceSchema,
   ORDERING_READINESS_CATEGORY_KEYS,
   orderingReadinessConfigSchema,
+  readinessAllowsOrdering,
 } from '@/lib/admin/business-settings/types';
 
 export const ORDERING_NOT_ENABLED_MESSAGE =
@@ -64,7 +65,14 @@ export function orderingIsReadyFromSettingsRows(rows: unknown, now: Date = new D
   if (!Number.isFinite(recordedAtMs) || !Number.isFinite(validUntilMs)) return false;
   if (recordedAtMs > nowMs || validUntilMs < recordedAtMs || validUntilMs <= nowMs) return false;
 
-  return ORDERING_READINESS_CATEGORY_KEYS.every((category) => readiness.data[category].status === 'approved');
+  // Every genuinely applicable area must be in a state that allows ordering:
+  // `approved` inside its own validity window, or `not_applicable` with a written
+  // reason. A single blocking state (owner action, CA review, legal review,
+  // expired) stops the gate — there is no partial-credit path, and no status is
+  // ever inferred from a filled-in field.
+  return ORDERING_READINESS_CATEGORY_KEYS.every((category) =>
+    readinessAllowsOrdering(readiness.data[category], now)
+  );
 }
 
 type ProtectedSettingsRead = { data: unknown; error: unknown | null };

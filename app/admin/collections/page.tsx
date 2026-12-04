@@ -143,7 +143,7 @@ function renderCollectionRows(rows: CollectionRow[]) {
         ) : (
           <p className="text-xs text-ink-400">
             {row.status === 'verified'
-              ? `Verified ${row.verified_at ? formatIndiaDateTime(row.verified_at) : '—'}${row.ledger_entry_id ? ' · coins added' : ''}`
+              ? `Legacy verified ${row.verified_at ? formatIndiaDateTime(row.verified_at) : '—'}${row.ledger_entry_id ? ' · coins were added under the old model' : ''}`
               : `Rejected ${row.verified_at ? formatIndiaDateTime(row.verified_at) : '—'} · no coins added`}
           </p>
         )}
@@ -198,13 +198,15 @@ export default async function AdminCollectionsPage({
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold text-ink-950">Payment Collections</h1>
+          <h1 className="text-2xl font-semibold text-ink-950">Collections (legacy history)</h1>
           <p className="mt-1 text-sm text-ink-500">
-            Field collections recorded by sales executives. Coins are added to the shop only when you verify.
+            Read-only history from the old collection model. Maha Bazar does not collect customer payments — customers pay
+            Ajay General directly — so these rows can no longer be verified, and verifying one would have credited coins.
+            Pending rows may only be rejected with a reason.
           </p>
         </div>
         <Card className="px-4 py-3">
-          <p className="text-xs text-ink-500">Awaiting verification</p>
+          <p className="text-xs text-ink-500">Legacy rows still pending</p>
           <p className="text-lg font-semibold text-ink-950">
             ₹{(pendingPaise / 100).toLocaleString('en-IN', { maximumFractionDigits: 2 })}{' '}
             <span className="text-xs font-normal text-ink-400">across {pendingCount ?? 0} collections</span>

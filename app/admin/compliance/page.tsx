@@ -8,7 +8,13 @@ import {
   getAuthoritativeOrderingLaunchReadiness,
 } from '@/lib/admin/business-settings/server';
 import { getSuperAdminAuditLogs } from '@/lib/admin/control-center/actions';
-import { ORDERING_READINESS_CATEGORY_KEYS, type OrderingReadinessCategoryKey } from '@/lib/admin/business-settings/types';
+import {
+  ORDERING_READINESS_CATEGORY_KEYS,
+  readinessAllowsOrdering,
+  type OrderingReadinessCategory,
+  type OrderingReadinessCategoryKey,
+  type OrderingReadinessStatus,
+} from '@/lib/admin/business-settings/types';
 import { Card, CardHeader, CardTitle } from '@/components/ui/card';
 import {
   COMPLIANCE_CHECKLIST,
@@ -19,6 +25,42 @@ import {
 import { serverRequestTimeMs } from '@/lib/datetime/request-time';
 
 export const dynamic = 'force-dynamic';
+
+/**
+ * The six readiness states, labelled the way the owner must be able to read them
+ * at a glance. "Pending" was not enough: it hid the difference between "the owner
+ * has to send something", "a CA has to sign off" and "this does not apply to us",
+ * which is exactly the distinction that decides who acts next.
+ */
+const READINESS_STATUS_LABELS: Record<OrderingReadinessStatus, string> = {
+  approved: 'Completed',
+  owner_action_required: 'Owner action required',
+  ca_review_required: 'CA review required',
+  legal_review_required: 'Legal review required',
+  not_applicable: 'Not applicable',
+  expired: 'Expired',
+};
+
+const READINESS_STATUS_STYLES: Record<OrderingReadinessStatus, string> = {
+  approved: 'border-mint-200 bg-mint-50 text-mint-800',
+  owner_action_required: 'border-amber-200 bg-amber-50 text-amber-900',
+  ca_review_required: 'border-primary-200 bg-primary-50 text-primary-800',
+  legal_review_required: 'border-warning-200 bg-warning-50 text-warning-800',
+  not_applicable: 'border-ink-200 bg-ink-50 text-ink-700',
+  expired: 'border-primary-300 bg-primary-50 text-primary-900',
+};
+
+/** The evidence/reference cell, which differs by state rather than being blank. */
+function readinessEvidence(category: OrderingReadinessCategory): string {
+  if (category.status === 'approved') {
+    const parts = [category.approvalReference];
+    if (category.evidenceSource) parts.push(category.evidenceSource);
+    parts.push(`valid until ${new Date(category.validUntil).toLocaleString()}`);
+    return parts.join(' · ');
+  }
+  if (category.status === 'not_applicable') return category.reason;
+  return category.detail;
+}
 
 const STATUS_STYLES: Record<ComplianceStatus, string> = {
   verified_in_platform: 'border-mint-200 bg-mint-50 text-mint-800',
@@ -78,9 +120,19 @@ export default async function CompliancePage() {
   const readinessReviewer = orderingReadiness
     ? readinessAuditEvents.find((entry) => entry.after_data?.recordedAt === orderingReadiness.recordedAt)
     : undefined;
+  const requestNow = new Date(serverRequestTimeMs());
   const readinessExpired = orderingReadiness
-    ? Date.parse(orderingReadiness.approvalValidityPolicy.validUntil) <= serverRequestTimeMs()
+    ? Date.parse(orderingReadiness.approvalValidityPolicy.validUntil) <= requestNow.getTime()
     : false;
+  /**
+   * The gate's own answer, computed with the SAME function the order writer uses,
+   * so the dashboard cannot disagree with what actually happens at checkout. A
+   * screen that says "ready" while checkout refuses is worse than no screen.
+   */
+  const blockingAreas = orderingReadiness
+    ? ORDERING_READINESS_CATEGORY_KEYS.filter((key) => !readinessAllowsOrdering(orderingReadiness[key], requestNow))
+    : [...ORDERING_READINESS_CATEGORY_KEYS];
+  const gateOpen = Boolean(orderingReadiness) && !readinessExpired && blockingAreas.length === 0;
 
   const ownerFields = [
     { label: 'Legal entity name', value: business.legalEntityName, confirmed: business.verificationStatus === 'verified' },
@@ -134,7 +186,8 @@ export default async function CompliancePage() {
                   Recorded {new Date(orderingReadiness.recordedAt).toLocaleString()} by {readinessReviewer?.actor_name ?? 'Super Admin'}.
                 </p>
               </div>
-              <span className={`rounded-full border px-2.5 py-1 text-xs font-semibold ${readinessExpired ? 'border-amber-200 bg-amber-50 text-amber-900' : 'border-primary-200 bg-primary-50 text-primary-800'}`}>
+              <span className={`rounded-full border px-2.5 py-1 text-xs font-semibold ${gateOpen ? 'border-mint-200 bg-mint-50 text-mint-800' : 'border-amber-200 bg-amber-50 text-amber-900'}`}>
+                {gateOpen ? 'Ordering may be enabled — ' : 'Ordering blocked — '}
                 {readinessExpired ? 'Expired — blocks new orders' : 'Expires'} {new Date(orderingReadiness.approvalValidityPolicy.validUntil).toLocaleString()}
               </span>
             </div>
@@ -149,13 +202,44 @@ export default async function CompliancePage() {
                     return (
                       <tr key={key}>
                         <td className="px-2 py-2 text-xs font-medium text-ink-800">{readinessLabels[key]}</td>
-                        <td className="px-2 py-2 text-xs text-ink-700">{category.status === 'approved' ? 'Approved' : 'Pending — blocks new orders'}</td>
-                        <td className="px-2 py-2 font-mono text-xs text-ink-600">{category.status === 'approved' ? category.approvalReference : '—'}</td>
+                        <td className="px-2 py-2">
+                          <span
+                            className={`inline-block rounded-full border px-2 py-0.5 text-[11px] font-semibold ${READINESS_STATUS_STYLES[category.status]}`}
+                          >
+                            {READINESS_STATUS_LABELS[category.status]}
+                          </span>
+                          {readinessAllowsOrdering(category) ? null : (
+                            <span className="ml-1.5 text-[10px] text-ink-400">blocks new orders</span>
+                          )}
+                        </td>
+                        <td className="px-2 py-2 text-xs text-ink-600 break-words">{readinessEvidence(category)}</td>
                       </tr>
                     );
                   })}
                 </tbody>
               </table>
+            </div>
+            <div
+              className={`rounded-xl border px-3 py-2 text-xs ${
+                gateOpen ? 'border-mint-200 bg-mint-50 text-mint-800' : 'border-amber-200 bg-amber-50 text-amber-900'
+              }`}
+            >
+              {gateOpen ? (
+                <p>
+                  Every applicable readiness area is completed and inside its validity window, so a new order is allowed.
+                  This is a configuration state, not a claim that the business is legally compliant.
+                </p>
+              ) : (
+                <p>
+                  New orders are blocked by{' '}
+                  <strong>{blockingAreas.length === ORDERING_READINESS_CATEGORY_KEYS.length ? 'every' : blockingAreas.length}</strong>{' '}
+                  readiness area{blockingAreas.length === 1 ? '' : 's'}
+                  {blockingAreas.length > 0 && blockingAreas.length < ORDERING_READINESS_CATEGORY_KEYS.length
+                    ? `: ${blockingAreas.map((key) => readinessLabels[key]).join(', ')}`
+                    : ''}
+                  . Each row below says who has to act.
+                </p>
+              )}
             </div>
             <dl className="grid gap-3 border-t border-ink-100 pt-3 text-xs sm:grid-cols-3">
               <div><dt className="font-medium text-ink-500">Recorded by</dt><dd className="mt-0.5 font-mono text-ink-800">{orderingReadiness.recordedBy}</dd></div>

@@ -1,7 +1,6 @@
 import { BadgeIndianRupee } from 'lucide-react';
 import { requirePermission, requirePagePermission } from '@/lib/admin/guard';
 import { createClient } from '@/lib/supabase/server';
-import { RecordCollectionForm } from '@/components/salesman/record-collection-form';
 import { AdminEmptyState } from '@/components/admin/empty-state';
 import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -108,7 +107,9 @@ function renderCollectionRows(rows: CollectionRow[]) {
       <span
         className={`rounded-full px-2.5 py-1 text-xs font-medium ${STATUS_STYLES[row.status] ?? 'bg-ink-100 text-ink-600'}`}
       >
-        {row.status === 'verified' ? 'Verified — coins added' : row.status.charAt(0).toUpperCase() + row.status.slice(1)}
+        {row.status === 'verified'
+            ? 'Legacy — verified under the old model'
+            : row.status.charAt(0).toUpperCase() + row.status.slice(1)}
       </span>
     </Card>
   ));
@@ -117,14 +118,6 @@ function renderCollectionRows(rows: CollectionRow[]) {
 export default async function SalesmanCollectionsPage() {
   const user = await requirePagePermission('collections.record');
   const supabase = (await createClient());
-
-  // My assigned retailers for the entry form.
-  const { data: retailerRows } = await supabase
-    .from('retailers')
-    .select('id, shop_name')
-    .eq('assigned_salesman_id', user.id)
-    .order('shop_name');
-  const retailers = (retailerRows ?? []) as { id: string; shop_name: string }[];
 
   const firstBatch = await loadCollectionBatch(supabase, user.id, null);
   const rows = firstBatch.items;
@@ -140,19 +133,18 @@ export default async function SalesmanCollectionsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold text-ink-950">Collections</h1>
+        <h1 className="text-2xl font-semibold text-ink-950">Collections (history)</h1>
         <p className="mt-1 text-sm text-ink-500">
-          Record money you collect in the field. The office verifies it before the coins are added to the shop.
+          Read-only. Maha Bazar no longer collects customer payments: customers pay Ajay General directly, so there is
+          nothing to record or verify here. These rows are kept as history and nothing can be added to them.
         </p>
       </div>
-
-      {user.role === 'salesman' ? <RecordCollectionForm retailers={retailers.map((r) => ({ id: r.id, shopName: r.shop_name }))} /> : null}
 
       {rows.length === 0 ? (
         <AdminEmptyState
           icon={BadgeIndianRupee}
           title="No collections recorded yet"
-          body="Every collection you submit for verification appears here with its status."
+          body="Collection recording is switched off because Maha Bazar collects no customer payments. This screen is history only."
         />
       ) : (
         <InfiniteScrollProvider

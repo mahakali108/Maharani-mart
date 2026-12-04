@@ -360,17 +360,17 @@ export const POLICY_CONTENT: Record<string, PolicyContent> = {
   },
 
   'coins-loyalty': {
-    intro: 'Coins and loyalty points are two separate records on a retailer account. This page explains each. There is no paid membership on this website.',
+    intro: 'Coins and loyalty points are two separate records on a customer account. This page explains each. There is no paid membership on this website.',
     sections: [
       {
         title: 'Coins',
         paragraphs: [
-          'Coins are a promotional balance on your account. They are not money, not a deposit and not a payment held for you. They are added when we credit a refund or adjustment to you, for example for goods that were short or damaged at delivery, or for a cancelled order on which Coins had been used.',
-          'At checkout the available Coins balance may be applied to the order automatically, and the amount applied is shown before you confirm. The rest is paid by Cash on Delivery directly to the seller, Ajay General.',
-          'Coins can also be added when you pay us on account: a cash, UPI, bank-transfer or cheque payment recorded against your shop is credited to your Coins balance. That is a payment for goods you have already taken, not a top-up you buy, and Coins are never withdrawn, transferred or cashed out. There is no payment gateway on this website: you pay the seller directly, either on delivery or on account, and no payment is taken through this website.',
-          'Where a Coins top-up is ever recorded, it always appears in your account ledger with the amount, the date, the method and who recorded it, so a balance can never change without a matching entry you can see.',
+          'Coins are a promotional discount we may grant on your account. They are not money, not a deposit, not a payment balance and not refundable money. They have no cash value, they cannot be bought, and they are never withdrawn, transferred or cashed out.',
+          'Coins are only ever granted as a promotion or as a correction — for example a goodwill adjustment, a refund for goods that were short or damaged at delivery, or a cancelled order on which Coins had been used. We never add Coins in exchange for a payment, and no amount of money paid anywhere can be converted into Coins.',
+          'At checkout the available Coins may be applied to the order automatically, and the amount applied is shown before you confirm. The rest is paid by Cash on Delivery directly to the seller, Ajay General.',
+          'Maha Bazar does not collect, hold or settle payments. There is no payment gateway and no wallet on this website, and nothing you pay reaches Maha Bazar. You pay Ajay General directly, on delivery, and Maha Bazar only records that the seller confirmed receiving it.',
+          'Every Coins entry appears in your account ledger with the amount, the date and the reason, so a balance can never change without a matching entry you can see. A Coins credit is never funded by money received, and no cash, UPI, bank-transfer or cheque payment can create or increase Coins.',
           'If an order is cancelled or returned, Coins used on it are credited back. Each credit is recorded once against the order or delivery, so the same refund cannot be credited twice.',
-          'Every Coins entry appears in your account ledger with its date and reason.',
         ],
       },
       {
@@ -391,6 +391,7 @@ export const POLICY_CONTENT: Record<string, PolicyContent> = {
     ],
     ownerDecisions: [
       'Whether Coins ever expire (the software sets no expiry; none is stated here).',
+      'Whether any promotional grant scheme (for example a signup grant) should be introduced, and on what published terms. No grant is offered today.',
       'Whether loyalty points will become redeemable, and on what terms.',
     ],
     related: ['retailer-terms', 'returns', 'suspension-termination'],

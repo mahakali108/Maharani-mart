@@ -5,15 +5,13 @@ import { throwIfReadFailed } from '@/lib/supabase/read-guard';
 import { Card, CardHeader, CardTitle } from '@/components/ui/card';
 import { WalletBalanceCards } from '@/components/admin/wallet-balance-cards';
 import { WalletLedgerTable } from '@/components/admin/wallet-ledger-table';
-import { WalletPaymentForm } from '@/components/admin/wallet-payment-form';
 import { WalletAdjustmentForm } from '@/components/admin/wallet-adjustment-form';
 import { WalletLimitForm } from '@/components/admin/wallet-limit-form';
-import { WalletTermsForm } from '@/components/admin/wallet-terms-form';
 import { rupeesToPaise, paiseToRupees, formatPaise } from '@/lib/retailer/wallet';
 import { computeAvailablePaise, computeOutstandingPaise, computeOverduePaise } from '@/lib/retailer/wallet-math';
 import { readAdminWalletOutstanding, type WalletBalanceRpcClient } from '@/lib/admin/wallet-balance';
 import { computeCreditDueDate } from '@/lib/retailer/credit-terms';
-import { formatIndiaDate, formatIndiaDateTime } from '@/lib/datetime/india';
+import { formatIndiaDateTime } from '@/lib/datetime/india';
 
 interface RetailerDetail {
   id: string;
@@ -199,54 +197,39 @@ export default async function AdminWalletDetailPage({ params: paramsPromise }: {
 
         <Card>
           <CardHeader>
-            <CardTitle>Legacy payment terms (historical — ordering no longer uses terms)</CardTitle>
+            <CardTitle>Payment terms — retired</CardTitle>
           </CardHeader>
-          <WalletTermsForm
-            retailerId={retailer.id}
-            currentTermsDays={creditAccount?.payment_terms_days ?? null}
-          />
+          <p className="text-sm text-ink-600">
+            Net-15/Net-30 terms describe when the platform is owed money. Maha Bazar is never owed money, so terms are no
+            longer editable and the fields below are shown for historical reference only.
+          </p>
           <div className="mt-3 space-y-1 rounded-xl bg-ink-50 p-3 text-xs text-ink-600">
             <p>
-              <strong>Terms:</strong>{' '}
-              {termsDueDate?.termsLabel ?? 'Not set'}
+              <strong>Legacy terms:</strong> {termsDueDate?.termsLabel ?? 'Not set'}
             </p>
             <p>
               <strong>Outstanding:</strong> {formatPaise(outstandingPaise)}
             </p>
-            <p>
-              <strong>Payment due:</strong>{' '}
-              {ledger.length >= 100
-                ? 'Unavailable: ledger history may be incomplete'
-                : termsDueDate === null || termsDueDate.status === 'no_terms'
-                ? 'Set terms to derive due dates'
-                : termsDueDate.dueDateKey
-                  ? formatIndiaDate(termsDueDate.dueDateKey)
-                  : 'Nothing due right now'}
-            </p>
-            {termsDueDate && termsDueDate.daysUntilDue !== null && termsDueDate.status !== 'no_terms' ? (
-              <p>
-                <strong>Status:</strong>{' '}
-                {termsDueDate.daysUntilDue < 0
-                  ? `Overdue by ${Math.abs(termsDueDate.daysUntilDue)} day(s)`
-                  : termsDueDate.daysUntilDue === 0
-                    ? 'Due today'
-                    : `${termsDueDate.daysUntilDue} day(s) remaining`}
-              </p>
-            ) : null}
             <p className="text-[11px] text-ink-400">
-              Due date = oldest unpaid ledger entry + terms. Changing terms never rewrites ledger history.
+              Historical only. There is no due date to compute because Maha Bazar is not owed this money — the customer
+              pays Ajay General.
             </p>
           </div>
         </Card>
 
         <Card>
           <CardHeader>
-            <CardTitle>🪙 Add coins (record a top-up)</CardTitle>
+            <CardTitle>🪙 Promotional coin grants only</CardTitle>
           </CardHeader>
-          <WalletPaymentForm retailerId={retailer.id} />
-          <p className="mt-2 text-[11px] text-ink-400">
-            A top-up writes a ledger credit entry: the coin balance of the shop rises immediately, the amount, reason and
-            actor are recorded for audit, and a duplicate submission cannot credit the same coins twice.
+          <p className="text-sm text-ink-600">
+            This screen no longer accepts payments. Customers pay <strong>Ajay General directly</strong>, and Maha Bazar
+            collects no money, so there is no top-up to record: a coin credit funded by money received is exactly what
+            the business model forbids.
+          </p>
+          <p className="mt-2 text-sm text-ink-600">
+            Coins are a promotional discount, not money or stored value: they cannot be bought, withdrawn, transferred or
+            refunded. To grant them, use the adjustment card below — it requires a reason, credits no cash, and is
+            audited.
           </p>
         </Card>
       </div>

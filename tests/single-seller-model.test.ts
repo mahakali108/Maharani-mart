@@ -231,13 +231,22 @@ describe('the direct-payment arrangement is disclosed where a customer decides',
     expect(body).toMatch(/collected on delivery/i);
   });
 
-  it('is rendered at checkout and on the order page, not only in a policy page', () => {
+  it('is rendered at checkout, at order CONFIRMATION and on order details', () => {
     // A disclosure that exists in a module but is never displayed satisfies
-    // nothing. These are the two screens where a customer decides and checks.
+    // nothing. The requirement names three places: where the customer decides
+    // (checkout), where the order is acknowledged (the `placed=1` banner) and
+    // where they return to check it (the order page).
     const checkout = read('app/retailer/checkout/page.tsx');
     expect(checkout).toContain('DIRECT_PAYMENT_DISCLOSURE.headline');
+
     const orderPage = read('app/retailer/orders/[id]/page.tsx');
     expect(orderPage).toContain('DIRECT_PAYMENT_DISCLOSURE');
+    // The confirmation banner is the block gated on `placed === '1'`; the
+    // disclosure must sit inside that same conditional, not merely somewhere in
+    // the file.
+    const placedBlock = orderPage.slice(orderPage.indexOf("searchParams.placed === '1'"));
+    const bannerEnd = placedBlock.indexOf('</nav>');
+    expect(placedBlock.slice(0, bannerEnd)).toContain('DIRECT_PAYMENT_DISCLOSURE');
   });
 
   it('does not tell a customer to pay a "distributor" out of band', () => {
@@ -251,18 +260,37 @@ describe('the direct-payment arrangement is disclosed where a customer decides',
 
 describe('the Coins policy matches what the application actually does', () => {
   it('does not claim Coins can never be added against a cash/UPI payment', () => {
-    // verifyCollectionAction and recordPaymentAction both credit PAYMENT_CREDIT
-    // to retailer_wallet_ledger when money is received on account, and the admin
-    // UI labels that action "Add coins (record a top-up)". A policy that says
-    // Coins are never topped up with cash is therefore false.
+    // Coins are a promotional spend budget, not stored value. The policy must
+    // not describe them as cash, a deposit, a payment balance or refundable
+    // money — all of which the business model forbids.
     const coins = JSON.stringify(POLICY_CONTENT['coins-loyalty']);
     expect(coins).not.toMatch(/not topped up with cash/i);
-    expect(coins).toMatch(/payment recorded against your shop is credited/i);
+    expect(coins).toMatch(/not money/i);
   });
 
   it('still refuses to describe Coins as money or stored value', () => {
     const coins = JSON.stringify(POLICY_CONTENT['coins-loyalty']);
     expect(coins).toMatch(/not money/i);
     expect(coins).toMatch(/never withdrawn, transferred or cashed out/i);
+  });
+
+  it('no money can be turned into Coins anywhere in the application', () => {
+    // The three writers that used to do it: a salesman's field collection, an
+    // admin verifying one, and an admin "top-up". All three are now refusing
+    // stubs, and migration 0120 refuses the underlying writes for every role.
+    for (const file of [
+      'lib/salesman/collection-actions.ts',
+      'lib/admin/collections-actions.ts',
+      'lib/admin/wallet-actions.ts',
+    ]) {
+      const code = read(file)
+        .replace(/\/\*[\s\S]*?\*\//g, '')
+        .replace(/^\s*\/\/.*$/gm, '');
+      expect(code, `${file} must not write a PAYMENT_CREDIT`).not.toContain("transaction_type: 'PAYMENT_CREDIT'");
+    }
+
+    const migration = read('supabase/migrations/0120_wallet_payment_channels.sql');
+    expect(migration).toContain('forbid_payment_credit_entries');
+    expect(migration).toContain('payment_collections_no_insert');
   });
 });

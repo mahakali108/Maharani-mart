@@ -67,14 +67,14 @@ export function WalletAdjustmentForm({ retailerId }: { retailerId: string }) {
         <div>
           <Label>Direction</Label>
           <select value={direction} onChange={(e) => setDirection(e.target.value as never)} className="w-full rounded-lg border border-ink-200 bg-white px-3 py-2 text-sm">
-            <option value="credit">Add coins to the shop</option>
+            <option value="credit">Grant coins to the shop</option>
             <option value="debit">Remove coins from the shop</option>
           </select>
         </div>
         <div>
           <Label>Type</Label>
           <select value={type} onChange={(e) => setType(e.target.value as never)} className="w-full rounded-lg border border-ink-200 bg-white px-3 py-2 text-sm">
-            <option value="MANUAL_CREDIT">Manual top-up</option>
+            <option value="MANUAL_CREDIT">Promotional grant</option>
             <option value="MANUAL_DEBIT">Manual deduction</option>
             <option value="REFUND_CREDIT">Refund</option>
             <option value="ADJUSTMENT">Correction</option>

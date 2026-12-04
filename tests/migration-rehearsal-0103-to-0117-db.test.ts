@@ -47,6 +47,12 @@ const LAUNCH_CHAIN = [
   // document versions the model change introduced.
   '0118_single_seller_enforcement.sql',
   '0119_revised_document_versions.sql',
+  // The model change's payment half: no platform cash collection, and no coin
+  // ledger entry funded by money received.
+  '0120_wallet_payment_channels.sql',
+  // …and the replacement record: the SELLER confirms receipt directly, which
+  // creates no platform balance and no Coins.
+  '0121_order_payment_confirmation.sql',
 ];
 
 /** Objects the production page and the two PRs depend on. */

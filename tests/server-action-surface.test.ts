@@ -69,6 +69,21 @@ const CROSS_MODULE_DELEGATIONS: Record<string, { target: string; guard: RegExp }
   },
 };
 
+/**
+ * Actions that are DISABLED — they must not be guardable because they must not do
+ * anything. Each returns an explanatory error and touches no database, so an
+ * unguarded body is the correct shape: a guard on an inert stub would advertise a
+ * capability that no longer exists. The check below proves inertness rather than
+ * trusting the name, and the money-path behaviour is asserted in
+ * tests/payment-collections.test.ts / wallet-ledger.test.ts.
+ */
+const DISABLED_ACTIONS = new Set([
+  'lib/admin/collections-actions.ts::verifyCollectionAction',
+  'lib/admin/wallet-actions.ts::recordPaymentAction',
+  'lib/admin/wallet-actions.ts::setPaymentTermsAction',
+  'lib/salesman/collection-actions.ts::recordCollectionAction',
+]);
+
 const PUBLIC_ALLOWLIST = new Set([
   'lib/auth/actions.ts::loginAction',
   'lib/auth/actions.ts::loginWithPhoneAction',
@@ -190,6 +205,15 @@ describe('server-action surface hygiene', () => {
       for (const a of actions) {
         const key = `${file}::${a.name}`;
         if (PUBLIC_ALLOWLIST.has(key)) continue;
+        if (DISABLED_ACTIONS.has(key)) {
+          // A disabled action must be provably inert: no session read, no
+          // database client, no mutation, and an error returned to the caller.
+          expect(a.body, key).not.toContain('createClient');
+          expect(a.body, key).not.toMatch(/\.(insert|update|upsert|delete)\(/);
+          expect(a.body, key).not.toContain('requirePermission');
+          expect(a.body, key).toMatch(/return\s*\{\s*error:/);
+          continue;
+        }
         const cross = CROSS_MODULE_DELEGATIONS[key];
         if (cross) {
           const targetSrc = readFileSync(path.join(ROOT, cross.target), 'utf8');
