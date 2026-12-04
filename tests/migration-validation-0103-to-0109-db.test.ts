@@ -184,11 +184,13 @@ describe('Migration Validation — Production Baseline (0103) -> Upgrade (0104�
     // The live production baseline is 0109; 0110 is the seller/supplier
     // retirement, followed by storefront branding in 0111, the storefront
     // experience in 0112, the banner studio / brand showcase in 0114 (0113 is
-    // reserved by the concurrent content branch), and the banner surface
-    // artwork + per-retailer scope in 0115.
+    // reserved by the concurrent content branch), the banner surface
+    // artwork + per-retailer scope in 0115, and the Super Admin system-usage
+    // observability in 0116 (NOT applied to production — owner approval
+    // required; see supabase/migrations/0116_super_admin_system_usage.sql).
     // Bumping this pin is a deliberate act: it asserts the highest migration
     // number in the repository.
-    expect(maxNum).toBe(115);
+    expect(maxNum).toBe(116);
 
     // Verify rollback scripts exist for schema/data migrations in 0104–0109
     // (0107 is a pure column-privilege security lockdown and intentionally omits a rollback)

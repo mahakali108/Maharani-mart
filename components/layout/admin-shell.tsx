@@ -33,6 +33,8 @@ import {
   Crown,
   Palette,
   Store,
+  Activity,
+  TableProperties,
 } from 'lucide-react';
 
 import { Sidebar, type NavItem } from '@/components/layout/sidebar';
@@ -74,6 +76,8 @@ const NAV_ITEMS: NavItem[] = [
   { label: 'Notifications', href: '/admin/notifications', icon: Bell },
   { label: 'Data Retention', href: '/admin/cleanup', icon: Database, roles: ['admin', 'super_admin'] },
   { label: 'Compliance', href: '/admin/compliance', icon: Scale, roles: ['super_admin'] },
+  { label: 'System Usage', href: '/admin/system-usage', icon: Activity, roles: ['super_admin'] },
+  { label: 'Database Management', href: '/admin/database-management', icon: TableProperties, roles: ['super_admin'] },
   { label: 'Audit Log', href: '/admin/audit-logs', icon: ScrollText },
 ];
 

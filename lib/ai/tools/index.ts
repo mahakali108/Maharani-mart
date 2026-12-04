@@ -78,6 +78,24 @@ function inheritsExistingPermission(tool: AIToolDefinition, context: Pick<AITool
   if (['get_users_expiring_soon', 'get_disabled_features', 'get_expired_retailers', 'get_suspended_users', 'get_recent_permission_changes'].includes(tool.name)) {
     return canAny(role, ['command_center.view']);
   }
+  // System-usage / AI-cost / database-overview tools — super_admin only,
+  // mapped to the new super-admin-only permissions (defense-in-depth on top
+  // of the per-tool role allowlist).
+  if (['get_supabase_usage', 'get_database_overview'].includes(tool.name)) {
+    return canAny(role, ['system_usage.view']);
+  }
+  if (['get_ai_cost_report'].includes(tool.name)) {
+    return canAny(role, ['system_usage.view']);
+  }
+  if (['get_pricing_scheme_insights'].includes(tool.name)) {
+    return canAny(role, ['pricing.manage']);
+  }
+  if (['get_support_queue'].includes(tool.name)) {
+    return canAny(role, ['support.manage']);
+  }
+  if (['get_error_diagnosis', 'get_growth_recommendations'].includes(tool.name)) {
+    return canAny(role, ['reports.view.all']);
+  }
   if (tool.name.includes('product') || tool.name === 'search_categories' || tool.name === 'search_brands') return canAny(role, ['products.view']);
   return true;
 }

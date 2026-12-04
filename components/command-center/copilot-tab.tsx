@@ -29,6 +29,13 @@ export function CopilotTab() {
         { label: 'Where are we losing?', prompt: 'Where are we losing sales?' },
         { label: 'Biggest risks', prompt: "What are my biggest business risks right now?" },
         { label: "Today's action plan", prompt: "Give me today's action plan, prioritized." },
+        { label: 'Supabase usage', prompt: 'Explain my Supabase and database usage: what is measured, what is not available, and how do I verify it?' },
+        { label: 'AI cost', prompt: 'Show my AI usage and estimated cost for the last 30 days. What is the error rate and configured model?' },
+        { label: 'Database overview', prompt: 'Show the database overview: key tables, exact row counts, and which records are protected from deletion.' },
+        { label: 'Pricing & schemes', prompt: 'Analyze my pricing and schemes from real data: discount totals, coupon usage, unpriced packs, and suggestions.' },
+        { label: 'Support queue', prompt: 'Show the customer support queue: open tickets by status and the oldest tickets.' },
+        { label: 'Error diagnosis', prompt: 'Diagnose recent errors: AI failures and failed notifications in the last 7 days, with likely causes.' },
+        { label: 'Growth plan', prompt: 'Give me business growth recommendations based on last 30 days vs previous 30 days sales, retailers and stock.' },
       ]}
     />
   );

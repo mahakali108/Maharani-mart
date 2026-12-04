@@ -853,4 +853,493 @@ const extraSuperAdminTools: AIToolDefinition[] = [
   }
 ];
 
-export const superAdminTools: AIToolDefinition[] = [...superAdminToolDefinitions, ...extraSuperAdminTools];
+// ---------------------------------------------------------------------------
+// System usage, AI cost, database overview, pricing/scheme insights,
+// support queue, error diagnosis and growth recommendations.
+//
+// All READ-only, super_admin-only, RLS-scoped (except the usage report,
+// which is a server-only measured report the tool summarizes without
+// exposing any credential). Every number is measured or explicitly
+// labelled calculated/estimated/unavailable — nothing is invented.
+// ---------------------------------------------------------------------------
+
+async function supabaseUsage() {
+  try {
+    const { gatherSystemUsageReport } = await import('@/lib/system-usage/report');
+    const report = await gatherSystemUsageReport();
+    const keyMetrics = report.metrics
+      .filter((m) => m.used !== null)
+      .slice(0, 12)
+      .map((m) => ({ label: m.label, used: m.used, quality: m.quality, unit: m.unit }));
+    const unavailableMetrics = report.metrics
+      .filter((m) => m.quality === 'unavailable')
+      .map((m) => ({ label: m.label, verifyHow: m.verifyHow ?? 'Supabase dashboard → Settings → Usage.' }));
+    const cards: AICard[] = [
+      {
+        type: 'insight',
+        title: 'Supabase usage (measured)',
+        subtitle: `Generated ${report.generatedAt.slice(0, 16).replace('T', ' ')} · ${keyMetrics.length} measured metrics`,
+        quality: 'verified',
+        source: 'super_admin_database_usage + storage catalog + app counts',
+        metrics: keyMetrics.slice(0, 6).map((m) => ({
+          label: m.label,
+          value: m.unit === 'bytes' ? `${((m.used ?? 0) / 1048576).toFixed(1)} MB` : String(Math.round(m.used ?? 0)),
+          quality: m.quality === 'estimated' ? 'estimate' : 'verified',
+        })),
+        lines: unavailableMetrics.slice(0, 4).map((m) => ({ label: m.label, value: 'Not Available — see Supabase dashboard' })),
+      },
+    ];
+    return verified(
+      {
+        generatedAt: report.generatedAt,
+        measured: keyMetrics,
+        unavailable: unavailableMetrics,
+        activeAlerts: report.activeAlerts,
+        databaseGrowth: report.databaseGrowth,
+        note: 'Provider-metered metrics (bandwidth, API requests, realtime, edge functions, backups, logs) are Not Available in-app. Verify them in Supabase dashboard → Settings → Usage. Limits are shown only when the owner has configured official plan values via environment variables.',
+      },
+      cards,
+      'System usage report (measured + unavailable, honestly labelled)',
+    );
+  } catch {
+    return dbFailure();
+  }
+}
+
+async function aiCostReport(context: AIToolContext) {
+  const since = addDays(new Date(), -30).toISOString();
+  const { data, error } = await context.supabase
+    .from('ai_audit_logs')
+    .select('success, input_tokens, output_tokens, total_tokens, provider, model, error_code, created_at')
+    .gte('created_at', since)
+    .order('created_at', { ascending: false })
+    .limit(5000);
+  if (error) return dbFailure();
+  const rows = (data ?? []) as Array<{
+    success: boolean;
+    input_tokens: number | null;
+    output_tokens: number | null;
+    total_tokens: number | null;
+    provider: string | null;
+    model: string | null;
+    error_code: string | null;
+  }>;
+  if (rows.length === 0) {
+    return unavailable('No AI requests were audited in the last 30 days, so cost cannot be calculated.');
+  }
+  const failures = rows.filter((r) => !r.success);
+  const tokenRows = rows.filter((r) => r.total_tokens !== null || r.input_tokens !== null || r.output_tokens !== null);
+  const inputTokens = tokenRows.reduce((s, r) => s + (r.input_tokens ?? 0), 0);
+  const outputTokens = tokenRows.reduce((s, r) => s + (r.output_tokens ?? 0), 0);
+  const totalTokens = tokenRows.reduce((s, r) => s + (r.total_tokens ?? (r.input_tokens ?? 0) + (r.output_tokens ?? 0)), 0);
+  const byModel = new Map<string, number>();
+  for (const r of rows) byModel.set(`${r.provider ?? 'unknown'} / ${r.model ?? 'unknown'}`, (byModel.get(`${r.provider ?? 'unknown'} / ${r.model ?? 'unknown'}`) ?? 0) + 1);
+
+  // Estimated cost ONLY when the owner configured provider prices.
+  const per1kIn = Number(process.env.AI_COST_PER_1K_INPUT_TOKENS ?? '');
+  const per1kOut = Number(process.env.AI_COST_PER_1K_OUTPUT_TOKENS ?? '');
+  const currency = process.env.AI_COST_CURRENCY?.trim() || 'units';
+  const estimatedCost =
+    Number.isFinite(per1kIn) && per1kIn > 0 && Number.isFinite(per1kOut) && per1kOut > 0 && tokenRows.length > 0
+      ? (inputTokens / 1000) * per1kIn + (outputTokens / 1000) * per1kOut
+      : null;
+
+  let configuredProvider: string | null = null;
+  let configuredModel: string | null = null;
+  try {
+    const { getAIConfig } = await import('@/lib/ai/config');
+    const config = getAIConfig();
+    configuredProvider = config.provider;
+    configuredModel = config.model;
+  } catch {
+    configuredProvider = null;
+    configuredModel = null;
+  }
+
+  const cards: AICard[] = [
+    {
+      type: 'insight',
+      title: 'AI cost & usage (30 days)',
+      subtitle: `${rows.length} audited request(s) · ${failures.length} failed`,
+      quality: 'verified',
+      source: 'ai_audit_logs (metadata only)',
+      metrics: [
+        { label: 'Requests', value: String(rows.length), quality: 'verified' },
+        { label: 'Total tokens', value: tokenRows.length ? totalTokens.toLocaleString('en-IN') : 'Not Available', quality: tokenRows.length ? 'verified' : 'unavailable' },
+        { label: 'Error rate', value: `${((failures.length / rows.length) * 100).toFixed(1)}%`, quality: 'verified' },
+        {
+          label: 'Estimated cost',
+          value: estimatedCost === null ? 'Not Available' : `${estimatedCost.toFixed(2)} ${currency}`,
+          quality: estimatedCost === null ? 'unavailable' : 'estimate',
+        },
+      ],
+      lines: [...byModel.entries()].slice(0, 5).map(([model, count]) => ({ label: model, value: `${count} request(s)` })),
+    },
+  ];
+  return verified(
+    {
+      requests30d: rows.length,
+      failures30d: failures.length,
+      errorRatePct: (failures.length / rows.length) * 100,
+      inputTokens: tokenRows.length ? inputTokens : null,
+      outputTokens: tokenRows.length ? outputTokens : null,
+      totalTokens: tokenRows.length ? totalTokens : null,
+      tokenRowsReported: tokenRows.length,
+      byModel: [...byModel.entries()].map(([model, count]) => ({ model, requests: count })),
+      configuredProvider,
+      configuredModel,
+      estimatedCost,
+      costCurrency: currency,
+      costNote:
+        estimatedCost === null
+          ? 'Estimated cost is unavailable: set AI_COST_PER_1K_INPUT_TOKENS and AI_COST_PER_1K_OUTPUT_TOKENS to the configured provider prices. Token counts are measured from provider-reported fields; requests without token reporting are excluded, never estimated.'
+          : 'Estimated from measured tokens × owner-configured provider prices. Verify against the provider invoice.',
+      topErrors: failures.slice(0, 5).map((f) => ({ code: f.error_code ?? 'unknown' })),
+    },
+    cards,
+    'ai_audit_logs (30 days, metadata only)',
+  );
+}
+
+const DATABASE_OVERVIEW_TABLES = [
+  'profiles', 'retailers', 'products', 'product_packs', 'brands', 'categories',
+  'orders', 'order_items', 'payment_collections', 'retailer_wallet_ledger',
+  'inventory_stock', 'stock_movements', 'grns', 'banners', 'coupons', 'schemes',
+  'notifications', 'notification_logs', 'support_tickets', 'audit_logs',
+  'super_admin_audit_logs', 'ai_audit_logs', 'visits', 'attendance',
+] as const;
+
+async function databaseOverview(context: AIToolContext) {
+  const counts: Array<{ table: string; rows: number | null }> = [];
+  for (const table of DATABASE_OVERVIEW_TABLES) {
+    try {
+      const { count, error } = await context.supabase
+        .from(table as never)
+        .select('id', { count: 'exact', head: true });
+      counts.push({ table, rows: error ? null : count ?? null });
+    } catch {
+      counts.push({ table, rows: null });
+    }
+  }
+  // Table sizes require the service-role RPC (migration 0116); through the
+  // RLS client they are unavailable and must not be guessed.
+  let sizesAvailable = false;
+  try {
+    const { error } = await context.supabase.rpc('super_admin_database_usage' as never);
+    sizesAvailable = !error;
+  } catch {
+    sizesAvailable = false;
+  }
+  const cards: AICard[] = [
+    {
+      type: 'insight',
+      title: 'Database overview',
+      subtitle: `${counts.filter((c) => c.rows !== null).length} of ${counts.length} tables counted exactly`,
+      quality: 'verified',
+      source: 'exact head-count queries (RLS-scoped)',
+      metrics: counts.slice(0, 6).map((c) => ({
+        label: c.table,
+        value: c.rows === null ? 'Not Available' : c.rows.toLocaleString('en-IN'),
+        quality: c.rows === null ? 'unavailable' : 'verified',
+      })),
+    },
+  ];
+  return verified(
+    {
+      tables: counts,
+      sizesAvailable,
+      sizesNote: sizesAvailable
+        ? 'Table sizes are available via the usage report.'
+        : 'Approximate table sizes are Not Available through the RLS client. View them in /admin/system-usage (requires migration 0116) or Supabase dashboard → Database → Tables.',
+      note: 'Row counts are exact head-counts at query time. Financial, legal, audit and security tables are protected from permanent deletion — see /admin/database-management.',
+    },
+    cards,
+    'exact row counts per table (RLS-scoped)',
+  );
+}
+
+async function pricingSchemeInsights(context: AIToolContext) {
+  const since = addDays(new Date(), -30).toISOString();
+  const [schemes, coupons, orders, packs] = await Promise.all([
+    context.supabase.from('schemes').select('id, name, is_active, starts_at, ends_at').limit(100),
+    context.supabase.from('coupons').select('id, code, is_active, used_count, expires_at').limit(200),
+    context.supabase.from('orders').select('id, grand_total, discount_total, placed_at').gte('placed_at', since).limit(2000),
+    context.supabase.from('product_packs').select('id, case_price, is_active').eq('is_active', true).limit(2000),
+  ]);
+  if (schemes.error || orders.error) return dbFailure();
+  const orderRows = (orders.data ?? []) as Array<{ grand_total: number; discount_total: number }>;
+  const discountTotal = orderRows.reduce((s, o) => s + Number(o.discount_total ?? 0), 0);
+  const salesTotal = orderRows.reduce((s, o) => s + Number(o.grand_total ?? 0), 0);
+  const couponRows = (coupons.data ?? []) as Array<{ code: string; is_active: boolean; used_count: number | null; expires_at: string }>;
+  const packRows = (packs.data ?? []) as Array<{ case_price: number | null }>;
+  const unpricedPacks = packRows.filter((p) => p.case_price === null || Number(p.case_price) <= 0).length;
+  const schemeRows = (schemes.data ?? []) as Array<{ name: string; is_active: boolean }>;
+
+  const cards: AICard[] = [
+    {
+      type: 'insight',
+      title: 'Pricing & scheme insights (30 days)',
+      subtitle: 'Suggestions are labelled SUGGESTION — prices are never changed by the AI',
+      quality: 'verified',
+      source: 'schemes + coupons + orders + product_packs',
+      metrics: [
+        { label: 'Active schemes', value: String(schemeRows.filter((s) => s.is_active).length), quality: 'verified' },
+        { label: 'Coupons used (total)', value: String(couponRows.reduce((s, c) => s + (c.used_count ?? 0), 0)), quality: 'verified' },
+        { label: 'Discount given (30d)', value: inr(discountTotal), quality: 'verified' },
+        { label: 'Active packs without a case price', value: String(unpricedPacks), quality: 'verified' },
+      ],
+    },
+  ];
+  return verified(
+    {
+      sales30d: salesTotal,
+      discountGiven30d: discountTotal,
+      discountSharePct: salesTotal > 0 ? (discountTotal / salesTotal) * 100 : null,
+      activeSchemes: schemeRows.filter((s) => s.is_active).map((s) => s.name),
+      coupons: couponRows.slice(0, 10).map((c) => ({ code: c.code, active: c.is_active, used: c.used_count ?? 0, expiresAt: c.expires_at })),
+      unpricedActivePacks: unpricedPacks,
+      schemePerformanceNote:
+        'Orders do not record scheme attribution, so per-scheme performance cannot be calculated reliably. Discount totals above are order-level discount_total only.',
+      suggestions: [
+        unpricedPacks > 0
+          ? `${unpricedPacks} active pack(s) have no case price — retailers cannot order them at a case price until pricing is set in /admin/pricing.`
+          : 'All active packs have a case price.',
+        'Review coupon usage counts before extending expiry; expired-but-active coupons should be deactivated in /admin/coupons.',
+      ],
+    },
+    cards,
+    'schemes, coupons, orders (30 days), product_packs',
+  );
+}
+
+async function supportQueue(context: AIToolContext) {
+  const { data, error } = await context.supabase
+    .from('support_tickets')
+    .select('id, ticket_number, status, created_at')
+    .order('created_at', { ascending: true })
+    .limit(500);
+  if (error) return dbFailure();
+  const rows = (data ?? []) as Array<{ id: string; ticket_number: string; status: string; created_at: string }>;
+  const byStatus = new Map<string, number>();
+  for (const r of rows) byStatus.set(r.status, (byStatus.get(r.status) ?? 0) + 1);
+  const open = rows.filter((r) => r.status === 'open' || r.status === 'in_progress');
+  const cards: AICard[] = [
+    {
+      type: 'insight',
+      title: 'Customer support queue',
+      subtitle: `${open.length} open/in-progress ticket(s) · oldest first`,
+      quality: 'verified',
+      source: 'support_tickets',
+      metrics: [...byStatus.entries()].map(([status, count]) => ({ label: status, value: String(count), quality: 'verified' as const })),
+      lines: open.slice(0, 6).map((t) => ({
+        label: t.ticket_number,
+        value: `${t.status} · since ${t.created_at.slice(0, 10)}`,
+      })),
+    },
+  ];
+  return verified(
+    {
+      total: rows.length,
+      byStatus: [...byStatus.entries()].map(([status, count]) => ({ status, count })),
+      oldestOpen: open.slice(0, 10).map((t) => ({ ticket: t.ticket_number, status: t.status, since: t.created_at })),
+      note: 'Read-only summary. Replying and status changes happen in /admin/support with human confirmation.',
+    },
+    cards,
+    'support_tickets (oldest first)',
+  );
+}
+
+async function errorDiagnosis(context: AIToolContext) {
+  const since = addDays(new Date(), -7).toISOString();
+  const [ai, notif] = await Promise.all([
+    context.supabase
+      .from('ai_audit_logs')
+      .select('tool_name, request_type, error_code, provider, created_at')
+      .eq('success', false)
+      .gte('created_at', since)
+      .order('created_at', { ascending: false })
+      .limit(100),
+    context.supabase
+      .from('notification_logs')
+      .select('channel, error, created_at')
+      .eq('status', 'failed')
+      .gte('created_at', since)
+      .order('created_at', { ascending: false })
+      .limit(100),
+  ]);
+  if (ai.error && notif.error) return dbFailure();
+  const aiRows = (ai.data ?? []) as Array<{ tool_name: string | null; request_type: string; error_code: string | null; provider: string | null; created_at: string }>;
+  const notifRows = (notif.data ?? []) as Array<{ channel: string; error: string | null; created_at: string }>;
+  const byCode = new Map<string, number>();
+  for (const r of aiRows) byCode.set(r.error_code ?? 'unknown', (byCode.get(r.error_code ?? 'unknown') ?? 0) + 1);
+  const byChannel = new Map<string, number>();
+  for (const r of notifRows) byChannel.set(r.channel, (byChannel.get(r.channel) ?? 0) + 1);
+
+  const cards: AICard[] = [
+    {
+      type: 'insight',
+      title: 'Error diagnosis (7 days)',
+      subtitle: 'Likely causes are SUGGESTIONs — verify in the linked screens/logs',
+      quality: 'verified',
+      source: 'ai_audit_logs + notification_logs',
+      metrics: [
+        { label: 'AI failures', value: String(aiRows.length), quality: 'verified' },
+        { label: 'Failed notifications', value: String(notifRows.length), quality: 'verified' },
+      ],
+      lines: [
+        ...[...byCode.entries()].slice(0, 5).map(([code, count]) => ({ label: `AI error · ${code}`, value: `${count} occurrence(s)` })),
+        ...[...byChannel.entries()].slice(0, 5).map(([channel, count]) => ({ label: `Notification channel · ${channel}`, value: `${count} failed` })),
+      ],
+    },
+  ];
+  return verified(
+    {
+      aiFailures7d: aiRows.slice(0, 10).map((r) => ({ tool: r.tool_name ?? r.request_type, code: r.error_code ?? 'unknown', provider: r.provider, at: r.created_at })),
+      failedNotifications7d: notifRows.slice(0, 10).map((r) => ({ channel: r.channel, at: r.created_at })),
+      likelyCauses: [
+        'Provider timeouts/rate limits appear as AI failures with provider errors — check the configured provider status and AI_MAX_OUTPUT_TOKENS.',
+        'Notification failures usually mean the external channel provider (WhatsApp/SMS) rejected the send — check /admin/notifications delivery log.',
+        'Repeated tool failures with the same error code suggest a schema/RLS change — check recent migrations and /admin/audit-logs.',
+      ],
+    },
+    cards,
+    'ai_audit_logs + notification_logs (7 days)',
+  );
+}
+
+async function growthRecommendations(context: AIToolContext) {
+  const now = new Date();
+  const d30 = addDays(now, -30).toISOString();
+  const d60 = addDays(now, -60).toISOString();
+  const [recent, previous, retailers, totals] = await Promise.all([
+    fetchOrders(context.supabase, d30, now.toISOString()),
+    fetchOrders(context.supabase, d60, d30),
+    fetchRetailers(context),
+    fetchInventoryTotals(context),
+  ]);
+  if (retailers === null || totals === null) return dbFailure();
+  const sum = (orders: RawOrder[]) => orders.reduce((s, o) => s + Number(o.grand_total ?? 0), 0);
+  const recentSales = sum(recent);
+  const previousSales = sum(previous);
+  const changePct = previousSales > 0 ? ((recentSales - previousSales) / previousSales) * 100 : null;
+  const lowStock = totals.filter((t) => t.available_quantity <= 0 || (t.reorder_level > 0 && t.available_quantity <= t.reorder_level)).length;
+  const activeRetailers = retailers.filter((r) => r.status === 'active').length;
+
+  const cards: AICard[] = [
+    {
+      type: 'insight',
+      title: 'Business growth (30d vs previous 30d)',
+      subtitle: 'Recommendations are SUGGESTIONs — they never execute automatically',
+      quality: 'verified',
+      source: 'orders + retailers + inventory_product_totals',
+      metrics: [
+        { label: 'Sales (30d)', value: inr(recentSales), quality: 'verified' },
+        { label: 'Sales change', value: changePct === null ? 'Not Available' : `${changePct.toFixed(1)}%`, quality: changePct === null ? 'unavailable' : 'verified' },
+        { label: 'Active retailers', value: String(activeRetailers), quality: 'verified' },
+        { label: 'Low/out-of-stock products', value: String(lowStock), quality: 'verified' },
+      ],
+    },
+  ];
+  return verified(
+    {
+      sales30d: recentSales,
+      salesPrevious30d: previousSales,
+      changePct,
+      activeRetailers,
+      lowStockProducts: lowStock,
+      recommendations: [
+        changePct !== null && changePct < 0
+          ? 'Sales fell vs the previous 30 days — check retailer trends and slow products before discounting; use /admin/command-center sales intelligence.'
+          : 'Sales are stable or growing — protect availability on low-stock products and review top retailers for expansion.',
+        lowStock > 0
+          ? `${lowStock} product(s) are low or out of stock — confirm GRNs in /admin/inventory/grn before promising delivery dates.`
+          : 'No low-stock products detected in current inventory totals.',
+        'Pricing and scheme changes must be made in /admin/pricing with human approval; the AI only recommends.',
+      ],
+    },
+    cards,
+    'orders (60 days) + retailers + inventory totals',
+  );
+}
+
+const systemSuperAdminTools: AIToolDefinition[] = [
+  {
+    name: 'get_supabase_usage',
+    description:
+      'Explain Supabase/database usage: measured database and storage sizes, app account counts, AI usage, growth, active alerts, and which provider metrics are Not Available with how to verify them in the Supabase dashboard. Read-only.',
+    actionClass: 'READ',
+    roles: [...roles],
+    surfaces: [...surfaces],
+    inputSchema: noArgs,
+    inputJsonSchema: noArgsJson,
+    execute: async () => supabaseUsage(),
+  },
+  {
+    name: 'get_ai_cost_report',
+    description:
+      'Report AI cost control: requests, token consumption, error rate, provider/model breakdown and estimated cost (only when owner-configured provider prices exist) for the last 30 days from ai_audit_logs. Read-only.',
+    actionClass: 'READ',
+    roles: [...roles],
+    surfaces: [...surfaces],
+    inputSchema: noArgs,
+    inputJsonSchema: noArgsJson,
+    execute: async (_input, context) => aiCostReport(context),
+  },
+  {
+    name: 'get_database_overview',
+    description:
+      'List key business tables with exact row counts and deletion-protection status. Table sizes are reported unavailable unless the usage report is available. Read-only; deletion happens in /admin/database-management.',
+    actionClass: 'READ',
+    roles: [...roles],
+    surfaces: [...surfaces],
+    inputSchema: noArgs,
+    inputJsonSchema: noArgsJson,
+    execute: async (_input, context) => databaseOverview(context),
+  },
+  {
+    name: 'get_pricing_scheme_insights',
+    description:
+      'Analyze pricing and schemes from real data: active schemes, coupon usage, 30-day discount totals and unpriced packs, with labelled suggestions. Never changes prices. Read-only.',
+    actionClass: 'READ',
+    roles: [...roles],
+    surfaces: [...surfaces],
+    inputSchema: noArgs,
+    inputJsonSchema: noArgsJson,
+    execute: async (_input, context) => pricingSchemeInsights(context),
+  },
+  {
+    name: 'get_support_queue',
+    description:
+      'Summarize the customer support ticket queue: counts by status and the oldest open tickets. Read-only; replies happen in /admin/support.',
+    actionClass: 'READ',
+    roles: [...roles],
+    surfaces: [...surfaces],
+    inputSchema: noArgs,
+    inputJsonSchema: noArgsJson,
+    execute: async (_input, context) => supportQueue(context),
+  },
+  {
+    name: 'get_error_diagnosis',
+    description:
+      'Diagnose recent errors: AI failures by error code and failed notification deliveries by channel (7 days), with likely causes labelled as suggestions and verification steps. Read-only.',
+    actionClass: 'READ',
+    roles: [...roles],
+    surfaces: [...surfaces],
+    inputSchema: noArgs,
+    inputJsonSchema: noArgsJson,
+    execute: async (_input, context) => errorDiagnosis(context),
+  },
+  {
+    name: 'get_growth_recommendations',
+    description:
+      'Business growth analysis: 30-day vs previous 30-day sales, active retailers and low-stock counts, with labelled recommendations. Read-only; recommendations never execute automatically.',
+    actionClass: 'READ',
+    roles: [...roles],
+    surfaces: [...surfaces],
+    inputSchema: noArgs,
+    inputJsonSchema: noArgsJson,
+    execute: async (_input, context) => growthRecommendations(context),
+  },
+];
+
+export const superAdminTools: AIToolDefinition[] = [...superAdminToolDefinitions, ...extraSuperAdminTools, ...systemSuperAdminTools];
