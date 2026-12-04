@@ -91,12 +91,12 @@ describe('starter content for the website content module', () => {
       'Brand and trading style: MAHARANI TRADERS',
       'Customer-facing app: Maha Bazar by Maharani',
       '8987023959',
-      'adinathsahu8987@gmail.com',
+      'maakalienterprisesb2b@gmail.com',
     ]) {
       expect(text, value).toContain(value);
     }
     expect(text).toContain('[8987023959](tel:8987023959)');
-    expect(text).toContain('[adinathsahu8987@gmail.com](mailto:adinathsahu8987@gmail.com)');
+    expect(text).toContain('[maakalienterprisesb2b@gmail.com](mailto:maakalienterprisesb2b@gmail.com)');
   });
 
   it('never publishes an unverified statutory fact, only an owner-supplied placeholder', () => {
