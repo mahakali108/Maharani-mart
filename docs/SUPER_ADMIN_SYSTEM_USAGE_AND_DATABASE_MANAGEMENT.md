@@ -16,7 +16,7 @@ Super Admin only (`system_usage.view`). Every metric shows
 
 ### Measured in-app (no extra setup beyond the service role key)
 
-- Database size, table count, largest tables (migration 0116 RPC).
+- Database size, table count, largest tables (migration 0117 RPC).
 - Storage used, file count, bucket-wise usage, largest files (storage catalog).
 - Total/active app accounts, retailer accounts, users created in 30 days.
 - AI requests, tokens, error rate, model breakdown (30 days, `ai_audit_logs`).
@@ -55,14 +55,26 @@ Configurable thresholds (70/85/95/100% by default), cooldown de-duplication
 this page, on the Super Admin Dashboard, and as in-app notifications.
 **No plan is ever upgraded automatically.**
 
-### Migration 0116 (NOT applied)
+### Migration numbering (0116 collision, resolved)
 
-`supabase/migrations/0116_super_admin_system_usage.sql` adds
+`main` ends at `0115_banner_surface_targeting.sql`. PR #147
+(`arena/894aeffa-maharani-mart`) adds `0116_app_distribution.sql`; this PR
+originally also used `0116` and was **renumbered to 0117** so the two can
+never collide. The two migration sets are disjoint (no shared table,
+function, bucket or policy) and neither depends on the other, so they apply
+cleanly in either merge order — proven by
+`tests/migration-coexistence-0116-0117-db.test.ts`, which applies PR #147's
+real `0116` and then this PR's `0117` on a disposable PostgreSQL (PGlite)
+database and asserts both object sets exist.
+
+### Migration 0117 (NOT applied)
+
+`supabase/migrations/0117_super_admin_system_usage.sql` adds
 `system_usage_snapshots` and the service-role-only
 `super_admin_database_usage()` function. Until the owner reviews and applies
 it, database/storage catalog metrics show *Not Available* (storage falls
 back to the existing approximate bucket walk). Rollback:
-`supabase/rollbacks/0116_super_admin_system_usage.down.sql`.
+`supabase/rollbacks/0117_super_admin_system_usage.down.sql`.
 
 ## 2. Maha Bazar AI (Business Copilot)
 
@@ -92,9 +104,17 @@ Allowlisted tables only — no free-form SQL, no service-role exposure.
   browse (50/page), record detail with related-record counts.
 - CSV export (max 1,000 rows, audited, checksum for backup verification).
 - Single/bulk/date-range/status deletion with: exact preview, related
-  records + storage files shown, backup required for bulk (>10),
-  typed confirmation (exact table name), short-lived HMAC token, and a
-  strict audit insert **before** deletion (aborts if audit fails).
+  records + storage files shown, backup required for bulk (>10), typed
+  confirmation (exact table name), short-lived **single-use** HMAC token
+  (nonce + consumed-token registry, reserved before deleting, so replays and
+  concurrent duplicates are refused), a pre-delete existence check that
+  aborts if another request already removed the rows, and a strict audit
+  insert **before** deletion (aborts if audit fails). Reported deleted
+  counts are verified against remaining rows, never assumed.
+- `DB_MANAGEMENT_SIGNING_SECRET` is read only inside `'use server'` action
+  code (falls back to `AI_ACTION_SIGNING_SECRET`); deletion is disabled
+  outright when neither is configured with at least 32 characters. The
+  secret is never sent to the browser, logged, or returned in an error.
 - Archive/restore (banners lifecycle + `is_active` deactivation).
 - Unused storage file scan + audited deletion (typed `DELETE FILES`).
 - Expired temporary data: retention **dry-run only** (scheduler deletes).
@@ -107,12 +127,22 @@ Super Admin audit logs, profiles, retailers, retailer documents,
 platform settings. Support tickets are archive-only. Use correction,
 reversal, suspension or closure workflows instead.
 
-### Backup & recovery limits
+### Backup & recovery limits (read carefully)
 
-Exports are real CSV files generated server-side (checksum shown). The app
-never claims data is backed up unless the export succeeded. Permanent
-deletion cannot be undone; only a previously exported CSV can be
-re-imported manually where the table accepts it.
+- **Backups are NOT stored on the server.** An export generates a real CSV
+  file server-side and downloads it to the operator's device. The server
+  records only the SHA-256 checksum (16 hex chars) in the audit log. If
+  the operator does not download the file, there is no backup — the app
+  never claims otherwise.
+- **Checksum validation:** bulk deletion requires the export checksum to
+  match the preview token; a mismatched or missing checksum aborts.
+- **Restore test (non-production):** `tests/database-management-restore-db.test.ts`
+  exports rows from a disposable PGlite database, deletes them, re-imports
+  from the CSV, and verifies the restored rows match — proving CSV
+  completeness for deletable tables. There is no one-click in-app restore;
+  re-import is manual.
+- Permanent deletion cannot be undone; only a previously downloaded CSV
+  can be re-imported manually where the table accepts it.
 
 ## Verification performed
 

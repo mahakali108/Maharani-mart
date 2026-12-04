@@ -363,7 +363,7 @@ export function DatabaseManager({
                       const result = await exportRecordsAction(filters.table, { page: 1, ids: selectedIds });
                       downloadText(result.filename, result.csv);
                       setBackup(result);
-                      setMessage(`Backup exported: ${result.rowCount} record(s), checksum ${result.hash}.`);
+                      setMessage(`Backup downloaded to this device: ${result.rowCount} record(s), checksum ${result.hash}. The server does not store backup files — keep the downloaded CSV safe.`);
                     })
                   }
                 >
@@ -625,7 +625,7 @@ export function DatabaseManager({
               <p key={w} className="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">{w}</p>
             ))}
             <p className="mt-3 text-xs text-ink-500">
-              Restoration limitation: permanent deletion cannot be undone. Only a previously exported backup (CSV) can be
+              Restoration limitation: permanent deletion cannot be undone. Only a previously downloaded backup (CSV — the server stores no backup files) can be
               re-imported manually, and only if the table accepts it. An immutable audit event is written before deletion.
             </p>
             <label className="mt-3 block text-sm text-ink-900">

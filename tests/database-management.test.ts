@@ -94,6 +94,6 @@ describe('redaction and export helpers', () => {
   it('produces stable checksums for backup verification', () => {
     expect(checksum('abc')).toBe(checksum('abc'));
     expect(checksum('abc')).not.toBe(checksum('abd'));
-    expect(checksum('')).toMatch(/^[0-9a-f]{8}$/);
+    expect(checksum('')).toMatch(/^[0-9a-f]{16}$/);
   });
 });

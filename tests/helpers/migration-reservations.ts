@@ -60,6 +60,14 @@ export const MIGRATION_RESERVATIONS: readonly MigrationReservation[] = [
       'the banner studio + brand showcase as 0114 so the two never collide on merge order.',
   },
   {
+    prefix: '0116',
+    state: 'authored-elsewhere',
+    reason:
+      'App-distribution migrations (PR #147, arena branch 894aeffa) claim 0116; this branch ships ' +
+      'the Super Admin system-usage observability as 0117 so the two never collide on merge order. ' +
+      'The number becomes present once PR #147 merges.',
+  },
+  {
     prefix: '0103',
     state: 'authored-elsewhere',
     reason:

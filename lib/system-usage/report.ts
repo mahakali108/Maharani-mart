@@ -4,7 +4,7 @@ import 'server-only';
  * Super Admin system-usage report (server-only).
  *
  * Sources, honestly labelled:
- *  - MEASURED: `super_admin_database_usage()` RPC (migration 0116) for
+ *  - MEASURED: `super_admin_database_usage()` RPC (migration 0117) for
  *    database/storage sizes and auth counts; exact head-count queries for
  *    app tables; `ai_audit_logs` aggregates for AI usage.
  *  - ESTIMATED: growth/day and days-until-limit calculated from measured
@@ -372,7 +372,7 @@ export async function gatherSystemUsageReport(): Promise<SystemUsageReport> {
     note: 'Growth history is unavailable until measured snapshots exist. Snapshots are recorded automatically when this page is viewed (at most once per hour).',
   };
 
-  // --- RPC measured usage (migration 0116) ---------------------------------
+  // --- RPC measured usage (migration 0117) ---------------------------------
   let rpc: RpcUsage | null = null;
   if (supabase) {
     try {
@@ -480,13 +480,13 @@ export async function gatherSystemUsageReport(): Promise<SystemUsageReport> {
         key: 'database_size',
         label: 'Database size used',
         unit: 'bytes',
-        note: 'Unavailable: the super_admin_database_usage() function (migration 0116) is not installed or the service role is not configured. No size is guessed.',
-        verifyHow: 'Supabase dashboard → Database → Database size. To enable in-app measurement, apply migration 0116 (owner approval required) — do not apply it without review.',
+        note: 'Unavailable: the super_admin_database_usage() function (migration 0117) is not installed or the service role is not configured. No size is guessed.',
+        verifyHow: 'Supabase dashboard → Database → Database size. To enable in-app measurement, apply migration 0117 (owner approval required) — do not apply it without review.',
       }),
     );
     unavailable.push({
       label: 'Database growth / days until limit',
-      note: 'Requires measured snapshots from migration 0116 plus SUPABASE_DATABASE_QUOTA_BYTES.',
+      note: 'Requires measured snapshots from migration 0117 plus SUPABASE_DATABASE_QUOTA_BYTES.',
       verifyHow: 'Supabase dashboard → Database → Database size history.',
     });
   }
@@ -544,7 +544,7 @@ export async function gatherSystemUsageReport(): Promise<SystemUsageReport> {
             limit: storageQuota,
             quality: 'estimated',
             unit: 'bytes',
-            note: 'Approximate: computed by walking bucket listings (capped per bucket). Apply migration 0116 for catalog-measured totals.',
+            note: 'Approximate: computed by walking bucket listings (capped per bucket). Apply migration 0117 for catalog-measured totals.',
             verifyHow: 'Supabase dashboard → Storage → usage.',
           }),
         );
@@ -558,7 +558,7 @@ export async function gatherSystemUsageReport(): Promise<SystemUsageReport> {
           key: 'storage_used',
           label: 'Storage used (all buckets)',
           unit: 'bytes',
-          note: 'Unavailable: storage catalog measurement (migration 0116) and the bucket-walk fallback both failed. No size is guessed.',
+          note: 'Unavailable: storage catalog measurement (migration 0117) and the bucket-walk fallback both failed. No size is guessed.',
           verifyHow: 'Supabase dashboard → Storage → usage.',
         }),
       );
@@ -673,7 +673,7 @@ export async function gatherSystemUsageReport(): Promise<SystemUsageReport> {
       unit: 'count',
       note: rpc
         ? 'Measured from auth.users created_at.'
-        : 'Unavailable without migration 0116 (auth.users is not PostgREST-readable).',
+        : 'Unavailable without migration 0117 (auth.users is not PostgREST-readable).',
     }),
   );
   metrics.push(

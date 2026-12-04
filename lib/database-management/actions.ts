@@ -1,6 +1,6 @@
 'use server';
 
-import { createHmac, timingSafeEqual } from 'crypto';
+import { createHash, createHmac, randomUUID, timingSafeEqual } from 'crypto';
 import { revalidatePath } from 'next/cache';
 import { createClient, createServiceRoleClient } from '@/lib/supabase/server';
 import { requireSuperAdmin } from '@/lib/admin/control-center/guard';
@@ -35,11 +35,16 @@ import {
  *  - Protected tables (orders, payments, ledgers, audit/security,
  *    compliance, profiles, retailers, ...) are refused server-side for
  *    permanent deletion — the UI cannot override this.
- *  - Destructive execution requires: a short-lived HMAC confirmation
- *    token bound to actor+table+ids+count+backup, a typed confirmation
- *    (the exact table name), a backup checksum for bulk operations, and
+ *  - Destructive execution requires: a short-lived SINGLE-USE HMAC
+ *    confirmation token (nonce + consumed-token registry, reserved before
+ *    deleting) bound to actor+table+ids+count+backup, a typed
+ *    confirmation (the exact table name), a backup checksum for bulk
+ *    operations, a pre-delete existence check (concurrency guard), and
  *    a strict audit insert BEFORE the delete (the delete aborts if the
- *    audit row cannot be written).
+ *    audit row cannot be written). Reported deleted counts are verified
+ *    against remaining rows, never assumed.
+ *  - Backups are CSV exports DOWNLOADED to the operator's device; the
+ *    server does not store backup files. Checksums are SHA-256.
  */
 
 type Supabase = Awaited<ReturnType<typeof createClient>>;
@@ -69,17 +74,18 @@ interface TokenPayload {
   idsHash: string;
   count: number;
   backupHash: string | null;
+  nonce: string;
   exp: number;
 }
 
-function issueToken(payload: Omit<TokenPayload, 'v' | 'exp'>): string {
-  const body: TokenPayload = { ...payload, v: 1, exp: Date.now() + TOKEN_TTL_MS };
+function issueToken(payload: Omit<TokenPayload, 'v' | 'exp' | 'nonce'>): string {
+  const body: TokenPayload = { ...payload, v: 1, nonce: randomUUID(), exp: Date.now() + TOKEN_TTL_MS };
   const encoded = Buffer.from(JSON.stringify(body)).toString('base64url');
   const signature = createHmac('sha256', signingSecret()).update(encoded).digest('base64url');
   return `${encoded}.${signature}`;
 }
 
-function verifyToken(token: string, expected: Omit<TokenPayload, 'v' | 'exp'>): void {
+function verifyToken(token: string, expected: Omit<TokenPayload, 'v' | 'exp' | 'nonce'>): TokenPayload {
   const [encoded, signature] = token.split('.');
   if (!encoded || !signature) throw new Error('Invalid confirmation token. Prepare the deletion again.');
   const expectedSig = createHmac('sha256', signingSecret()).update(encoded).digest('base64url');
@@ -106,6 +112,64 @@ function verifyToken(token: string, expected: Omit<TokenPayload, 'v' | 'exp'>): 
   ) {
     throw new Error('Confirmation token does not match this deletion. Prepare it again.');
   }
+  return payload;
+}
+
+const CONSUMED_TOKENS_KEY = 'database_deletion_consumed_tokens';
+const MAX_CONSUMED_TOKENS = 500;
+
+function tokenHash(token: string): string {
+  return createHash('sha256').update(token, 'utf8').digest('hex').slice(0, 32);
+}
+
+/**
+ * Single-use enforcement: a confirmation token may execute at most once.
+ * The token hash is reserved (recorded) BEFORE the delete runs, so a
+ * replay — including a concurrent duplicate request — is refused. If the
+ * delete itself then fails, the token stays consumed and the operator
+ * must prepare a fresh preview (fail-closed).
+ */
+async function reserveToken(supabase: Supabase, token: string): Promise<void> {
+  const hash = tokenHash(token);
+  const { data } = await supabase
+    .from('platform_settings' as never)
+    .select('value')
+    .eq('key', CONSUMED_TOKENS_KEY)
+    .maybeSingle<{ value: unknown }>();
+  const existing = Array.isArray(data?.value) ? (data!.value as Array<{ hash?: unknown; at?: unknown }>) : [];
+  if (existing.some((entry) => entry.hash === hash)) {
+    throw new Error('This confirmation token was already used. Prepare a fresh deletion preview.');
+  }
+  const cutoff = Date.now() - TOKEN_TTL_MS - 60 * 60 * 1000;
+  const pruned = existing.filter(
+    (entry) => typeof entry.at === 'number' && entry.at > cutoff,
+  );
+  pruned.push({ hash, at: Date.now() });
+  const { error } = await supabase.from('platform_settings' as never).upsert(
+    {
+      key: CONSUMED_TOKENS_KEY,
+      value: pruned.slice(-MAX_CONSUMED_TOKENS) as never,
+      description: 'Single-use registry for database-management deletion confirmation tokens (hashes only, never tokens).',
+    } as never,
+    { onConflict: 'key' },
+  );
+  if (error) {
+    throw new Error(`Could not reserve the confirmation token (${error.message}); the deletion was aborted.`);
+  }
+}
+
+/** Count rows currently present for the given IDs (concurrency guard). */
+async function countExistingIds(
+  supabase: Supabase,
+  table: string,
+  ids: string[],
+): Promise<number> {
+  const { count, error } = await supabase
+    .from(table as never)
+    .select('id', { count: 'exact', head: true })
+    .in('id', ids as never);
+  if (error) throw new Error(`Could not verify records before deletion: ${error.message}`);
+  return count ?? 0;
 }
 
 /** Strict audit: the action aborts when the audit row cannot be written. */
@@ -466,7 +530,7 @@ export async function prepareBulkDeletionAction(
     throw new Error(`Permanent deletion is disabled for ${def.label}: ${def.protectionReason ?? 'protected records cannot be permanently deleted.'}`);
   }
   const validIds = validateIds(ids);
-  if (!backupHash || !/^[0-9a-f]{8}$/i.test(backupHash)) {
+  if (!backupHash || !/^[0-9a-f]{16}$/i.test(backupHash)) {
     throw new Error('A valid backup checksum is required for bulk deletion. Export the records first.');
   }
   const supabase = (await createClient());
@@ -505,6 +569,20 @@ export async function executeDeletionAction(input: {
   });
 
   const supabase = (await createClient());
+  // Single-use: reserve the token BEFORE deleting so a replay or a
+  // concurrent duplicate request is refused (fail-closed).
+  await reserveToken(supabase, input.token);
+
+  // Concurrency guard: the previewed records must still all exist. If a
+  // concurrent request already removed some, abort instead of reporting
+  // a deletion that did not happen.
+  const existing = await countExistingIds(supabase, def.table, ids);
+  if (existing !== ids.length) {
+    throw new Error(
+      `Only ${existing} of ${ids.length} previewed record(s) still exist — another request may have deleted them. Prepare a fresh preview.`,
+    );
+  }
+
   // Strict audit BEFORE the delete: if the audit row cannot be written,
   // the deletion does not happen.
   await auditOrThrow(
@@ -523,17 +601,22 @@ export async function executeDeletionAction(input: {
     );
   }
 
+  // Report the ACTUAL deleted count (verified against remaining rows),
+  // never the requested count.
+  const remaining = await countExistingIds(supabase, def.table, ids);
+  const deleted = ids.length - remaining;
+
   await auditOrThrow(
     supabase,
     user.id,
     'DATABASE_DELETE_COMPLETED',
     null,
-    { table: def.table, count: ids.length },
+    { table: def.table, requested: ids.length, deleted },
     input.reason?.trim() || null,
   ).catch(() => undefined);
 
   revalidatePath('/admin/database-management');
-  return { deleted: ids.length };
+  return { deleted };
 }
 
 // --- Delete by date range / status (bounded, preview-first) -----------------
@@ -625,6 +708,15 @@ export async function executeCriteriaDeletionAction(input: {
   });
 
   const supabase = (await createClient());
+  // Single-use reservation + concurrency guard (see executeDeletionAction).
+  await reserveToken(supabase, input.token);
+  const existing = await countExistingIds(supabase, def.table, ids);
+  if (existing !== ids.length) {
+    throw new Error(
+      `Only ${existing} of ${ids.length} previewed record(s) still exist — another request may have deleted them. Prepare a fresh preview.`,
+    );
+  }
+
   await auditOrThrow(
     supabase,
     user.id,
@@ -637,8 +729,9 @@ export async function executeCriteriaDeletionAction(input: {
   const { error } = await supabase.from(def.table as never).delete().in('id', ids as never);
   if (error) throw new Error(`Deletion failed and nothing was deleted: ${error.message}`);
 
+  const remaining = await countExistingIds(supabase, def.table, ids);
   revalidatePath('/admin/database-management');
-  return { deleted: ids.length };
+  return { deleted: ids.length - remaining };
 }
 
 // ---------------------------------------------------------------------------
@@ -824,6 +917,8 @@ export async function deleteUnusedFilesAction(input: {
   });
 
   const supabase = (await createClient());
+  // Single-use reservation: the same token cannot delete twice.
+  await reserveToken(supabase, input.token);
   await auditOrThrow(
     supabase,
     user.id,

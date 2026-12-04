@@ -1021,7 +1021,7 @@ async function databaseOverview(context: AIToolContext) {
       counts.push({ table, rows: null });
     }
   }
-  // Table sizes require the service-role RPC (migration 0116); through the
+  // Table sizes require the service-role RPC (migration 0117); through the
   // RLS client they are unavailable and must not be guessed.
   let sizesAvailable = false;
   try {
@@ -1050,7 +1050,7 @@ async function databaseOverview(context: AIToolContext) {
       sizesAvailable,
       sizesNote: sizesAvailable
         ? 'Table sizes are available via the usage report.'
-        : 'Approximate table sizes are Not Available through the RLS client. View them in /admin/system-usage (requires migration 0116) or Supabase dashboard → Database → Tables.',
+        : 'Approximate table sizes are Not Available through the RLS client. View them in /admin/system-usage (requires migration 0117) or Supabase dashboard → Database → Tables.',
       note: 'Row counts are exact head-counts at query time. Financial, legal, audit and security tables are protected from permanent deletion — see /admin/database-management.',
     },
     cards,

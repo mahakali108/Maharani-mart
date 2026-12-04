@@ -1,5 +1,5 @@
 -- ============================================================================
--- 0116 — Super Admin system-usage observability (NOT APPLIED TO PRODUCTION)
+-- 0117 — Super Admin system-usage observability (NOT APPLIED TO PRODUCTION)
 -- ============================================================================
 -- Adds measured, honest usage reporting for /admin/system-usage:
 --
@@ -21,7 +21,7 @@
 --     only to service_role, so it can be called solely from server code
 --     that has already verified a Super Admin session. It never runs in
 --     the browser.
---   * rollback: supabase/rollbacks/0116_super_admin_system_usage.down.sql
+--   * rollback: supabase/rollbacks/0117_super_admin_system_usage.down.sql
 --   * NOT APPLIED. Requires the owner's approval before any project runs it.
 -- ============================================================================
 

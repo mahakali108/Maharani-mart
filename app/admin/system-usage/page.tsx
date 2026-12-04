@@ -17,7 +17,7 @@ export const dynamic = 'force-dynamic';
  *
  * Authorization: requirePagePermission('system_usage.view') — held by
  * super_admin only. Data comes from measured application-visible sources
- * (migration 0116 RPC, storage catalog, exact app counts, ai_audit_logs).
+ * (migration 0117 RPC, storage catalog, exact app counts, ai_audit_logs).
  * Provider-metered metrics (bandwidth, API requests, realtime, edge
  * functions, backups, logs) are shown as Not Available with verification
  * steps — never invented. Limits come only from owner-configured
@@ -128,7 +128,7 @@ export default async function SystemUsagePage() {
             <h3 className="mb-2 text-sm font-medium text-ink-900">Largest tables (measured size; row counts estimated)</h3>
             {report.largestTables.length === 0 ? (
               <p className="text-sm text-ink-500">
-                Not Available — requires migration 0116 (super_admin_database_usage). Verify in Supabase dashboard →
+                Not Available — requires migration 0117 (super_admin_database_usage). Verify in Supabase dashboard →
                 Database → Tables.
               </p>
             ) : (

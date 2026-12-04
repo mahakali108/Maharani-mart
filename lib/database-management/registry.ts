@@ -16,6 +16,8 @@
  *    preview → backup → typed-confirmation → audited-execution flow.
  */
 
+import { createHash } from 'node:crypto';
+
 export type ProtectionLevel = 'protected' | 'archive_only' | 'deletable';
 
 export interface RelatedTable {
@@ -502,13 +504,16 @@ export function rowsToCsv(rows: Record<string, unknown>[]): string {
   return lines.join('\n');
 }
 
-/** Simple non-cryptographic checksum for backup verification display. */
+/**
+ * SHA-256 checksum (first 16 hex chars) for backup verification.
+ *
+ * This module is server/test-only (imported by the database-management server
+ * actions, the server page and the tests — never by a client component), so
+ * node:crypto is safe here. A client import would fail the build loudly,
+ * which is the intent.
+ */
 export function checksum(text: string): string {
-  let hash = 5381;
-  for (let i = 0; i < text.length; i += 1) {
-    hash = ((hash << 5) + hash + text.charCodeAt(i)) >>> 0;
-  }
-  return hash.toString(16).padStart(8, '0');
+  return createHash('sha256').update(text, 'utf8').digest('hex').slice(0, 16);
 }
 
 export const MAX_BROWSE_PAGE_SIZE = 50;
