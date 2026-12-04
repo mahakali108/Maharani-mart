@@ -33,6 +33,9 @@ import {
   Crown,
   Palette,
   Store,
+  // Super Admin section icons (System Usage / Database Management). Appended
+  // at the END of the list on purpose: PR #147 adds its own icon at the TOP
+  // of this list, so the two PRs never edit the same line and merge cleanly.
   Activity,
   TableProperties,
 } from 'lucide-react';

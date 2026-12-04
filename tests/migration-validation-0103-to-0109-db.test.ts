@@ -19,6 +19,7 @@ import {
   publishProduct,
   type Tx,
 } from './helpers/pg-harness';
+import { expectedAbsentPrefixes } from './helpers/migration-reservations';
 
 const MIGRATIONS_DIR = join(process.cwd(), 'supabase', 'migrations');
 const ROLLBACKS_DIR = join(process.cwd(), 'supabase', 'rollbacks');
@@ -171,32 +172,32 @@ describe('Migration Validation — Production Baseline (0103) -> Upgrade (0104�
       expect(nums[i]!).toBeGreaterThan(nums[i - 1]!);
     }
 
-    // Only documented reservations may be absent: the historical holes
-    // (0061, 0075, 0076) and 0113, which is held for the in-flight work and is
-    // registered in tests/helpers/migration-reservations.ts.
+    // Only documented reservations may be absent. This is computed from the
+    // single registry (tests/helpers/migration-reservations.ts) instead of a
+    // hardcoded per-branch list, so the assertion stays true on this branch,
+    // on the sibling PR's branch, and on the combined merge — a number held
+    // for in-flight work (0113, 0116) is absent-or-present correctly, while
+    // any UNRESERVED gap still fails. A hardcoded list here previously
+    // contradicted itself once both PRs merged (0116 became present).
     const missing: number[] = [];
     const maxNum = nums[nums.length - 1]!;
     const present = new Set(nums);
     for (let n = 1; n <= maxNum; n += 1) {
       if (!present.has(n)) missing.push(n);
     }
-    // 0116 (app distribution) lives on PR #147's branch, not here; 0117
-    // (this PR) is present. When both PRs merge, 0116 will no longer be
-    // missing — bump this list then.
-    expect(missing).toEqual([61, 75, 76, 113, 116]);
+    expect(missing).toEqual(expectedAbsentPrefixes(nums));
     // The live production baseline is 0109; 0110 is the seller/supplier
     // retirement, followed by storefront branding in 0111, the storefront
     // experience in 0112, the banner studio / brand showcase in 0114 (0113 is
-    // reserved by the concurrent content branch), the banner surface
-    // artwork + per-retailer scope in 0115. PR #147 adds 0116
-    // (app distribution) and this PR adds 0117 (Super Admin system-usage
-    // observability, NOT applied to production — owner approval required;
-    // see supabase/migrations/0117_super_admin_system_usage.sql). 0117 is
-    // numbered after 0116 to avoid the collision; neither migration depends
-    // on the other, so they coexist in either merge order.
+    // reserved by the concurrent content branch), and the banner surface
+    // artwork + per-retailer scope in 0115, then the Android app
+    // distribution module in 0116 (PR #147) and Super Admin system-usage
+    // observability in 0117 (PR #148, NOT applied to production — owner
+    // approval required; see
+    // supabase/migrations/0117_super_admin_system_usage.sql). Neither
+    // migration depends on the other, so they coexist in either merge order.
     // Bumping this pin is a deliberate act: it asserts the highest migration
-    // number in the repository. NOTE: PR #147's branch pins 116 — it must
-    // bump to 117 when it rebases after this PR merges.
+    // number in the repository.
     expect(maxNum).toBe(117);
 
     // Verify rollback scripts exist for schema/data migrations in 0104–0109
