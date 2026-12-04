@@ -67,6 +67,26 @@ cleanly in either merge order — proven by
 real `0116` and then this PR's `0117` on a disposable PostgreSQL (PGlite)
 database and asserts both object sets exist.
 
+### Merge order with PR #147 (verified both ways)
+
+The only textual overlap with PR #147 is the single pin assertion
+`expect(maxNum).toBe(...)` in `tests/migration-validation-0103-to-0109-db.test.ts`
+— both PRs must raise it, so it is a one-line conflict by construction. It was
+reduced to exactly that: the nav-icon import and the expected-absent list were
+both made merge-safe (`admin-shell.tsx` now auto-merges; the absent list is
+derived from `tests/helpers/migration-reservations.ts` instead of a hardcoded
+per-branch literal, which previously contradicted itself on the merged tree).
+
+Resolution is the same in either order: **keep 117**.
+
+- **PR #147 merges first** → PR #148 rebases; the pin is 116 on main, keep 117.
+- **PR #148 merges first** → PR #147 rebases; the pin is 117, keep 117.
+
+Verified by actually merging both branches and running the suite on the
+combined tree: **268 files / 3,914 tests pass**, typecheck, lint and the
+production build are clean, and `/admin/app-distribution`, `/admin/system-usage`,
+`/admin/database-management` and `/api/admin/system-usage` all build.
+
 ### Migration 0117 (NOT applied)
 
 `supabase/migrations/0117_super_admin_system_usage.sql` adds
