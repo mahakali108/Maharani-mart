@@ -38,6 +38,7 @@ import {
   Crown,
   Palette,
   Store,
+  Smartphone,
 } from 'lucide-react';
 
 import { Sidebar, type NavItem } from '@/components/layout/sidebar';
@@ -51,6 +52,7 @@ const NAV_ITEMS: NavItem[] = [
   { label: 'Storefront & 24 Modules', href: '/admin/storefront', icon: Store, roles: ['super_admin'] },
   { label: 'App Branding', href: '/admin/branding', icon: Palette, roles: ['super_admin'] },
   { label: 'Control Center', href: '/admin/control-center', icon: Settings, roles: ['super_admin'] },
+  { label: 'APP DISTRIBUTION & UPDATES', href: '/admin/app-distribution', icon: Smartphone, roles: ['super_admin'] },
   { label: 'Command Center', href: '/admin/command-center', icon: Gauge, roles: ['super_admin'] },
   { label: 'Business Copilot', href: '/admin/ai', icon: Sparkles },
   { label: 'Products', href: '/admin/products', icon: Package },

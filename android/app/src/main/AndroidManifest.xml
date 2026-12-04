@@ -15,6 +15,13 @@
   <uses-permission android:name="android.permission.INTERNET" />
   <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
   <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+  <!--
+    Lets the customer install a verified Maha Bazar update through Android's
+    official package installer. This is the standard direct-update permission;
+    the app never installs silently and Android still requires the customer to
+    grant "Install unknown apps" for this app and confirm Install in system UI.
+  -->
+  <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
   <application
     android:name=".MaharaniApplication"
@@ -38,5 +45,20 @@
         <category android:name="android.intent.category.LAUNCHER" />
       </intent-filter>
     </activity>
+
+    <!--
+      Read-only grant for the single verified update APK in app-private
+      storage. Not exported; the system installer receives a one-time URI
+      permission from ApkInstaller.
+    -->
+    <provider
+      android:name="androidx.core.content.FileProvider"
+      android:authorities="${applicationId}.fileprovider"
+      android:exported="false"
+      android:grantUriPermissions="true">
+      <meta-data
+        android:name="android.support.FILE_PROVIDER_PATHS"
+        android:resource="@xml/file_paths" />
+    </provider>
   </application>
 </manifest>

@@ -28,6 +28,7 @@ export const RATE_LIMITS = {
   'auth.password_reset': { limit: 5, windowMs: 60 * 60_000 },
   'read.catalog': { limit: 120, windowMs: 60_000 },
   'read.orders': { limit: 120, windowMs: 60_000 },
+  'read.release': { limit: 60, windowMs: 60_000 },
   'write.cart': { limit: 60, windowMs: 60_000 },
   'write.orders': { limit: 20, windowMs: 5 * 60_000 },
   'write.admin': { limit: 120, windowMs: 60_000 },
