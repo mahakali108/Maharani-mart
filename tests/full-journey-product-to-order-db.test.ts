@@ -154,14 +154,21 @@ describe('full journey: product publication to delivered order state', () => {
       expect(result.grandTotalPaise).toBe(30000);
       expect(result.orderNumber).toMatch(/^MK-/);
 
-      // COD truthfulness: money lives in `payment_collections` (0044), not on
-      // the order. Placing a COD order must record NO collection — the platform
-      // must never claim a payment that has not happened.
+      // COD truthfulness: placing an order must record NO payment anywhere.
+      // Since 0120/0121 a seller confirmation lives in
+      // `order_payment_confirmations`; `payment_collections` (0044) was the old
+      // home and must stay empty too, so both are checked. The platform must
+      // never claim a payment that has not happened.
       const collections = await db.query<{ n: number }>(
         `select count(*)::int as n from payment_collections where order_id = $1`,
         [result.id],
       );
       expect(collections.rows[0]!.n).toBe(0);
+      const confirmations = await db.query<{ n: number }>(
+        `select count(*)::int as n from order_payment_confirmations where order_id = $1`,
+        [result.id],
+      );
+      expect(confirmations.rows[0]!.n).toBe(0);
       const orderRow = await db.query<{ grand_total: string; status: string }>(
         `select grand_total, status from orders where id = $1`,
         [result.id],

@@ -46,7 +46,7 @@ export function SupportReplyForm({ ticketId }: { ticketId: string }) {
       />
       {error ? <p role="alert" className="mt-2 text-xs font-medium text-primary-700">{error}</p> : null}
       <div className="mt-3 flex items-center justify-between gap-3">
-        <p className="text-[10px] text-slate-400">Messages are visible to your distributor.</p>
+        <p className="text-[10px] text-slate-400">Messages are visible to our support team.</p>
         <Button onClick={submit} disabled={isPending || value.trim().length < 5} className="h-9">
           {isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
           {isPending ? 'Sending…' : 'Send'}

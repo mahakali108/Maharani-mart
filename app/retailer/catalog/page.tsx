@@ -397,7 +397,7 @@ export default async function RetailerCatalogPage({
             body={
               filters.q
                 ? 'Try a broader product name, brand, category or pack size, or clear a filter.'
-                : 'Your distributor is updating this catalog.'
+                : 'The catalogue is being updated.'
             }
           />
           <div className="pb-8 text-center">

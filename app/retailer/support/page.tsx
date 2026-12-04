@@ -235,7 +235,7 @@ export default async function RetailerSupportPage({
           <p className="mt-2 max-w-sm text-xs leading-5 text-slate-500">
             {status
               ? 'Change the filter or raise a new ticket.'
-              : 'Something not working with an order, payment, product or delivery? Raise a ticket and your distributor will respond here.'}
+              : 'Something not working with an order, payment, product or delivery? Raise a ticket and our support team will respond here.'}
           </p>
           <Link
             href="/retailer/support/new"

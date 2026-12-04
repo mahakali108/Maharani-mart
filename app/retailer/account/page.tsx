@@ -55,7 +55,7 @@ const ACCOUNT_LINKS = [
   { href: '/retailer/cart/saved', label: 'Saved carts', body: 'Your reusable order lists', icon: Folders, tone: 'bg-lavender-50 text-lavender-700' },
   { href: '/retailer/account/security', label: 'Security', body: 'Password, sessions and account requests', icon: KeyRound, tone: 'bg-error-50 text-error-700' },
   { href: '/retailer/account/notification-preferences', label: 'Notification settings', body: 'Choose which updates you receive', icon: Settings2, tone: 'bg-lavender-50 text-lavender-700' },
-  { href: '#coins', label: '🪙 Coins', body: 'Your coin balance and what it covers', icon: WalletCards, tone: 'bg-amber-50 text-amber-700' },
+  { href: '#coins', label: '🪙 Coins', body: 'Your promotional coins and what they cover', icon: WalletCards, tone: 'bg-amber-50 text-amber-700' },
   { href: '/retailer/account/ledger', label: 'Coin history', body: 'Every coin added, spent and refunded, with dates', icon: Scale, tone: 'bg-slate-100 text-slate-700' },
   { href: '/retailer/orders', label: 'Orders', body: 'Track deliveries, invoices and reorders', icon: ClipboardList, tone: 'bg-sky-50 text-sky-700' },
   { href: '/retailer/home#home-reorder', label: 'Reorder', body: 'Your recently purchased packs, one tap away', icon: RotateCcw, tone: 'bg-violet-50 text-violet-700' },
@@ -67,7 +67,7 @@ const ACCOUNT_LINKS = [
   { href: '/retailer/ai', label: 'Ask Maharani AI', body: 'Smart products, orders, coins and reorders', icon: Sparkles, tone: 'bg-sky-50 text-sky-700' },
   { href: '/retailer/beauty-zone', label: 'Beauty Zone', body: 'Cosmetics, makeup, skincare & personal care collection', icon: Sparkles, tone: 'bg-lavender-50 text-primary-700' },
   { href: '/retailer/support', label: 'Support tickets', body: 'Raise an issue and track every reply', icon: MessageCircle, tone: 'bg-mint-50 text-mint-700' },
-  { href: '/retailer/help', label: 'Help centre', body: 'FAQs and distributor support', icon: CircleHelp, tone: 'bg-sky-50 text-sky-700' },
+  { href: '/retailer/help', label: 'Help centre', body: 'FAQs and support', icon: CircleHelp, tone: 'bg-sky-50 text-sky-700' },
   { href: '/about', label: 'About Maha Bazar', body: 'Ajay General (proprietorship), trading as Maharani Traders', icon: ShoppingBag, tone: 'bg-primary-50 text-primary-700' },
   { href: '/legal', label: 'Legal & policies', body: 'Published terms, privacy, returns and disclosures', icon: Scale, tone: 'bg-slate-100 text-slate-700' },
 ];

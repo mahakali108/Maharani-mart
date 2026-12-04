@@ -9,8 +9,8 @@ import { calculateCreditPosition } from '@/lib/orders/credit';
 /**
  * @deprecated RETIRED from the customer flow (credit removal phase).
  *
- * Maharani Traders does not offer retailer credit any more: the shop balance is
- * 🪙 coins, rendered by `components/retailer/coins-balance-card.tsx` and
+ * Maharani Traders does not offer retailer credit any more: the promotional
+ * balance is 🪙 coins, rendered by `components/retailer/coins-balance-card.tsx` and
  * `components/retailer/coins-checkout-summary.tsx`. This component is kept only
  * as a historical reference and is deliberately not imported by any page — do
  * not re-mount it on a customer surface.
@@ -77,7 +77,7 @@ export function CreditSummary({
             </div>
           </>
         ) : (
-          <p className="mt-3 text-[10px] leading-4 text-slate-500">Contact your distributor if your shop requires a credit facility.</p>
+          <p className="mt-3 text-[10px] leading-4 text-slate-500">Maha Bazar does not extend credit; you pay Ajay General directly.</p>
         )}
 
         {orderImpact !== undefined && availableCredit !== null ? (

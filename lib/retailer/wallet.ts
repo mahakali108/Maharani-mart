@@ -45,7 +45,7 @@ export interface CreditAccount {
   opening_outstanding_paise: number;
   allow_overdue: boolean;
   overdue_limit_paise: number;
-  /** Net-N payment terms in days; null when the distributor has not set them (0049). */
+  /** Legacy Net-N payment terms in days; always null in the single-seller model (retired by 0120). */
   payment_terms_days: number | null;
   created_at: string;
   updated_at: string;

@@ -59,7 +59,7 @@ export default async function RetailerBrandsPage({
             <p className="shop-eyebrow">Trusted brands</p>
             <h1 className="shop-heading mt-1 font-semibold tracking-tight text-slate-950">Shop by brand</h1>
             <p className="mt-1 max-w-2xl text-xs leading-5 text-slate-600 sm:text-sm">
-              Every brand your distributor stocks, at your retailer price. Pick a brand to see its full range.
+              Every brand in the catalogue, at your price. Pick a brand to see its full range.
             </p>
           </div>
         </div>

@@ -4,12 +4,13 @@ import { coinBalancePaise, computeCoinPayment, COIN_SYMBOL } from '@/lib/coins/m
 import { formatInr, paiseToRupees } from '@/lib/retailer/format';
 
 /**
- * 🪙 The customer's coin balance — the ONE balance a retailer has.
+ * 🪙 The customer's promotional coin balance — the only balance this platform keeps.
  *
  * Maharani Traders does not offer retailer credit, so no screen shows a credit
  * limit, an outstanding amount, Net-15/Net-30 terms or a pay-later option. A
- * shop sees its coin balance, and — when it is shopping — how many coins the
- * current order uses.
+ * customer sees their promotional coins, and — when shopping — how many coins
+ * the current order uses. Coins are not money, are never bought, and no payment
+ * can create them (migrations 0120/0121).
  *
  * Presentational: the balance arrives from a server read and the payment maths
  * comes from lib/coins/math, the same pure function the server bills with.

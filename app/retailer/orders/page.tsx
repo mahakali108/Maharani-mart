@@ -57,7 +57,7 @@ const STATUS_TABS: { value: OrderStatus | ''; label: string }[] = [
 ];
 
 const STATUS_META: Record<OrderStatus, { label: string; style: string; icon: typeof Clock3; message: string }> = {
-  pending: { label: 'Pending confirmation', style: 'bg-amber-50 text-amber-700 ring-amber-200', icon: Clock3, message: 'Waiting for distributor confirmation' },
+  pending: { label: 'Pending confirmation', style: 'bg-amber-50 text-amber-700 ring-amber-200', icon: Clock3, message: 'Waiting for seller confirmation' },
   confirmed: { label: 'Confirmed', style: 'bg-sky-50 text-sky-700 ring-sky-200', icon: CheckCircle2, message: 'Order confirmed and queued' },
   processing: { label: 'Processing', style: 'bg-sky-50 text-sky-700 ring-sky-200', icon: CircleDashed, message: 'Your order is being prepared' },
   packed: { label: 'Packed', style: 'bg-violet-50 text-violet-700 ring-violet-200', icon: PackageCheck, message: 'Packed and ready to dispatch' },

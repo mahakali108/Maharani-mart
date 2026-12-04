@@ -83,7 +83,7 @@ export const LEDGER_PAGE_SIZE = 25;
  * instead of being implied by a missing column.
  */
 export const LEDGER_PAYMENT_GAP_NOTICE =
-  'Payments and adjustments made against your account are recorded by your distributor and are not yet itemised in this app. The balance shown above is the authoritative one on your account; the list below is your real order history, not a running statement.';
+  'Legacy payments and adjustments recorded under the old account model are not itemised here. Maha Bazar collects no payments: you pay Ajay General directly, and the list below is your real order history, not a running statement.';
 
 /** Sums real order values to paise, using the shared money rounding. */
 export function sumLedgerEntries(entries: Pick<LedgerOrderEntry, 'grandTotal'>[]): number {

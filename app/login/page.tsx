@@ -13,8 +13,8 @@ export default async function LoginPage({
 }) {
   const searchParams = await searchParamsPromise;
   const errorMessages: Record<string, string> = {
-    account_inactive: 'Your account has been deactivated. Contact your distributor.',
-    account_suspended: 'Your retailer account is suspended. Contact your distributor.',
+    account_inactive: 'Your account has been deactivated. Contact support.',
+    account_suspended: 'Your retailer account is suspended. Contact support.',
   };
 
   return (

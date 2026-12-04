@@ -65,7 +65,7 @@ interface CartItemDetail {
 
 /**
  * `credit_limit` / `outstanding_balance` are the legacy wallet columns that
- * BACK the coin balance (coins available = funded limit − spent). They are read
+ * BACK the promotional coin balance (coins available = granted − spent). They are read
  * only — nothing in the customer flow shows or charges credit.
  */
 interface RetailerAccountRow {
@@ -272,7 +272,7 @@ export default async function CheckoutPage() {
           <p className="shop-eyebrow">Final review</p>
           <h1 className="shop-heading mt-1 font-semibold tracking-tight text-slate-950">Checkout</h1>
           <p className="mt-1 text-xs text-slate-500">
-            Review the items, address and your coin balance before placing the order.
+            Review the items, address and your promotional coins before placing the order.
           </p>
         </div>
         {/* Stepper — Cart → Checkout → Done. Visible from sm up. */}

@@ -137,7 +137,7 @@ export function otpErrorMessage(code: OtpErrorCode): string {
     case 'rate_limited':
       return 'Too many attempts. Please wait a few minutes before trying again.';
     case 'account_unavailable':
-      return 'This account is not available for sign-in. Contact your distributor.';
+      return 'This account is not available for sign-in. Contact support.';
     case 'send_failed':
       return 'We could not send a code just now. Please try again in a minute.';
     case 'verify_failed':

@@ -29,7 +29,7 @@ const STATUS_LABELS: Record<string, string> = {
 /**
  * 🪙 COIN HISTORY.
  *
- * The retailer's money screen: the coin balance, what has been spent and added,
+ * The customer's coin screen: the promotional coin balance, what has been spent and granted,
  * and the full ledger behind it. Maharani Traders offers no retailer credit, so
  * there is no credit limit, no outstanding-due warning and no Net-15/Net-30
  * terms here.
@@ -87,7 +87,7 @@ export default async function RetailerCoinHistoryPage() {
           {COIN_SYMBOL} Coins
         </h1>
         <p className="mt-1 break-words text-xs text-slate-500">
-          {legacyLedger.account?.shopName ?? 'Your account'} · coin balance, coins spent, coins added and every ledger
+          {legacyLedger.account?.shopName ?? 'Your account'} · promotional coin balance, coins spent, coins granted and every ledger
           entry
         </p>
       </div>
@@ -187,7 +187,7 @@ export default async function RetailerCoinHistoryPage() {
               <li className="flex gap-2">
                 <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-amber-500" aria-hidden="true" />
                 <span className="min-w-0 break-words">
-                  Coins are added by your distributor and spent on orders — 1 coin = ₹1.
+                  Coins are a promotional discount granted by Maha Bazar — 1 coin = ₹1. They are not money and are never bought.
                 </span>
               </li>
               <li className="flex gap-2">

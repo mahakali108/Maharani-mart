@@ -2,7 +2,7 @@
  * 🪙 COINS — the customer balance.
  *
  * Maharani Traders has NO retailer credit. What a shopkeeper sees is a COIN
- * balance (1 coin = ₹1), funded by the distributor and spent on orders. The
+ * balance (1 coin = ₹1), granted by Maha Bazar as a promotion and spent on orders. The
  * existing wallet ledger is the storage layer (it is already atomic,
  * idempotent and audited); this module is the *business meaning* on top of it,
  * and it is the only place the coin arithmetic is written down.

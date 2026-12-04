@@ -67,7 +67,7 @@ export function WalletLedgerList({
           </span>
           <h3 className="mt-4 break-words text-sm font-bold text-slate-800">No wallet transactions yet</h3>
           <p className="mt-1.5 max-w-sm break-words text-xs leading-5 text-slate-500">
-            Orders you place and payments recorded by your distributor will appear here. No fake data is shown.
+            Orders you place, and any promotional coin grant or refund, will appear here. No fake data is shown.
           </p>
           <Link
             href="/retailer/catalog"

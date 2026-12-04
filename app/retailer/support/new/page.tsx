@@ -65,7 +65,7 @@ export default async function NewSupportTicketPage({
         <p className="shop-eyebrow">Need a hand?</p>
         <h1 className="shop-heading mt-2 font-semibold tracking-tight text-slate-950">Raise a support ticket</h1>
         <p className="mt-2 max-w-xl text-xs leading-5 text-slate-600 sm:text-sm">
-          Tell us what&rsquo;s wrong. Your distributor gets a notification and replies here —
+          Tell us what&rsquo;s wrong. Our support team gets a notification and replies here —
           the full conversation is kept on the ticket.
         </p>
       </section>
@@ -88,7 +88,7 @@ export default async function NewSupportTicketPage({
       <div className="flex items-start gap-2 rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-[10px] leading-4 text-sky-800 sm:text-xs">
         <LifeBuoy className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
         <p>
-          Tickets are private to you and your distributor. Statuses are <strong>Open → In progress → Resolved →
+          Tickets are private to you and support. Statuses are <strong>Open → In progress → Resolved →
           Closed</strong>; you can reply while the ticket is open or in progress.
         </p>
       </div>

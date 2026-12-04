@@ -111,7 +111,7 @@ export const BANNER_PLACEMENT_CONFIG: Record<BannerPlacement, BannerPlacementCon
     key: 'offers',
     label: 'Offers page',
     surface: 'Schemes and offers',
-    description: 'Runs with the distributor’s live schemes.',
+    description: 'Runs alongside live offers.',
     desktopRatio: 3,
     mobileRatio: 4 / 3,
     targetable: false,
