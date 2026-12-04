@@ -140,3 +140,31 @@ export type PaymentStatusKey = keyof typeof PAYMENT_STATUS_LABELS;
 
 export const PLATFORM_COLLECTS_NO_PAYMENT =
   'Maha Bazar by Maharani does not collect buyer payments. Payment is made directly to the seller, Ajay General.';
+
+/**
+ * THE DIRECT-PAYMENT DISCLOSURE SHOWN AT CHECKOUT.
+ *
+ * Requirement: a customer must be told, at the point of ordering, that the
+ * payment goes to the seller and not to the platform. This lives in code rather
+ * than in managed content on purpose: it is a structural fact of the payment
+ * model, so it must be identical everywhere and must not be editable away.
+ *
+ * It is written to be true for BOTH settlement routes that actually exist:
+ *   - cash on delivery, and
+ *   - payment on account (cash / UPI / bank transfer / cheque) recorded against
+ *     the shop, which appears as Coins.
+ * It deliberately does NOT claim "the only payment is on delivery", because the
+ * on-account route exists and a customer reading that claim would be misled.
+ */
+export const DIRECT_PAYMENT_DISCLOSURE = {
+  /** One-line statement for the checkout payment panel. */
+  headline: 'You pay the seller directly — not Maha Bazar.',
+  /** The seller this platform has. Kept as a name, not a role description. */
+  sellerName: 'Ajay General',
+  /** What the customer is actually agreeing to when they place the order. */
+  body: [
+    'This website does not collect payments. There is no payment gateway, no wallet and no stored value: nothing is charged through this website at any point.',
+    'The amount remaining after any Coins are applied is collected on delivery by the seller, Ajay General, or — if your shop has an account with the seller — paid to the seller by cash, UPI, bank transfer or cheque and recorded against your account.',
+    'Coins are a balance on your account that this website applies to your order. They are never charged, topped up by card, or cashed out.',
+  ],
+} as const;

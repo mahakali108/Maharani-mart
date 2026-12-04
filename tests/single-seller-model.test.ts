@@ -24,6 +24,7 @@ import {
   SINGLE_SELLER_POLICY,
 } from '@/lib/platform-identity';
 import {
+  DIRECT_PAYMENT_DISCLOSURE,
   ORDER_STATUS_LABELS,
   PAYMENT_STATUS_LABELS,
   PLATFORM_COLLECTS_NO_PAYMENT,
@@ -203,5 +204,65 @@ describe('payment wording never claims the platform was paid', () => {
     for (const gateway of ['razorpay', 'stripe', 'payu', 'paytm', 'cashfree', 'ccavenue', 'phonepe']) {
       expect(deps, gateway).not.toContain(gateway);
     }
+  });
+});
+
+describe('the direct-payment arrangement is disclosed where a customer decides', () => {
+  it('names the seller and denies platform collection in one headline', () => {
+    expect(DIRECT_PAYMENT_DISCLOSURE.headline).toMatch(/pay the seller directly/i);
+    expect(DIRECT_PAYMENT_DISCLOSURE.headline).toMatch(/not Maha Bazar/i);
+    expect(DIRECT_PAYMENT_DISCLOSURE.sellerName).toBe(BRAND.legalName);
+  });
+
+  it('states there is no gateway, wallet or stored value', () => {
+    const body = DIRECT_PAYMENT_DISCLOSURE.body.join(' ');
+    expect(body).toMatch(/does not collect payments/i);
+    expect(body).toMatch(/no payment gateway/i);
+    expect(body).toMatch(/never charged, topped up by card, or cashed out/i);
+  });
+
+  it('does not claim delivery is the ONLY way to pay', () => {
+    // The on-account route (cash/UPI/bank transfer/cheque recorded against the
+    // shop) exists. A blanket "the only payment is on delivery" claim would be
+    // false, so the wording must cover both routes.
+    const body = DIRECT_PAYMENT_DISCLOSURE.body.join(' ');
+    expect(body).not.toMatch(/only payment (is|made).{0,30}delivery/i);
+    expect(body).toMatch(/recorded against your account/i);
+    expect(body).toMatch(/collected on delivery/i);
+  });
+
+  it('is rendered at checkout and on the order page, not only in a policy page', () => {
+    // A disclosure that exists in a module but is never displayed satisfies
+    // nothing. These are the two screens where a customer decides and checks.
+    const checkout = read('app/retailer/checkout/page.tsx');
+    expect(checkout).toContain('DIRECT_PAYMENT_DISCLOSURE.headline');
+    const orderPage = read('app/retailer/orders/[id]/page.tsx');
+    expect(orderPage).toContain('DIRECT_PAYMENT_DISCLOSURE');
+  });
+
+  it('does not tell a customer to pay a "distributor" out of band', () => {
+    // This wording existed and contradicted the single-seller model: there is no
+    // distributor, and the customer pays the seller.
+    const ledger = read('app/retailer/account/ledger/page.tsx');
+    expect(ledger).not.toMatch(/Contact your distributor for payment methods/i);
+    expect(ledger).toMatch(/You pay the seller directly/i);
+  });
+});
+
+describe('the Coins policy matches what the application actually does', () => {
+  it('does not claim Coins can never be added against a cash/UPI payment', () => {
+    // verifyCollectionAction and recordPaymentAction both credit PAYMENT_CREDIT
+    // to retailer_wallet_ledger when money is received on account, and the admin
+    // UI labels that action "Add coins (record a top-up)". A policy that says
+    // Coins are never topped up with cash is therefore false.
+    const coins = JSON.stringify(POLICY_CONTENT['coins-loyalty']);
+    expect(coins).not.toMatch(/not topped up with cash/i);
+    expect(coins).toMatch(/payment recorded against your shop is credited/i);
+  });
+
+  it('still refuses to describe Coins as money or stored value', () => {
+    const coins = JSON.stringify(POLICY_CONTENT['coins-loyalty']);
+    expect(coins).toMatch(/not money/i);
+    expect(coins).toMatch(/never withdrawn, transferred or cashed out/i);
   });
 });

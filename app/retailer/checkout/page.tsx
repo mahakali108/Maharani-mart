@@ -23,6 +23,7 @@ import { calculateRetailerPiecePrice } from '@/lib/retailer/retailer-pricing';
 import { loadPackTiers } from '@/lib/retailer/pricing-data';
 import { CheckoutForm } from '@/components/retailer/checkout-form';
 import { CoinsCheckoutSummary } from '@/components/retailer/coins-checkout-summary';
+import { DIRECT_PAYMENT_DISCLOSURE } from '@/lib/orders/customer-status';
 import { CheckoutAddressProvider } from '@/components/retailer/checkout-address-context';
 import { CheckoutAddressSelector, type AddressCoverage } from '@/components/retailer/checkout-address-selector';
 import { checkDeliveryTerms, deliveryOrderBlocker } from '@/lib/config/delivery-serviceability';
@@ -415,9 +416,19 @@ export default async function CheckoutPage() {
                 <span className="text-slate-600">Payable on delivery</span>
                 <span className="font-bold text-slate-900">{formatInr(payableOnDeliveryRupees)}</span>
               </div>
+              {/* Direct-payment disclosure. Rendered from code, not from managed
+                  content, so it cannot be edited into a different payment claim. */}
+              <p className="pt-2 text-[11px] font-semibold leading-4 text-slate-800">
+                {DIRECT_PAYMENT_DISCLOSURE.headline}
+              </p>
+              {DIRECT_PAYMENT_DISCLOSURE.body.map((line) => (
+                <p key={line} className="pt-1 text-[10px] leading-4 text-slate-500">
+                  {line}
+                </p>
+              ))}
               <p className="pt-1 text-[10px] leading-4 text-slate-500">
-                Coins are applied automatically and deducted on the server. Any remaining amount is collected on
-                delivery. GST is already included in every price above — it is never added again at checkout.
+                Coins are applied automatically and deducted on the server. GST is already included in every price
+                above — it is never added again at checkout.
               </p>
             </div>
           </section>

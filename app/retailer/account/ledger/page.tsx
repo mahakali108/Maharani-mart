@@ -226,8 +226,10 @@ export default async function RetailerCoinHistoryPage() {
           <section className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
             <p className="text-[9px] font-bold uppercase tracking-wider text-slate-400">Payments</p>
             <p className="mt-2 break-words text-[11px] leading-4 text-slate-600">
-              Contact your distributor for payment methods: Cash, bank transfer, UPI or cheque. Payments recorded by
-              the distributor appear here as coins added. No hidden balances.
+              You pay the seller directly — Cash on Delivery, or in cash, by bank transfer, UPI or cheque against
+              your account. There is no payment gateway on this website and no payment is taken through it. A payment
+              received against your account appears here as coins added, with the method and the date. No hidden
+              balances.
             </p>
           </section>
         </aside>

@@ -29,6 +29,7 @@ import { rupeesToPaise } from '@/lib/retailer/wallet';
 import { OrderStatusTimeline, type TrackedStatus, type StatusHistoryEntry } from '@/components/retailer/order-status-timeline';
 import { formatIndiaRelativeDateTime } from '@/lib/datetime/india';
 import { buildCanonicalProductName } from '@/lib/retailer/product-name';
+import { DIRECT_PAYMENT_DISCLOSURE } from '@/lib/orders/customer-status';
 
 type OrderStatus = 'pending' | 'confirmed' | 'processing' | 'packed' | 'dispatched' | 'delivered' | 'cancelled' | 'returned';
 
@@ -380,6 +381,11 @@ export default async function OrderDetailPage({
                 <span className="text-slate-600">Method</span>
                 <span className="font-bold text-slate-900">{COIN_SYMBOL} Coins + cash on delivery</span>
               </div>
+              {/* The same disclosure the customer saw at checkout, repeated where
+                  they return to check the order. */}
+              <p className="text-[10px] leading-4 text-slate-500">
+                {DIRECT_PAYMENT_DISCLOSURE.headline} {DIRECT_PAYMENT_DISCLOSURE.body[1]}
+              </p>
               {retailer ? (
                 <>
                   <div className="flex items-center justify-between gap-3 border-t border-dashed border-slate-200 pt-2">
