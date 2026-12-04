@@ -1,0 +1,188 @@
+/**
+ * Production migration rehearsal — baseline 0103 → the full launch chain.
+ *
+ * WHY THIS EXISTS
+ *   Production is stuck at the `0103` baseline, which is why the live
+ *   Wholesale Pricing Control page reports
+ *       "Could not find the table 'public.wholesale_pricing_rules' in the schema cache"
+ *   (`0109` creates that table and was never applied). This test REHEARSES the
+ *   exact upgrade an approved production window would run, against a disposable
+ *   PostgreSQL (PGlite) instance, one file at a time in ledger order, and proves
+ *   the tables the failing page depends on actually appear.
+ *
+ * WHAT IT DOES NOT PROVE
+ *   PGlite is real PostgreSQL 16 compiled to WASM, but it is a single-connection
+ *   database with stubbed `auth`/`storage` schemas. It proves the migrations are
+ *   ORDER-CORRECT, IDEMPOTENT-SAFE and produce the expected objects. It does not
+ *   prove production timings, lock behaviour, or that live data satisfies every
+ *   constraint. That is what a staging rehearsal against a restored dump is for.
+ */
+import { describe, expect, it } from 'vitest';
+import { readFileSync, readdirSync } from 'node:fs';
+import path from 'node:path';
+import { PGlite } from '@electric-sql/pglite';
+import { uuid_ossp } from '@electric-sql/pglite/contrib/uuid_ossp';
+// The harness owns the platform stub + migration text adapter, so this rehearsal
+// runs the SAME adapted SQL the rest of the suite runs.
+import { PLATFORM_STUB, adaptMigration, migrationFiles } from './helpers/pg-harness';
+
+const MIGRATIONS_DIR = path.join(__dirname, '..', 'supabase', 'migrations');
+
+/** The chain an approved production window must apply, in ledger order. */
+const LAUNCH_CHAIN = [
+  '0104_site_content_management.sql',
+  '0105_seed_site_content.sql',
+  '0106_first_super_admin_bootstrap.sql',
+  '0107_restore_cost_price_column_lockdown.sql',
+  '0108_publishing_integrity.sql',
+  '0109_phase3_business_control.sql',
+  '0110_retire_seller_supplier_marketplace.sql',
+  '0111_storefront_branding.sql',
+  '0112_maha_bazar_storefront_experience.sql',
+  '0114_banner_studio_brand_showcase.sql',
+  '0115_banner_surface_targeting.sql',
+  '0116_app_distribution.sql',
+  '0117_super_admin_system_usage.sql',
+];
+
+/** Objects the production page and the two PRs depend on. */
+const REQUIRED_AFTER_APPLY: Array<[kind: 'table' | 'function', name: string, why: string]> = [
+  ['table', 'wholesale_pricing_rules', 'the table the live Wholesale Pricing Control error names'],
+  ['table', 'product_wholesale_limits', 'pack-level wholesale slabs on the same page'],
+  ['table', 'seller_pricing_permissions', 'seller caps — retained for history, no marketplace'],
+  ['table', 'product_tier_prices', 'Category tiers page (0082)'],
+  ['table', 'product_pricing_tiers', 'quantity slabs (0022)'],
+  ['table', 'product_compliance_reviews', 'product publication gate (0086)'],
+  ['table', 'product_compliance_evidence', 'private label/licence evidence (0087)'],
+  ['table', 'site_pages', 'managed public pages (0104)'],
+  ['table', 'app_releases', 'PR #147 app distribution (0116)'],
+  ['table', 'system_usage_snapshots', 'PR #148 usage snapshots (0117)'],
+  ['function', 'product_is_sale_eligible', 'catalogue visibility + publish gate'],
+  ['function', 'super_admin_database_usage', 'PR #148 measured usage RPC'],
+];
+
+/** Every migration file present in the repo must be covered by a known chain entry. */
+function assertChainMatchesRepository(): void {
+  const onDisk = readdirSync(MIGRATIONS_DIR).filter((f) => f.endsWith('.sql'));
+  const highest = Math.max(...onDisk.map((f) => Number(f.slice(0, 4))));
+  for (const file of LAUNCH_CHAIN) {
+    expect(onDisk, `rehearsal references ${file}, which is not in supabase/migrations`).toContain(file);
+  }
+  // Every file above the baseline must be in the rehearsal chain, so a future
+  // migration cannot be forgotten by this test silently.
+  const above = onDisk.filter((f) => Number(f.slice(0, 4)) >= 104);
+  const missingFromChain = above.filter((f) => !LAUNCH_CHAIN.includes(f));
+  expect(missingFromChain, 'migrations above the baseline missing from the rehearsal chain').toEqual([]);
+  expect(highest).toBe(117);
+}
+
+async function callVoid(db: PGlite, name: string): Promise<void> {
+  await db.query(`select ${name} from (select 1) t where false`).catch(() => undefined);
+}
+
+describe('production migration rehearsal (baseline 0103 → launch)', () => {
+  it('rehearses the exact approved chain and produces every required object', async () => {
+    assertChainMatchesRepository();
+
+    const db = new PGlite({ extensions: { uuid_ossp } });
+    const applied: string[] = [];
+    try {
+      await db.exec(PLATFORM_STUB);
+
+      // 1. Baseline: everything up to and including 0103, exactly as production has.
+      for (const file of migrationFiles()) {
+        // Numeric comparison, not string comparison: '0103_security_...' sorts
+        // AFTER the literal '0103', so a string `>` would silently drop the
+        // baseline migration itself.
+        if (Number(file.slice(0, 4)) > 103) break;
+        await db.exec(adaptMigration(readFileSync(path.join(MIGRATIONS_DIR, file), 'utf8')));
+        applied.push(file);
+      }
+      expect(applied.at(-1)).toMatch(/^0103/);
+
+      // The fault, reproduced on the baseline: the table must NOT exist yet.
+      const before = await db.query<{ t: string | null }>(
+        `select to_regclass('public.wholesale_pricing_rules')::text as t`,
+      );
+      expect(before.rows[0]!.t).toBeNull();
+
+      // 2. Apply the launch chain file by file, in order, stopping on any error.
+      for (const file of LAUNCH_CHAIN) {
+        const sql = readFileSync(path.join(MIGRATIONS_DIR, file), 'utf8');
+        await db.exec(adaptMigration(sql));
+        applied.push(file);
+      }
+
+      // 3. Every object the failing pages and both PRs need must now exist.
+      for (const [kind, name, why] of REQUIRED_AFTER_APPLY) {
+        if (kind === 'table') {
+          const { rows } = await db.query<{ t: string | null }>(
+            `select to_regclass($1)::text as t`,
+            [`public.${name}`],
+          );
+          expect(rows[0]!.t, `${name} must exist after the chain (${why})`).not.toBeNull();
+        } else {
+          const { rows } = await db.query<{ n: number }>(
+            `select count(*)::int as n from pg_proc p
+              join pg_namespace ns on ns.oid = p.pronamespace
+             where ns.nspname = 'public' and p.proname = $1`,
+            [name],
+          );
+          expect(rows[0]!.n, `function ${name} must exist after the chain (${why})`).toBeGreaterThan(0);
+        }
+      }
+
+      // 4. The seeded singleton row the pricing page reads must be present.
+      const seeded = await db.query<{ n: number }>(
+        `select count(*)::int as n from public.wholesale_pricing_rules where id = 1`,
+      );
+      expect(seeded.rows[0]!.n).toBe(1);
+
+      // 5. 0117's RPC must stay service-role only.
+      const grants = await db.query<{ grantee: string }>(
+        `select grantee from information_schema.role_routine_grants
+          where routine_schema = 'public' and routine_name = 'super_admin_database_usage'`,
+      );
+      const grantees = grants.rows.map((r) => r.grantee);
+      expect(grantees).not.toContain('anon');
+      expect(grantees).not.toContain('authenticated');
+      expect(grantees).toContain('service_role');
+    } finally {
+      await db.close();
+    }
+  }, 180_000);
+
+  it('is re-runnable: applying the chain a second time is safe (idempotent guards)', async () => {
+    const db = new PGlite({ extensions: { uuid_ossp } });
+    try {
+      await db.exec(PLATFORM_STUB);
+      for (const file of migrationFiles()) {
+        if (Number(file.slice(0, 4)) > 103) break;
+        await db.exec(adaptMigration(readFileSync(path.join(MIGRATIONS_DIR, file), 'utf8')));
+      }
+      for (const file of LAUNCH_CHAIN) {
+        await db.exec(adaptMigration(readFileSync(path.join(MIGRATIONS_DIR, file), 'utf8')));
+      }
+
+      // A second pass of the two PR migrations specifically: both are written with
+      // create-if-not-exists / create-or-replace guards and must not corrupt state.
+      for (const file of ['0116_app_distribution.sql', '0117_super_admin_system_usage.sql']) {
+        await db.exec(adaptMigration(readFileSync(path.join(MIGRATIONS_DIR, file), 'utf8')));
+      }
+
+      const { rows } = await db.query<{ n: number }>(
+        `select count(*)::int as n from public.wholesale_pricing_rules`,
+      );
+      // The singleton must not have been duplicated by a replay.
+      expect(rows[0]!.n).toBe(1);
+
+      const snapshots = await db.query<{ t: string | null }>(
+        `select to_regclass('public.system_usage_snapshots')::text as t`,
+      );
+      expect(snapshots.rows[0]!.t).not.toBeNull();
+      void callVoid;
+    } finally {
+      await db.close();
+    }
+  }, 180_000);
+});

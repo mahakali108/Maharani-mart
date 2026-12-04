@@ -131,6 +131,35 @@ exist, never instead of creating them.
 
 ---
 
+## 3a. Rehearsal evidence (what has actually been proven)
+
+The full chain has been rehearsed on a disposable PostgreSQL instance, one file
+at a time in ledger order, by
+`tests/migration-rehearsal-0103-to-0117-db.test.ts`:
+
+| Proven | Detail |
+|---|---|
+| The fault is reproduced first | On the `0103` baseline `to_regclass('public.wholesale_pricing_rules')` is **NULL** — exactly the production error |
+| The chain fixes it | After `0104 → 0117`, every object the failing pages and both PRs need exists |
+| Seeded row present | `wholesale_pricing_rules` has its singleton row (`id = 1`) |
+| Re-runnable | A second pass of `0116` + `0117` does not duplicate the singleton or corrupt state |
+| Chain completeness | The test fails if any migration above `0103` is missing from the rehearsed list, so a future file cannot be silently skipped |
+| `0117` least privilege | `super_admin_database_usage` is granted to `service_role` only — not `anon`, not `authenticated` |
+
+**Rollback coverage is now complete for the chain.** `0114` shipped without a
+down script — the only gap — and
+`supabase/rollbacks/0114_banner_studio_brand_showcase.down.sql` closes it, with
+`tests/rollback-0114-db.test.ts` proving it drops exactly what 0114 added, keeps
+the base tables, and refuses to discard real banner history without an explicit
+`maharani.allow_data_loss = 'true'` opt-in. `0107` intentionally has no rollback
+(a pure column-privilege lockdown; restoring cost-price exposure would be the
+unsafe direction).
+
+**Backup restoration has NOT been rehearsed.** It cannot be: the connected
+Supabase account cannot reach `fhrmsrumsraprvutrpeo` (HTTP 403), so no backup
+exists that this environment could restore. That step must be performed by the
+owner against the official project, and it is the first blocking item in §2.
+
 ## 4. Rollback
 
 Each migration has a paired script in `supabase/rollbacks/`. They undo schema and
