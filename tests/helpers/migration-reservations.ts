@@ -60,6 +60,14 @@ export const MIGRATION_RESERVATIONS: readonly MigrationReservation[] = [
       'the banner studio + brand showcase as 0114 so the two never collide on merge order.',
   },
   {
+    prefix: '0116',
+    state: 'authored-elsewhere',
+    reason:
+      'App-distribution migrations (PR #147, arena branch 894aeffa) claim 0116; this branch ships ' +
+      'the Super Admin system-usage observability as 0117 so the two never collide on merge order. ' +
+      'The number becomes present once PR #147 merges.',
+  },
+  {
     prefix: '0103',
     state: 'authored-elsewhere',
     reason:
@@ -71,6 +79,28 @@ export const MIGRATION_RESERVATIONS: readonly MigrationReservation[] = [
 
 export function reservedPrefixes(): Set<string> {
   return new Set(MIGRATION_RESERVATIONS.map((entry) => entry.prefix));
+}
+
+/**
+ * The numbers a migration-ordering test should expect to be ABSENT for a given
+ * set of on-disk prefixes — computed from the registry, never hardcoded.
+ *
+ * Why this exists: the ordering suite used to assert a literal array such as
+ * `[61, 75, 76, 113]`. That literal is only true on ONE branch. Once a number
+ * reserved as 'authored-elsewhere' (0113, 0116) actually lands via its PR, the
+ * literal becomes a lie and the suite fails on the merged tree — a false
+ * failure that invites someone to "fix" it by loosening the assertion. Deriving
+ * the expectation from the registry keeps the check strict (an unreserved gap
+ * still fails) while staying correct on every branch and on the merged tree.
+ */
+export function expectedAbsentPrefixes(numbers: readonly number[]): number[] {
+  const highest = numbers.length > 0 ? Math.max(...numbers) : 0;
+  const gaps = classifyMigrationGaps(numbers);
+  const absent = [
+    ...gaps.undocumented,
+    ...gaps.absentButReserved.map((prefix) => Number(prefix)).filter((n) => n <= highest),
+  ];
+  return [...new Set(absent)].sort((a, b) => a - b);
 }
 
 export type GapClassification = {

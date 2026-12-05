@@ -75,7 +75,7 @@ export async function assertSignInAllowed(
     return {
       allowed: false,
       code: 'account_inactive',
-      error: 'Your account is not set up for sign-in. Contact your distributor.',
+      error: 'Your account is not set up for sign-in. Contact support.',
     };
   }
 
@@ -84,7 +84,7 @@ export async function assertSignInAllowed(
     return {
       allowed: false,
       code: 'account_inactive',
-      error: 'Your account has been deactivated. Contact your distributor.',
+      error: 'Your account has been deactivated. Contact support.',
     };
   }
 
@@ -105,7 +105,7 @@ export async function assertSignInAllowed(
     return {
       allowed: false,
       code: 'account_inactive',
-      error: 'Your account is not set up for sign-in. Contact your distributor.',
+      error: 'Your account is not set up for sign-in. Contact support.',
     };
   }
 
@@ -121,7 +121,7 @@ export async function assertSignInAllowed(
       return {
         allowed: false,
         code: 'account_suspended',
-        error: 'Your retailer account is suspended. Contact your distributor.',
+        error: 'Your retailer account is suspended. Contact support.',
       };
     }
 

@@ -11,7 +11,7 @@ import type { createClient } from '@/lib/supabase/server';
  * `0025_cost_price_column_lockdown.sql` therefore REVOKES direct
  * `SELECT (cost_price)` on `products` and `product_packs` from the `anon` and
  * `authenticated` roles, so a retailer session can never ask PostgREST for
- * purchase cost and see a distributor margin.
+ * purchase cost and see a reseller margin.
  *
  * The admin product screens still need the value, so 0025 adds three
  * `SECURITY DEFINER` SQL functions gated on `is_admin_or_above()`. This module

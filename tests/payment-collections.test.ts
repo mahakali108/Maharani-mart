@@ -1,9 +1,15 @@
 /**
- * Payment collections (Phase 4) — role matrix verified against the real
- * permission module, plus static checks of the collection actions and the
- * verification → wallet-credit → audit chain.
+ * Payment collections — role matrix, plus proof that the money-collection
+ * channels are CLOSED.
+ *
+ * This file used to assert the opposite: that a salesman could record a
+ * collection and that an admin verification wrote a PAYMENT_CREDIT into the coin
+ * ledger. That chain is precisely what the single-seller model forbids (the
+ * customer pays Ajay General directly; Maha Bazar collects nothing), so the
+ * assertions are inverted rather than deleted — the absence is the requirement
+ * now, and a regression has to fail loudly.
  */
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
@@ -16,6 +22,16 @@ const salesmanActions = read('lib/salesman/collection-actions.ts');
 const adminActions = read('lib/admin/collections-actions.ts');
 const permissionsSrc = read('lib/permissions/permissions.ts');
 const deliveryActions = read('lib/delivery/delivery-actions.ts');
+const channelMigration = read('supabase/migrations/0120_wallet_payment_channels.sql');
+
+/**
+ * Source with comments stripped. The modules below EXPLAIN in prose what they no
+ * longer do ("no longer writes to retailer_wallet_ledger"), so a bare substring
+ * assertion would either fail on honest documentation or force us to delete the
+ * explanation. Asserts run against code.
+ */
+const codeOnly = (src: string) =>
+  src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
 
 const ROLES = ['super_admin', 'admin', 'staff', 'salesman', 'retailer'] as const;
 
@@ -142,72 +158,139 @@ describe('Phase 4 permission matrix', () => {
 });
 
 // ---------------------------------------------------------------------------
-// Salesman collection recording — scope + no wallet writes
+// Salesman collection recording — DISABLED
 // ---------------------------------------------------------------------------
 
-describe('recordCollectionAction', () => {
-  it('checks the collections.record permission', () => {
-    expect(salesmanActions).toContain("can(user.role, 'collections.record')");
+describe('recordCollectionAction is disabled', () => {
+  it('refuses every call and says why', () => {
+    expect(salesmanActions).toMatch(/Maha Bazar does not collect customer payments/);
+    // The refusal must be unconditional: no permission check, no scope check,
+    // no insert. A path that can still succeed for SOME role is not disabled.
+    const fn = salesmanActions.match(/export async function recordCollectionAction[\s\S]*?\n\}/)?.[0] ?? '';
+    expect(fn).not.toContain('createClient');
+    expect(fn).not.toContain('from(');
+    expect(fn).not.toContain('insert');
+    expect(fn).not.toContain('can(');
   });
 
-  it('restricts salesmen to retailers assigned to them', () => {
-    expect(salesmanActions).toContain('retailer.assigned_salesman_id !== user.id');
-    expect(salesmanActions).toContain('only record collections for retailers assigned to you');
+  it('no longer writes to payment_collections or the wallet ledger', () => {
+    // The whole file is a stub now; the write machinery is gone, not bypassed.
+    expect(codeOnly(salesmanActions)).not.toContain('payment_collections');
+    expect(codeOnly(salesmanActions)).not.toContain('retailer_wallet_ledger');
   });
 
-  it('validates the amount server-side', () => {
-    expect(salesmanActions).toContain('amountPaise <= 0');
-  });
-
-  it('rejects proof refs that point outside the retailer\u2019s folder (anti cross-retailer attach)', () => {
-    expect(salesmanActions).toContain('isValidPaymentProofRef(input.proofUrl, input.retailerId)');
-    expect(salesmanActions).toContain("value.startsWith(`payments/${retailerId}/`)");
-    expect(salesmanActions).toContain('!value.includes(\'..\')');
-  });
-
-  it('never writes to the wallet ledger', () => {
-    expect(salesmanActions).not.toContain('retailer_wallet_ledger');
-    expect(salesmanActions).toContain("status: 'pending'");
-  });
-
-  it('validates an optional order link belongs to the same retailer', () => {
-    expect(salesmanActions).toContain("eq('retailer_id', input.retailerId)");
+  it('is reachable from no UI', () => {
+    // The collection-entry form must not exist: an unrendered form file is a
+    // capability waiting to be re-imported.
+    expect(existsSync(join(ROOT, 'components/salesman/record-collection-form.tsx'))).toBe(false);
+    const page = read('app/salesman/collections/page.tsx');
+    expect(page).not.toContain('RecordCollectionForm');
+    expect(page).toMatch(/Read-only/);
   });
 });
 
 // ---------------------------------------------------------------------------
-// Admin verification — credit only on verify, idempotent, audited (gate 12)
+// Admin verification — CLOSED; rejection survives
 // ---------------------------------------------------------------------------
 
-describe('verifyCollectionAction / rejectCollectionAction', () => {
-  it('requires collections.verify (finance only)', () => {
-    expect(adminActions).toContain("can(user.role, 'collections.verify')");
+describe('verifyCollectionAction is closed', () => {
+  it('requires no permission because it can never do anything', () => {
+    const fn = adminActions.match(/export async function verifyCollectionAction[\s\S]*?\n\}/)?.[0] ?? '';
+    expect(fn).toMatch(/no longer possible/);
+    expect(fn).not.toContain('PAYMENT_CREDIT');
+    expect(fn).not.toContain('retailer_wallet_ledger');
+    expect(fn).not.toContain('.update(');
   });
 
-  it('credits the wallet as PAYMENT_CREDIT with a deterministic idempotency key', () => {
-    expect(adminActions).toContain("'PAYMENT_CREDIT'");
-    expect(adminActions).toContain('`collection:${collection.id}`');
+  it('the coin-ledger write is gone from the file entirely', () => {
+    // Not just from the verify function: no path in this module may credit the
+    // ledger, which is what made cash received into a future discount.
+    const code = codeOnly(adminActions);
+    expect(code).not.toContain("'PAYMENT_CREDIT'");
+    expect(code).not.toContain('retailer_wallet_ledger');
+    // The row type and the SELECT may still name the (historical) column; what
+    // must not exist is a WRITE of it. Only the reject path updates at all, and
+    // it must not touch the ledger link.
+    const updatePayloads = [...code.matchAll(/\.update\(\{[\s\S]*?\}/g)].map((m) => m[0]);
+    expect(updatePayloads.length).toBeGreaterThan(0); // rejection still updates
+    for (const payload of updatePayloads) {
+      expect(payload).not.toContain('ledger_entry_id');
+      expect(payload).not.toContain("status: 'verified'");
+    }
   });
 
-  it('links the ledger entry back onto the collection row', () => {
-    expect(adminActions).toContain('ledger_entry_id: ledgerEntry?.id ?? null');
+  it('the admin queue offers no verify control', () => {
+    expect(existsSync(join(ROOT, 'components/admin/collection-review.tsx'))).toBe(true);
+    const review = codeOnly(read('components/admin/collection-review.tsx'));
+    expect(review).not.toContain('verifyCollectionAction');
+    // Case-sensitive: the only remaining mention is the sentence explaining
+    // that verifying is no longer possible.
+    expect(review).not.toContain('>Verify');
+    expect(review).not.toContain('Verify &');
+    const page = read('app/admin/collections/page.tsx');
+    expect(page).toMatch(/customers pay\s+Ajay General directly/i);
   });
 
-  it('claims the pending state atomically before crediting', () => {
-    expect(adminActions).toContain(".eq('status', 'pending')");
-    expect(adminActions).toContain(".select('id')");
-  });
-
-  it('reject credits nothing and records the reason', () => {
+  it('rejection still works and still credits nothing', () => {
     const rejectFn = adminActions.match(/export async function rejectCollectionAction[\s\S]*?\n\}/)?.[0] ?? '';
+    expect(rejectFn).toContain("can(user.role, 'collections.verify')");
     expect(rejectFn).not.toContain('retailer_wallet_ledger');
     expect(rejectFn).toContain('REJECTED: ');
+    expect(rejectFn).toContain("status: 'rejected'");
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Migration 0120 — the database closes the channels, not just the app
+// ---------------------------------------------------------------------------
+
+describe('migration 0120 closes the money->Coins channels', () => {
+  it('forbids every insert into payment_collections, descriptively', () => {
+    expect(channelMigration).toContain('payment_collections_no_insert');
+    expect(channelMigration).toMatch(/as restrictive for insert[\s\S]{0,80}with check \(false\)/);
   });
 
-  it('handles a retried verification via the existing idempotent top-up (no double coins)', () => {
-    expect(adminActions).toContain("'23505'");
-    // The 🪙 coin wording of the same idempotent outcome.
-    expect(adminActions).toContain('coins already added');
+  it('removes the salesman insert policy rather than leaving it dead', () => {
+    expect(channelMigration).toContain('drop policy if exists "payment_collections_salesman_insert"');
+    expect(channelMigration).not.toMatch(/create policy "payment_collections_salesman_insert"/);
+  });
+
+  it('restricts collection updates to a rejection', () => {
+    expect(channelMigration).toContain('payment_collections_reject_only_update');
+    expect(channelMigration).toMatch(/status = 'rejected'/);
+    // And a trigger refuses a verified status even if a policy were re-added.
+    expect(channelMigration).toContain('forbid_collection_verification');
+    expect(channelMigration).toMatch(/COLLECTIONS_CLOSED/);
+  });
+
+  it('refuses PAYMENT_CREDIT writes for every role, service_role included by intent', () => {
+    expect(channelMigration).toContain('wallet_ledger_no_payment_credit_insert');
+    expect(channelMigration).toMatch(/transaction_type <> 'PAYMENT_CREDIT'/);
+    // RLS is not enough on its own: a SECURITY DEFINER RPC bypasses it, so the
+    // invariant is also a trigger.
+    expect(channelMigration).toContain('forbid_payment_credit_entries');
+    expect(channelMigration).toMatch(/COINS_ARE_PROMOTIONAL/);
+  });
+
+  it('keeps every historical row — closures are not deletions', () => {
+    const dataStatements = channelMigration
+      .replace(/--[^\n]*/g, '')
+      .split(';')
+      .map((stmt) => stmt.trim())
+      .filter(Boolean);
+    for (const stmt of dataStatements) {
+      expect(stmt).not.toMatch(/^delete from/i);
+      expect(stmt).not.toMatch(/^update public\.(payment_collections|retailer_wallet_ledger)/i);
+      expect(stmt).not.toMatch(/^truncate/i);
+      expect(stmt).not.toMatch(/^drop table/i);
+    }
+  });
+
+  it('ships a guarded rollback that names what it re-opens', () => {
+    const down = read('supabase/rollbacks/0120_wallet_payment_channels.down.sql');
+    expect(down).toContain('maharani.allow_model_change');
+    expect(down).toMatch(/re-opens platform cash collection/i);
+    expect(down).toContain('payment_collections_salesman_insert');
   });
 });
 

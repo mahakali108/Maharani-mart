@@ -67,7 +67,7 @@ describe('footer navigation comes from managed content', () => {
       expect(hrefs, href).toContain(href);
     }
     const labels = FALLBACK_FOOTER_LINKS.map((link) => link.label).join(' ');
-    for (const forbidden of ['GSTIN', '8987023959', 'Plot No. 231', 'adinathsahu8987']) {
+    for (const forbidden of ['GSTIN', '8987023959', 'Plot No. 231', 'maakalienterprisesb2b']) {
       expect(labels).not.toContain(forbidden);
     }
   });

@@ -109,11 +109,11 @@ export const COMPLIANCE_CHECKLIST: readonly ComplianceItem[] = [
     requirement:
       'Before listing, obtain and display seller identity and contact details, and require sellers to confirm they comply with applicable law.',
     platformState:
-      'The seller marketplace requires admin approval/moderation before an offer can be sold; seller identity fields (business name, GSTIN where provided) are stored on seller records and displayed on the offer.',
-    status: 'legal_review_required',
+      'No third-party marketplace operates. Migration 0110 removed the capability rather than only hiding the UI: the signup trigger refuses any account_type other than retailer, seller/supplier portal RPCs and marketplace RPCs have their grants revoked, and the seller/supplier routes were deleted. Goods are sold only from the operator\'s own stock.',
+    status: 'not_applicable',
     sources: [SOURCES.ecommerceRules2020],
     notes:
-      'Whether the current seller agreement and displayed seller disclosures meet Rule 6 obligations needs a lawyer to confirm; the platform does not claim verification of seller identity.',
+      'Not applicable because there are no third-party sellers to disclose. Re-open this item if a marketplace is ever reintroduced. This is a statement about the platform, not a legal opinion — a lawyer should confirm the own-stock model\'s own disclosure duties under the entity-disclosure item.',
   },
   {
     id: 'product-labeling-cosmetics',
@@ -121,10 +121,13 @@ export const COMPLIANCE_CHECKLIST: readonly ComplianceItem[] = [
     requirement:
       'Cosmetics offered for sale must comply with labeling/authorisation requirements applicable to the product.',
     platformState:
-      'The catalogue is restricted to cosmetics/FMCG; the platform stores product name, brand, pack size and GST, but does not capture manufacturing licence or CDSCO authorisation numbers.',
+      'The catalogue is restricted to cosmetics/FMCG, and a product cannot be published without an approved compliance review that records manufacturer/importer, country of origin, net contents, ingredients, warnings, batch and expiry, and the manufacturing-licence or import-registration reference, with label and supplier-invoice evidence uploaded to a private bucket (migrations 0086–0087; Super Admin review workflow in /admin/products/[id]). The platform verifies that these DECLARATIONS exist — it cannot verify that the physical label or a licence is genuine.',
     status: 'legal_review_required',
     sources: [SOURCES.cosmeticsRules],
-    notes: 'Food products are deliberately not enabled on this platform.',
+    ownerInput:
+      'Product owner/manufacturer confirmation that each label matches the recorded declarations, and copies of the manufacturing licence or import registration. Legal review of the declarations is still required.',
+    notes:
+      'Food products are deliberately not enabled on this platform. The platform gate is configuration, not a legal clearance.',
   },
   {
     id: 'legal-metrology',
@@ -132,9 +135,12 @@ export const COMPLIANCE_CHECKLIST: readonly ComplianceItem[] = [
     requirement:
       'Packaged goods declarations (net quantity, MRP, manufacturer/packer, consumer-care details) must be present on the package.',
     platformState:
-      'Pack size and MRP are stored per pack; the platform does not verify the physical package declaration.',
+      'Pack size and MRP are stored per pack, and an FMCG product cannot be published until its compliance review records MRP, selling price, net quantity, unit (UQC), pack size, manufacturer/importer and consumer-care details alongside label evidence (0086–0087). The platform cannot inspect physical packaging.',
     status: 'legal_review_required',
     sources: [SOURCES.legalMetrology],
+    ownerInput:
+      'Owner confirmation that printed packages carry the same net quantity, MRP and consumer-care declarations recorded in the platform.',
+    notes: 'No physical packaging has been inspected; this item stays open until the owner confirms it.',
   },
   {
     id: 'gst-registration',
@@ -142,10 +148,11 @@ export const COMPLIANCE_CHECKLIST: readonly ComplianceItem[] = [
     requirement:
       'GST registration and correct tax invoices for taxable supplies; rates depend on the goods and the seller’s turnover.',
     platformState:
-      'Invoices are generated from stored GST-inclusive prices with the configured rate per product, and GSTIN is an owner-configurable field. No rate or registration is asserted by the platform.',
+      'Invoices are generated from stored prices with a per-product GST rate and HSN code; GSTIN, registered address and invoice series are owner-configurable (COMPANY_* settings). The platform refuses to print a statutory block when those values are missing (lib/legal/issuer.ts) instead of guessing. No GST rate or registration is asserted by the platform, and no GSTN/e-invoice/IRP integration exists.',
     status: 'owner_input_required',
     sources: [SOURCES.gst],
-    ownerInput: 'GSTIN, registration state, invoice series and CA-confirmed rates',
+    ownerInput:
+      'GSTIN, registered address, invoice series and CA confirmation of the rates applied to each HSN — then enter them in Settings so invoices can issue.',
   },
   {
     id: 'marketplace-tcs',

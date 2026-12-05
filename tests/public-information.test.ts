@@ -134,7 +134,7 @@ describe('public information pages come from managed content', () => {
       'Brand and trading style: MAHARANI TRADERS',
       'Customer-facing app: Maha Bazar by Maharani',
       '8987023959',
-      'adinathsahu8987@gmail.com',
+      'maakalienterprisesb2b@gmail.com',
     ]) {
       expect(contact, value).toContain(value);
     }
@@ -146,7 +146,7 @@ describe('public information pages come from managed content', () => {
     // Application code must not carry them: only the seed and documentation may.
     for (const file of [...walk('app'), ...walk('components'), ...walk('lib')]) {
       const source = read(file);
-      expect(source, file).not.toContain('adinathsahu8987@gmail.com');
+      expect(source, file).not.toContain('maakalienterprisesb2b@gmail.com');
       expect(source, file).not.toContain('8987023959');
       expect(source, file).not.toContain('Plot No. 231');
     }

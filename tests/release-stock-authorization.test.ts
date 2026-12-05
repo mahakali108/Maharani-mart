@@ -78,11 +78,13 @@ beforeAll(async () => {
     sellerId,
     sellerMember,
   ]);
+  // SINGLE-SELLER MODEL (migration 0118): only one seller may be active. The
+  // "outsider" seller in this matrix therefore stays `pending` — it exists to
+  // prove that a seller with no child order is denied, and a non-trading seller
+  // must be denied everything, so it is the correct fixture.
   const other = await db.query<{ id: string }>(
     `insert into sellers (business_name, status) values ('Other Seller', 'pending') returning id`
   );
-  // A seller becomes active only after its compliance review (0086 / 0087).
-  await approveAndActivateSeller(db, other.rows[0]!.id);
   await db.query(`insert into seller_members (seller_id, profile_id, member_role) values ($1, $2, 'owner')`, [
     other.rows[0]!.id,
     outsiderSellerMember,

@@ -19,6 +19,7 @@ import {
   publishProduct,
   type Tx,
 } from './helpers/pg-harness';
+import { expectedAbsentPrefixes } from './helpers/migration-reservations';
 
 const MIGRATIONS_DIR = join(process.cwd(), 'supabase', 'migrations');
 const ROLLBACKS_DIR = join(process.cwd(), 'supabase', 'rollbacks');
@@ -42,6 +43,10 @@ const REQUIRED_ROLLBACKS = [
   '0111_storefront_branding.down.sql',
   '0112_maha_bazar_storefront_experience.down.sql',
   '0115_banner_surface_targeting.down.sql',
+  '0118_single_seller_enforcement.down.sql',
+  '0119_revised_document_versions.down.sql',
+  '0120_wallet_payment_channels.down.sql',
+  '0121_order_payment_confirmation.down.sql',
 ] as const;
 
 const PHASE3_TABLES = [
@@ -171,24 +176,40 @@ describe('Migration Validation — Production Baseline (0103) -> Upgrade (0104�
       expect(nums[i]!).toBeGreaterThan(nums[i - 1]!);
     }
 
-    // Only documented reservations may be absent: the historical holes
-    // (0061, 0075, 0076) and 0113, which is held for the in-flight work and is
-    // registered in tests/helpers/migration-reservations.ts.
+    // Only documented reservations may be absent. This is computed from the
+    // single registry (tests/helpers/migration-reservations.ts) instead of a
+    // hardcoded per-branch list, so the assertion stays true on this branch,
+    // on the sibling PR's branch, and on the combined merge — a number held
+    // for in-flight work (0113, 0116) is absent-or-present correctly, while
+    // any UNRESERVED gap still fails. A hardcoded list here previously
+    // contradicted itself once both PRs merged (0116 became present).
     const missing: number[] = [];
     const maxNum = nums[nums.length - 1]!;
     const present = new Set(nums);
     for (let n = 1; n <= maxNum; n += 1) {
       if (!present.has(n)) missing.push(n);
     }
-    expect(missing).toEqual([61, 75, 76, 113]);
+    expect(missing).toEqual(expectedAbsentPrefixes(nums));
     // The live production baseline is 0109; 0110 is the seller/supplier
     // retirement, followed by storefront branding in 0111, the storefront
     // experience in 0112, the banner studio / brand showcase in 0114 (0113 is
     // reserved by the concurrent content branch), and the banner surface
-    // artwork + per-retailer scope in 0115.
+    // artwork + per-retailer scope in 0115, then the Android app
+    // distribution module in 0116 (PR #147) and Super Admin system-usage
+    // observability in 0117 (PR #148, NOT applied to production — owner
+    // approval required; see
+    // supabase/migrations/0117_super_admin_system_usage.sql). Neither
+    // migration depends on the other, so they coexist in either merge order.
+    // 0118 enforces exactly one active seller, and 0119 republishes the two
+    // policy documents the single-seller model reworded.
+    // The single-seller business model adds 0118 (cardinality enforcement) and
+    // 0119 (the revised document versions that model introduced).
+    // 0120 closes the money->Coins channels (no platform cash collection, no
+    // PAYMENT_CREDIT from money received) — see
+    // supabase/migrations/0120_wallet_payment_channels.sql.
     // Bumping this pin is a deliberate act: it asserts the highest migration
     // number in the repository.
-    expect(maxNum).toBe(115);
+    expect(maxNum).toBe(121);
 
     // Verify rollback scripts exist for schema/data migrations in 0104–0109
     // (0107 is a pure column-privilege security lockdown and intentionally omits a rollback)

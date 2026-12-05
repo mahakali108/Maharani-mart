@@ -11,6 +11,9 @@ import type { ProductPackStockRow } from '@/components/admin/product-pack-stock-
 import { updateProductAction } from '@/lib/admin/products-actions';
 import { loadPackCosts, loadProductCost } from '@/lib/admin/cost-access';
 import { loadStockMap } from '@/lib/admin/catalog-data';
+import { getProductComplianceGate } from '@/lib/compliance/product-review-query';
+import { requireUser } from '@/lib/auth/session';
+import { ProductCompliancePanel } from '@/components/admin/product-compliance-panel';
 
 interface ProductDetail {
   id: string;
@@ -203,12 +206,24 @@ export default async function EditProductPage({ params: paramsPromise }: { param
 
   const boundUpdateAction = updateProductAction.bind(null, params.id);
 
+  // Publication is gated by an approved compliance review (0086). Load that
+  // gate so the page explains WHY a product is still a draft, instead of the
+  // active toggle failing with a database message and no context.
+  // Only a Super Admin can act on the review (0086 enforces this in the
+  // database too). Other roles get the page without the panel rather than a
+  // form that would fail on submit.
+  const viewer = await requireUser();
+  const complianceReport =
+    viewer?.role === 'super_admin' ? await getProductComplianceGate(params.id) : null;
+
 
   return (
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-semibold text-ink-950">{product!.name}</h1>
       </div>
+
+      {complianceReport ? <ProductCompliancePanel report={complianceReport} /> : null}
 
       <Card>
         <CardHeader>

@@ -22,7 +22,7 @@ import { uuid_ossp } from '@electric-sql/pglite/contrib/uuid_ossp';
 
 const MIGRATIONS_DIR = path.join(__dirname, '..', '..', 'supabase', 'migrations');
 
-const PLATFORM_STUB = `
+export const PLATFORM_STUB = `
 create role anon nologin;
 create role authenticated nologin;
 create role service_role nologin bypassrls;
@@ -86,7 +86,7 @@ $$;
 `;
 
 /** Extensions Supabase provides that PGlite cannot load (unused by tests). */
-function adaptMigration(sql: string): string {
+export function adaptMigration(sql: string): string {
   return sql.replace(/create extension if not exists "(pg_net|pg_cron)";/g, '');
 }
 

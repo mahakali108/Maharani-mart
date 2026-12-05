@@ -205,6 +205,7 @@ Returned session object (server-internal, never serialized raw):
 | Method | Path | Auth | Returns |
 | --- | --- | --- | --- |
 | `GET` | `/api/mobile/v1/health` | none | `{ status, database, serverTime, apiVersion }`; 503 `database_unavailable` when the DB probe fails; never echoes driver errors |
+| `GET` | `/api/mobile/v1/app-release` | none | `{ release, serverTime, downloadUrl }`; the published Android release (version, min-supported, update mode, size, SHA-256, public signing-certificate fingerprint, release notes) or `null`; never returns storage bucket/path; 503 `database_unavailable` on read failure; see `docs/APP_DISTRIBUTION_AND_UPDATES.md` |
 | `GET` | `/api/mobile/v1/session` | bearer | `{ user, retailer, access, navigation }` — the role-aware bootstrap the app uses after sign-in/restore |
 
 `GET /api/mobile/v1/session` response:

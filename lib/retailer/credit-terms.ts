@@ -111,7 +111,7 @@ export interface CreditDueDateInput {
   /** Frozen pre-ledger baseline in paisa (0 when none). */
   openingOutstandingPaise: number;
   accountCreatedAt: TimestampInput;
-  /** Net-N days, or null when the distributor has not set terms. */
+  /** Legacy Net-N days, or null. Payment terms are retired: the platform is never owed money. */
   termsDays: number | null;
   now: Date;
 }

@@ -4,6 +4,7 @@ import { gatherDashboardData } from '@/lib/admin/dashboard/data';
 import { parseDashboardRange } from '@/lib/admin/dashboard/range';
 import { dashboardVisibility } from '@/lib/admin/dashboard/visibility';
 import { DashboardView } from '@/components/admin/dashboard-view';
+import { UsageAlertBanner } from '@/components/admin/usage-alert-banner';
 
 export const dynamic = 'force-dynamic';
 
@@ -31,5 +32,10 @@ export default async function AdminDashboardPage({
   const supabase = (await createClient());
   const data = await gatherDashboardData(supabase, range);
 
-  return <DashboardView data={data} visibility={visibility} />;
+  return (
+    <>
+      {user.role === 'super_admin' ? <UsageAlertBanner /> : null}
+      <DashboardView data={data} visibility={visibility} />
+    </>
+  );
 }

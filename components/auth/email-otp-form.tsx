@@ -253,7 +253,7 @@ export function EmailOtpForm({ redirectTo }: { redirectTo?: string }) {
           <p className="text-center text-xs text-ink-500">
             Need help?{' '}
             <Link href="/login" className="font-medium text-primary-600 hover:text-primary-700">
-              Contact your distributor
+              Contact support
             </Link>
           </p>
         ) : null}

@@ -68,7 +68,7 @@ export async function adminReplyToTicketAction(
     await createInAppNotification({
       recipientId: ticket.retailer_id,
       title: `Support update on ${ticket.ticket_number}`,
-      body: 'Your distributor replied to your support ticket.',
+      body: 'Our support team replied to your support ticket.',
       linkUrl: `/retailer/support/${ticket.id}`,
     });
   } catch {

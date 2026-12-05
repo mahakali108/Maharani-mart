@@ -48,7 +48,7 @@ export default async function EditProfilePage() {
       <section className="rounded-2xl border border-sky-200 bg-sky-50 p-5">
         <h2 className="text-sm font-semibold text-slate-900">Verified service district &amp; area</h2>
         <p className="mt-2 break-words text-sm text-sky-700">{retailer?.areas ? serviceAreaLabel(retailer.areas) : 'Assignment unavailable'}</p>
-        <p className="mt-2 text-xs leading-5 text-slate-600">Your distributor manages this assignment. To correct it, <Link href="/retailer/support/new" className="font-medium underline">contact support</Link>. Delivery addresses can be edited separately in your address book.</p>
+        <p className="mt-2 text-xs leading-5 text-slate-600">Maha Bazar manages this assignment. To correct it, <Link href="/retailer/support/new" className="font-medium underline">contact support</Link>. Delivery addresses can be edited separately in your address book.</p>
       </section>
       <ShopProfileForm
         shopName={retailer?.shop_name ?? user.fullName}

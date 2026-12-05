@@ -13,7 +13,7 @@
  *      history, and credit/Net-N copy was removed from the current flow.
  */
 import { describe, expect, it } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import {
@@ -29,7 +29,7 @@ const read = (rel: string) => readFileSync(join(root, rel), 'utf8');
 
 const migration = read('supabase/migrations/0049_credit_payment_terms.sql');
 const walletActions = read('lib/admin/wallet-actions.ts');
-const termsForm = read('components/admin/wallet-terms-form.tsx');
+const channelMigration = read('supabase/migrations/0120_wallet_payment_channels.sql');
 const ledgerPage = read('app/retailer/account/ledger/page.tsx');
 const adminWalletPage = read('app/admin/wallets/[id]/page.tsx');
 
@@ -239,29 +239,39 @@ describe('migration 0049', () => {
   });
 });
 
-describe('admin surface', () => {
-  it('setPaymentTermsAction is permission-guarded and schema-validated', () => {
+describe('admin surface — settlement terms are retired', () => {
+  it('setPaymentTermsAction exists but refuses to write anything', () => {
+    // Net-15/Net-30 describes when the PLATFORM is owed money. In the
+    // single-seller model the customer pays Ajay General directly and the
+    // platform is never owed anything, so there is no schedule to set. The
+    // export survives only so a stale client gets a readable refusal.
     expect(walletActions).toContain('export async function setPaymentTermsAction');
-    // Legacy terms are an admin-only writer, like every other wallet mutation.
-    expect(walletActions).toContain("requirePermission('coins.manage')");
-    expect(walletActions).toContain('paymentTermsSchema');
+    expect(walletActions).not.toContain('paymentTermsSchema');
+    expect(walletActions).toMatch(/Payment terms are no longer used/);
+    // It must not touch the credit account at all.
+    expect(walletActions).not.toMatch(/payment_terms_days: paymentTermsDays/);
   });
 
-  it('persists only the terms (+ reason), never money', () => {
-    expect(walletActions).toMatch(/payment_terms_days: paymentTermsDays/);
-    expect(walletActions).not.toMatch(/payment_terms_days: paymentTermsDays[\s\S]{0,120}credit_limit_paise/);
+  it('no admin form can set terms any more', () => {
+    // The component is deleted, not merely unrendered — a form file that still
+    // exists is a capability waiting to be re-imported.
+    expect(existsSync(join(root, 'components/admin/wallet-terms-form.tsx'))).toBe(false);
+    expect(adminWalletPage).not.toContain('WalletTermsForm');
+    expect(adminWalletPage).not.toContain('Payment due');
   });
 
-  it('the form offers Net 15/30/60 presets and clear', () => {
-    expect(termsForm).toContain('[15, 30, 60]');
-    expect(termsForm).toContain('Clear');
-    expect(termsForm).toContain('setPaymentTermsAction');
+  it('migration 0120 makes the terms column unwritable', () => {
+    expect(channelMigration).toContain('forbid_payment_terms_writes');
+    expect(channelMigration).toContain('trg_forbid_payment_terms_writes');
+    expect(channelMigration).toMatch(/NO_PLATFORM_TERMS/);
   });
 
-  it('the admin wallet detail page shows derived due date + status', () => {
+  it('the admin wallet detail page keeps the derived due date readable as history', () => {
+    // History is not deleted: the page still computes what a due date WOULD
+    // have been, and states that there is nothing to compute it against now.
     expect(adminWalletPage).toContain('computeCreditDueDate');
-    expect(adminWalletPage).toContain('WalletTermsForm');
-    expect(adminWalletPage).toContain('Payment due');
+    expect(adminWalletPage).toMatch(/Payment terms — retired/);
+    expect(adminWalletPage).toMatch(/Historical only/);
   });
 });
 

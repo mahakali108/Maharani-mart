@@ -29,6 +29,7 @@ import { rupeesToPaise } from '@/lib/retailer/wallet';
 import { OrderStatusTimeline, type TrackedStatus, type StatusHistoryEntry } from '@/components/retailer/order-status-timeline';
 import { formatIndiaRelativeDateTime } from '@/lib/datetime/india';
 import { buildCanonicalProductName } from '@/lib/retailer/product-name';
+import { DIRECT_PAYMENT_DISCLOSURE } from '@/lib/orders/customer-status';
 
 type OrderStatus = 'pending' | 'confirmed' | 'processing' | 'packed' | 'dispatched' | 'delivered' | 'cancelled' | 'returned';
 
@@ -193,11 +194,27 @@ export default async function OrderDetailPage({
     <div className="space-y-5 sm:space-y-6">
       {searchParams.placed === '1' ? <CommerceSteps current={3} /> : null}
       {searchParams.placed === '1' ? (
-        <div className="flex items-start gap-3 rounded-2xl border border-mint-200 bg-mint-50 px-5 py-5 text-sm text-mint-800">
-          <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0" />
-          <div>
-            <p className="font-bold">Order placed successfully</p>
-            <p className="mt-0.5 text-xs">Your order is awaiting confirmation. Pricing, GST and coins were validated server-side.</p>
+        <div className="space-y-3">
+          <div className="flex items-start gap-3 rounded-2xl border border-mint-200 bg-mint-50 px-5 py-5 text-sm text-mint-800">
+            <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0" />
+            <div>
+              <p className="font-bold">Order placed successfully</p>
+              <p className="mt-0.5 text-xs">Your order is awaiting confirmation. Pricing, GST and coins were validated server-side.</p>
+            </div>
+          </div>
+          {/*
+            ORDER CONFIRMATION is one of the three places the payment disclosure
+            must appear (checkout, order confirmation, order details). A customer
+            who lands here straight from checkout must not have to hunt for who to
+            pay: Maha Bazar takes no payment, so the seller does.
+          */}
+          <div className="rounded-2xl border border-amber-200 bg-amber-50 px-5 py-4 text-xs text-amber-900">
+            <p className="font-semibold">{DIRECT_PAYMENT_DISCLOSURE.headline}</p>
+            <ul className="mt-1 list-disc space-y-0.5 pl-4">
+              {DIRECT_PAYMENT_DISCLOSURE.body.map((line) => (
+                <li key={line}>{line}</li>
+              ))}
+            </ul>
           </div>
         </div>
       ) : null}
@@ -380,6 +397,11 @@ export default async function OrderDetailPage({
                 <span className="text-slate-600">Method</span>
                 <span className="font-bold text-slate-900">{COIN_SYMBOL} Coins + cash on delivery</span>
               </div>
+              {/* The same disclosure the customer saw at checkout, repeated where
+                  they return to check the order. */}
+              <p className="text-[10px] leading-4 text-slate-500">
+                {DIRECT_PAYMENT_DISCLOSURE.headline} {DIRECT_PAYMENT_DISCLOSURE.body[1]}
+              </p>
               {retailer ? (
                 <>
                   <div className="flex items-center justify-between gap-3 border-t border-dashed border-slate-200 pt-2">

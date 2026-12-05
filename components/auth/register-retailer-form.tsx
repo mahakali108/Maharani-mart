@@ -76,7 +76,7 @@ export function RegisterRetailerForm({ areas, areasUnavailable = false }: { area
           <ServiceAreaSelect unavailable={areasUnavailable} areas={areas} error={state?.fieldErrors?.areaId} />
           {areas.length === 0 && !areasUnavailable ? (
             <p className="mt-1 text-xs text-ink-500">
-              Areas haven&apos;t been set up yet — contact the distributor to have your area added before registering.
+              Areas haven&apos;t been set up yet — contact support to have your area added before registering.
             </p>
           ) : null}
         </div>

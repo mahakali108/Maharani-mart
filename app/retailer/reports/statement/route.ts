@@ -12,7 +12,7 @@ import { iterateRetailerLedgerStatement, type WalletTransaction } from '@/lib/re
 
 const TX_LABELS: Record<WalletTransaction['transaction_type'], string> = {
   ORDER_DEBIT: 'Order spend',
-  PAYMENT_CREDIT: 'Payment received',
+  PAYMENT_CREDIT: 'Legacy payment credit (retired)',
   REFUND_CREDIT: 'Coins refunded',
   MANUAL_CREDIT: 'Coins added (manual)',
   MANUAL_DEBIT: 'Coins used (manual)',

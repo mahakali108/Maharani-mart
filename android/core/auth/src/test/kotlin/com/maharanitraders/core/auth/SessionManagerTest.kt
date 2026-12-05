@@ -18,6 +18,7 @@ import com.maharanitraders.core.network.dto.EmailOtpVerifyDto
 import com.maharanitraders.core.network.dto.AccessDto
 import com.maharanitraders.core.network.dto.AckDto
 import com.maharanitraders.core.network.dto.ApiEnvelope
+import com.maharanitraders.core.network.dto.AppReleasePayloadDto
 import com.maharanitraders.core.network.dto.AreasDto
 import com.maharanitraders.core.network.dto.AuthSessionDto
 import com.maharanitraders.core.network.dto.CatalogBrandsDto
@@ -1388,6 +1389,9 @@ class FakeMaharaniApi(
 
   override suspend fun health(): ApiEnvelope<HealthDto> =
     throw UnsupportedOperationException("health is not used by the session layer")
+
+  override suspend fun appRelease(): ApiEnvelope<AppReleasePayloadDto> =
+    throw UnsupportedOperationException("appRelease is not used by the session layer")
 
   /** When set, `session()` announces it has started and then waits for [Gate.release]. */
   var sessionGate: Gate? = null

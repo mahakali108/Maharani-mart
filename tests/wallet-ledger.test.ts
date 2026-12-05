@@ -238,10 +238,13 @@ describe('wallet idempotency', () => {
     expect(atomicOrder).toContain('public.check_and_debit_retailer_wallet(');
   });
 
-  it('payment uses pay: prefix and adjustment uses adj: prefix', () => {
+  it('adjustment uses the adj: prefix (the pay: prefix is gone with the payment path)', () => {
     const walletActions = read('lib/admin/wallet-actions.ts');
-    expect(walletActions).toContain("generateIdempotencyKey('pay'");
     expect(walletActions).toContain("generateIdempotencyKey('adj'");
+    // A `pay:` key belongs to the removed money->Coins path. Nothing may mint
+    // one again: the prefix is namespaced to a capability that no longer exists,
+    // so leaving it reachable would let a future writer re-create that history.
+    expect(walletActions).not.toContain("generateIdempotencyKey('pay'");
     // Reversals use a deterministic key (not a random timestamp) so a retried
     // reversal can never double-insert.
     expect(walletActions).toContain("rpc('reverse_manual_wallet_adjustment'");
@@ -354,10 +357,27 @@ describe('wallet admin authorization', () => {
     const walletActions = read('lib/admin/wallet-actions.ts');
     expect(walletActions).toContain("requirePermission('coins.manage')");
     expect(walletActions).not.toContain("requirePermission('retailers.edit')");
-    // Every money-moving action in the file is guarded.
-    const guards = walletActions.match(/requirePermission\('coins\.manage'\)/g) ?? [];
-    const mutations = walletActions.match(/export async function \w+Action/g) ?? [];
+    // Every REMAINING money-moving action in the file is guarded. Two exports
+    // are deliberately unguarded refusing stubs (recordPaymentAction,
+    // setPaymentTermsAction): they can do nothing, so a guard would be cosmetic,
+    // and asserting a guard on them would hide the fact that they are inert.
+    const stubs = ['recordPaymentAction', 'setPaymentTermsAction'];
+    const guardedCode = walletActions.replace(
+      /export async function (recordPaymentAction|setPaymentTermsAction)[\s\S]*?\n\}/g,
+      ''
+    );
+    const guards = guardedCode.match(/requirePermission\('coins\.manage'\)/g) ?? [];
+    const mutations = guardedCode.match(/export async function \w+Action/g) ?? [];
+    expect(mutations.length).toBeGreaterThan(0);
     expect(guards.length).toBe(mutations.length);
+
+    // And the stubs really are inert: no permission, no client, no write.
+    for (const name of stubs) {
+      const body = walletActions.match(new RegExp(`export async function ${name}[\\s\\S]*?\\n\\}`))?.[0] ?? '';
+      expect(body, name).not.toContain('createClient');
+      expect(body, name).not.toContain('.insert(');
+      expect(body, name).not.toContain('requirePermission');
+    }
 
     const perms = read('lib/permissions/permissions.ts');
     const roleBlock = (role: string) => {

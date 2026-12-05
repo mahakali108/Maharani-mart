@@ -1,20 +1,29 @@
 'use server';
 
 /**
- * Admin collection verification actions (Phase 4).
+ * Admin controls over `payment_collections` — HISTORY AND REJECTION ONLY.
  *
- * The payment_collections approval queue is the real meaning of
- * "verification": a pending collection is field cash that has NOT yet been
- * confirmed by finance. Verification:
- *   1. writes the PAYMENT_CREDIT row (the coin top-up) into retailer_wallet_ledger with the
- *      deterministic idempotency key `collection:<collectionId>` (retry-safe),
- *   2. links that ledger entry back via payment_collections.ledger_entry_id,
- *   3. flips the status to `verified`.
- * Rejection records the reason in notes and adds no coins.
+ * What this file used to do, and why it no longer may:
+ *   `verifyCollectionAction` wrote a `PAYMENT_CREDIT` into
+ *   `retailer_wallet_ledger` (idempotency key `collection:<id>`) and flipped the
+ *   collection to `verified`. Because a coin balance is
+ *   `funding_paise - outstanding_paise`, and a credit reduces `outstanding`,
+ *   verifying a collection RESTORED spendable Coins. The platform therefore
+ *   received a customer's money and paid for the customer's next discount.
+ *   The single-seller model says the customer pays Ajay General directly and
+ *   Maha Bazar collects nothing, so that path had to go.
  *
- * Admins recording payments directly still use recordPaymentAction
- * (lib/admin/wallet-actions.ts) — that path credits the wallet immediately
- * and is unaffected.
+ * What remains:
+ *   * `rejectCollectionAction` — a rejection credits nothing and adds nothing.
+ *     It exists so a queue that already contains pending rows can still be
+ *     cleared honestly rather than left looking actionable forever. Migration
+ *     0120 constrains the database write to a rejection-only transition.
+ *   * `verifyCollectionAction` — a refusing stub, so the admin UI and any stale
+ *     client get a readable answer instead of a raw policy denial.
+ *
+ * The removed path is replaced, for the real business need, by recording that
+ * the SELLER received the payment (an attestation that holds no balance):
+ * see `order_payment_confirmations`.
  */
 
 import { revalidatePath } from 'next/cache';
@@ -55,103 +64,27 @@ function revalidateCollectionPaths(retailerId: string) {
   revalidatePath('/salesman/collections');
 }
 
-/** Verify a pending collection and add the collected coins to the shop. */
-export async function verifyCollectionAction(collectionId: string): Promise<CollectionVerifyResult> {
-  const user = await requireUser();
-  if (!can(user.role, 'collections.verify')) {
-    return { error: 'Only finance/admin can verify collections.' };
-  }
-
-  const supabase = (await createClient());
-  const found = await fetchCollection(supabase, collectionId);
-  if ('error' in found) return { error: found.error };
-  const collection = found;
-
-  if (collection.status === 'verified') return { success: true, message: 'Already verified.' };
-  if (collection.status !== 'pending') {
-    return { error: `This collection was already ${collection.status}.` };
-  }
-
-  // 1. Add the coins — idempotent on `collection:<id>`.
-  const { data: account } = await supabase
-    .from('retailer_credit_accounts')
-    .select('id')
-    .eq('retailer_id', collection.retailer_id)
-    .maybeSingle<{ id: string }>();
-
-  const { data: ledgerEntry, error: ledgerError } = await supabase
-    .from('retailer_wallet_ledger')
-    .insert({
-      retailer_id: collection.retailer_id,
-      account_id: account?.id ?? null,
-      transaction_type: 'PAYMENT_CREDIT',
-      amount_paise: collection.amount_paise,
-      direction: 'credit',
-      reference_type: 'collection',
-      reference_id: collection.id,
-      description: `Collection verified: ₹${(collection.amount_paise / 100).toFixed(2)} via ${collection.method}`,
-      reason: `Field collection (${collection.method}) verified by finance`,
-      created_by: user.id,
-      idempotency_key: `collection:${collection.id}`,
-      metadata: { collection_id: collection.id },
-    } as never)
-    .select('id')
-    .maybeSingle<{ id: string }>();
-
-  if (ledgerError) {
-    if (ledgerError.code === '23505') {
-      // A retried verification with the same key — the coins are already
-      // exists; link it instead of failing.
-      const { data: existing } = await supabase
-        .from('retailer_wallet_ledger')
-        .select('id')
-        .eq('idempotency_key', `collection:${collection.id}`)
-        .maybeSingle<{ id: string }>();
-      if (existing) {
-        const { data: relinked } = await supabase
-          .from('payment_collections')
-          .update({
-            status: 'verified',
-            verified_by: user.id,
-            verified_at: new Date().toISOString(),
-            ledger_entry_id: existing.id,
-          } as never)
-          .eq('id', collection.id)
-          .eq('status', 'pending')
-          .select('id')
-          .maybeSingle<{ id: string }>();
-        if (relinked) {
-          revalidateCollectionPaths(collection.retailer_id);
-          return { success: true, message: 'Collection verified (coins already added).' };
-        }
-        return { error: 'This collection changed while verifying — refresh and try again.' };
-      }
-    }
-    return { error: ledgerError.message };
-  }
-
-  // 2. Flip the collection to verified and link the ledger entry. The
-  // .eq('status','pending') guard makes a double-click verify impossible;
-  // the returned row proves the claim landed.
-  const { data: claimed, error: updateError } = await supabase
-    .from('payment_collections')
-    .update({
-      status: 'verified',
-      verified_by: user.id,
-      verified_at: new Date().toISOString(),
-      ledger_entry_id: ledgerEntry?.id ?? null,
-    } as never)
-    .eq('id', collection.id)
-    .eq('status', 'pending')
-    .select('id')
-    .maybeSingle<{ id: string }>();
-  if (updateError) return { error: updateError.message };
-  if (!claimed) return { error: 'This collection was verified or rejected concurrently — refresh the queue.' };
-
-  revalidateCollectionPaths(collection.retailer_id);
+/**
+ * REMOVED in the single-seller model: verifying a collection.
+ *
+ * Verification wrote a `PAYMENT_CREDIT` (idempotency key `collection:<id>`), which
+ * reduced the shop's `outstanding` and therefore RESTORED spendable Coins. That
+ * made the platform the collector of customer money and the funder of the
+ * discount on the next order — the exact contradiction the business model
+ * forbids: the customer pays Ajay General directly and Maha Bazar receives
+ * nothing.
+ *
+ * Kept as a refusing stub so the admin queue and any stale client get a clear
+ * answer rather than a raw RLS denial. Migration 0120 closes the write path as
+ * well (`forbid_collection_verification` + `forbid_payment_credit_entries`), so
+ * this is a courtesy, not the control.
+ */
+/* eslint-disable-next-line @typescript-eslint/no-unused-vars -- the parameter is
+   the retired signature; it is unused because the function must do nothing. */
+export async function verifyCollectionAction(_collectionId: string): Promise<CollectionVerifyResult> {
   return {
-    success: true,
-    message: `Collection verified — ₹${(collection.amount_paise / 100).toLocaleString('en-IN', { maximumFractionDigits: 2 })} credited to the retailer's wallet.`,
+    error:
+      'Verifying a collection is no longer possible: Maha Bazar never collects customer payments, so there is nothing to verify and no coins to credit. Ask Ajay General to confirm the customer paid them directly.',
   };
 }
 

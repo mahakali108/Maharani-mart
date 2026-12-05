@@ -87,7 +87,9 @@ export async function getAcceptanceStatus(audience: AcceptanceAudience): Promise
 export async function acceptLegalDocumentsAction(formData: FormData): Promise<void> {
   await requireUser();
   const audience = formData.get('audience');
-  if (audience !== 'retailer' && audience !== 'seller') return;
+  // Only retailer acceptance exists. There is no seller onboarding to accept
+  // terms for: the single seller is the business itself (migrations 0110/0118).
+  if (audience !== 'retailer') return;
   if (formData.get('confirm') !== 'on') return;
   const supabase = await createClient();
   const required = baseRequiredDocuments(audience);
@@ -96,7 +98,7 @@ export async function acceptLegalDocumentsAction(formData: FormData): Promise<vo
     const { error } = await supabase.rpc('record_legal_acceptance' as never, {
       p_document_key: document.key,
       p_document_version: document.version,
-      p_context: audience === 'seller' ? 'seller_onboarding' : 'account',
+      p_context: 'account',
     } as never);
     if (error) {
       // LEGAL_VERSION_NOT_CURRENT (0098): the published version moved on while the

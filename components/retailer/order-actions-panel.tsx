@@ -38,7 +38,7 @@ export function RetailerOrderActions({ orderId, status }: { orderId: string; sta
       if ('error' in result && result.error) setError(result.error);
       else {
         setShowReturnForm(false);
-        setNotice('Return request submitted. Your distributor will review it.');
+        setNotice('Return request submitted. Support will review it.');
         router.refresh();
       }
     });

@@ -178,18 +178,18 @@ export default async function SupportTicketDetailPage({ params: paramsPromise }:
         {messages.map((message) => {
           const isMine = message.author_id === user.id;
           const name = isMine ? 'You' : (authorNames.get(message.author_id) ?? 'Support');
-          const isDistributor = !isMine;
+          const isSupportTeam = !isMine;
           return (
             <article
               key={message.id}
               className={`rounded-2xl border p-4 shadow-sm ${
-                isDistributor ? 'border-primary-100 bg-primary-50/40' : 'border-slate-200 bg-white'
+                isSupportTeam ? 'border-primary-100 bg-primary-50/40' : 'border-slate-200 bg-white'
               }`}
             >
               <div className="flex items-center gap-2.5">
                 <span
                   className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${
-                    isDistributor ? 'bg-primary-600 text-white' : 'bg-slate-200 text-slate-600'
+                    isSupportTeam ? 'bg-primary-600 text-white' : 'bg-slate-200 text-slate-600'
                   }`}
                 >
                   <UserRound className="h-4 w-4" aria-hidden="true" />
@@ -197,7 +197,7 @@ export default async function SupportTicketDetailPage({ params: paramsPromise }:
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-xs font-bold text-slate-900">
                     {name}
-                    {isDistributor ? <span className="ml-1.5 rounded-full bg-primary-100 px-2 py-0.5 text-[8px] font-bold uppercase tracking-wider text-primary-700">Distributor</span> : null}
+                    {isSupportTeam ? <span className="ml-1.5 rounded-full bg-primary-100 px-2 py-0.5 text-[8px] font-bold uppercase tracking-wider text-primary-700">Support</span> : null}
                   </p>
                   <p className="text-[9px] text-slate-400">{formatIndiaRelativeDateTime(message.created_at)}</p>
                 </div>
@@ -223,7 +223,7 @@ export default async function SupportTicketDetailPage({ params: paramsPromise }:
             </p>
             <p className="mt-1 text-[11px] leading-4 text-slate-500">
               {ticket.status === 'resolved'
-                ? 'If something is still not right, raise a new ticket and reference this number — the distributor keeps the full history.'
+                ? 'If something is still not right, raise a new ticket and reference this number — support keeps the full history.'
                 : 'No further replies can be added. Raise a new ticket for any fresh issue.'}
             </p>
             <Link

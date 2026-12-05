@@ -14,16 +14,6 @@ const setLimitSchema = z.object({
   overdueLimitRupees: z.number().min(0).max(10000000).optional(),
 });
 
-const paymentSchema = z.object({
-  retailerId: z.string().uuid(),
-  amountRupees: z.number().min(0.01).max(10000000),
-  paymentMethod: z.enum(['cash', 'bank_transfer', 'upi', 'cheque', 'other']),
-  paymentDate: z.string().min(1),
-  referenceNumber: z.string().max(100).optional(),
-  notes: z.string().max(500).optional(),
-  idempotencyKey: z.string().max(100).optional(),
-});
-
 const adjustmentSchema = z.object({
   retailerId: z.string().uuid(),
   amountRupees: z.number().min(0.01).max(10000000),
@@ -121,80 +111,45 @@ export async function setCreditLimitAction(
   return { success: true, message: `Coin funding set to ₹${creditLimitRupees.toFixed(2)}` };
 }
 
+/**
+ * REMOVED in the single-seller model: recording a payment against the shop.
+ *
+ * This action inserted a `PAYMENT_CREDIT` into `retailer_wallet_ledger`, which
+ * reduces `outstanding`, which in turn RESTORES spendable Coins
+ * (`balance = funding - outstanding`). It was the platform's largest
+ * money->Coins channel, and the admin UI labelled it "Add coins (record a
+ * top-up)" — describing Coins as a payment balance, which the business model
+ * forbids: the customer pays Ajay General directly and Maha Bazar receives
+ * nothing.
+ *
+ * It is kept as a refusing stub, rather than deleted, for two reasons:
+ *   * any stale client bundle still calling it gets a clear message instead of a
+ *     database error, and
+ *   * migration 0120 now rejects the underlying write anyway, so leaving a
+ *     dead-but-correct signature documents that the capability was closed on
+ *     purpose rather than forgotten.
+ *
+ * Promotional adjustments (`recordAdjustmentAction` below) remain: they are the
+ * supported way to make a goodwill coin grant, they carry a mandatory reason,
+ * and they are explicitly not a payment.
+ */
+/* eslint-disable @typescript-eslint/no-unused-vars -- the parameters are the
+   RETIRED signature: they are kept so the refusal still type-checks for callers
+   that have not been updated yet, and they are deliberately unused because the
+   function must not touch anything. */
 export async function recordPaymentAction(
-  retailerId: string,
-  amountRupees: number,
-  paymentMethod: 'cash' | 'bank_transfer' | 'upi' | 'cheque' | 'other',
-  paymentDate: string,
-  referenceNumber?: string,
-  notes?: string,
-  idempotencyKey?: string
+  _retailerId: string,
+  _amountRupees: number,
+  _paymentMethod?: unknown,
+  _paymentDate?: string,
+  _referenceNumber?: string,
+  _notes?: string,
+  _idempotencyKey?: string
 ): Promise<WalletActionResult> {
-  await requirePermission('coins.manage');
-  const parsed = paymentSchema.safeParse({
-    retailerId,
-    amountRupees,
-    paymentMethod,
-    paymentDate,
-    referenceNumber,
-    notes,
-    idempotencyKey,
-  });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid payment data.' };
-
-  const supabase = (await createClient());
-  const user = await supabase.auth.getUser();
-  const userId = user.data.user?.id;
-  if (!userId) return { error: 'Not authenticated.' };
-
-  const amountPaise = rupeesToPaise(amountRupees);
-  const key = idempotencyKey || generateIdempotencyKey('pay', retailerId);
-
-  // Idempotency check
-  const { data: existing } = await supabase
-    .from('retailer_wallet_ledger')
-    .select('id')
-    .eq('idempotency_key', key)
-    .maybeSingle<{ id: string }>();
-  if (existing) return { error: 'Duplicate payment submission detected. This payment was already recorded.' };
-
-  const { data: account } = await supabase
-    .from('retailer_credit_accounts')
-    .select('id')
-    .eq('retailer_id', retailerId)
-    .maybeSingle<{ id: string }>();
-
-  const { error } = await supabase.from('retailer_wallet_ledger').insert({
-    retailer_id: retailerId,
-    account_id: account?.id ?? null,
-    transaction_type: 'PAYMENT_CREDIT',
-    amount_paise: amountPaise,
-    direction: 'credit',
-    reference_type: 'payment',
-    description: `Payment received: ₹${amountRupees.toFixed(2)} via ${paymentMethod}`,
-    reason: `Payment ${paymentMethod}${referenceNumber ? ` ref ${referenceNumber}` : ''}`,
-    created_by: userId,
-    notes: notes ?? null,
-    idempotency_key: key,
-    metadata: {
-      payment_method: paymentMethod,
-      payment_date: paymentDate,
-      reference_number: referenceNumber ?? null,
-    },
-  } as never);
-
-  if (error) {
-    if (error.message.includes('duplicate') || error.code === '23505') {
-      return { error: 'Duplicate payment — this transaction already exists.' };
-    }
-    return { error: error.message };
-  }
-
-  revalidatePath(`/admin/retailers/${retailerId}`);
-  revalidatePath(`/admin/wallets`);
-  revalidatePath(`/admin/wallets/${retailerId}`);
-  revalidatePath(`/retailer/account/ledger`);
-  return { success: true, message: `Payment of ₹${amountRupees.toFixed(2)} recorded.` };
+  return {
+    error:
+      'Recording a payment against a shop is no longer supported: customers pay the seller directly and Maha Bazar collects no money. To give a promotional coin grant, use an adjustment (reason required).',
+  };
 }
 
 export async function recordAdjustmentAction(
@@ -293,76 +248,26 @@ export async function reverseTransactionAction(
   return { success: true, message: 'Manual adjustment reversed.' };
 }
 
-const paymentTermsSchema = z.object({
-  retailerId: z.string().uuid(),
-  /** Net-N days; null clears the terms (returns to "not set"). */
-  paymentTermsDays: z.number().int().min(0).max(365).nullable(),
-  reason: z.string().min(5).max(500),
-});
-
 /**
- * Sets (or clears) a retailer's credit payment terms — Net-15 / Net-30 / …
- * Terms are metadata on the credit account (migration 0049); the due date is
- * derived in the app from the oldest still-outstanding ledger debit, so no
- * ledger row is ever rewritten. Admin-only (RLS 0029 + this guard).
+ * REMOVED in the single-seller model: net-15/net-30 settlement terms.
+ *
+ * Payment terms describe when the platform is owed money. Maha Bazar is never
+ * owed money — the customer pays Ajay General — so there is no due date to
+ * compute and no receivable to schedule. Migration 0120 makes
+ * `retailer_credit_accounts.payment_terms_days` unwritable so this cannot be
+ * reintroduced through a data path either.
+ *
+ * Kept as a refusing stub so the (now-removed) admin form and any stale client
+ * get an honest message instead of a silent no-op.
  */
 export async function setPaymentTermsAction(
-  retailerId: string,
-  paymentTermsDays: number | null,
-  reason: string
+  _retailerId: string,
+  _paymentTermsDays: number | null,
+  _reason: string
 ): Promise<WalletActionResult> {
-  // Same permission as setCreditLimitAction — the RLS write policy on the
-  // credit account is is_admin_or_above(), so the app-level guard matches it
-  // (staff cannot write credit terms, exactly like they cannot write limits).
-  await requirePermission('coins.manage');
-  const parsed = paymentTermsSchema.safeParse({ retailerId, paymentTermsDays, reason });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
-
-  const supabase = (await createClient());
-  const { data: authData } = await supabase.auth.getUser();
-  const userId = authData?.user?.id;
-  if (!userId) return { error: 'Not authenticated.' };
-
-  const { data: existing } = await supabase
-    .from('retailer_credit_accounts')
-    .select('id')
-    .eq('retailer_id', retailerId)
-    .maybeSingle<{ id: string }>();
-
-  if (existing) {
-    const { error } = await supabase
-      .from('retailer_credit_accounts')
-      .update({
-        payment_terms_days: paymentTermsDays,
-        updated_by: userId,
-        notes: reason,
-      } as never)
-      .eq('id', existing.id);
-    if (error) return { error: error.message };
-  } else {
-    // No credit account row yet (limit never set) — create a minimal one so
-    // the terms still persist; the limit stays 0 until an admin sets it.
-    const { error } = await supabase
-      .from('retailer_credit_accounts')
-      .insert({
-        retailer_id: retailerId,
-        credit_limit_paise: 0,
-        payment_terms_days: paymentTermsDays,
-        created_by: userId,
-        updated_by: userId,
-        notes: reason,
-      } as never);
-    if (error) return { error: error.message };
-  }
-
-  revalidatePath(`/admin/wallets/${retailerId}`);
-  revalidatePath(`/admin/retailers/${retailerId}`);
-  revalidatePath(`/retailer/account/ledger`);
   return {
-    success: true,
-    message:
-      paymentTermsDays === null
-        ? 'Payment terms cleared.'
-        : `Payment terms set to Net ${paymentTermsDays} days.`,
+    error:
+      'Payment terms are no longer used: Maha Bazar does not extend credit or collect payments. The customer pays Ajay General directly.',
   };
 }
+/* eslint-enable @typescript-eslint/no-unused-vars */

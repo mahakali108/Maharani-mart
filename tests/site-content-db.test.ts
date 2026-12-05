@@ -299,10 +299,16 @@ describe('0104/0105 website content management (PostgreSQL 16)', () => {
       `select count(*)::text as n from public.legal_document_current_versions where document_key = 'suspension-termination'`);
     expect(after.rows[0]!.n, 'a plain publish must not create an acceptance requirement').toBe('0');
 
-    // The registry still holds exactly the one document the platform enforces.
+    // A plain publish must not ADD a registry row. The registry already holds the
+    // documents the platform enforces: 0098 registered the seller agreement, and
+    // 0119 registered the two documents the single-seller model reworded. The
+    // assertion is that this set is unchanged by publishing suspension-termination.
     const registry = await db.query<{ document_key: string }>(
       `select document_key from public.legal_document_current_versions order by 1`);
-    expect(registry.rows.map((row) => row.document_key)).toEqual(['seller-agreement']);
+    expect(registry.rows.map((row) => row.document_key)).toEqual([
+      'marketplace-disclaimer',
+      'seller-agreement',
+    ]);
   });
 
   it('registers a version only when the explicit opt-in is used, and then enforces it', async () => {

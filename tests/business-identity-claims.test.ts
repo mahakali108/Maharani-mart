@@ -237,7 +237,7 @@ describe('brand and business identities stay separate', () => {
     }
     const emails = [...seed.matchAll(/[\w.+-]+@[\w-]+\.[\w.]+/g)].map((m) => m[0]);
     for (const email of new Set(emails)) {
-      expect(['adinathsahu8987@gmail.com'], `unexpected email ${email}`).toContain(email);
+      expect(['maakalienterprisesb2b@gmail.com'], `unexpected email ${email}`).toContain(email);
     }
   });
 
@@ -289,7 +289,7 @@ describe('statutory disclosures are preserved', () => {
       'Customer-facing app: Maha Bazar by Maharani',
       'AJAY GENERAL is the legal seller and invoice issuer',
       '8987023959',
-      'adinathsahu8987@gmail.com',
+      'maakalienterprisesb2b@gmail.com',
     ]) {
       expect(seed, approved).toContain(approved);
     }

@@ -144,7 +144,7 @@ export function AccountRequestsCard({ hasDeletionRequest }: { hasDeletionRequest
         <h2 className="text-sm font-bold text-slate-900">Account requests</h2>
       </div>
       <p className="mt-2 text-[11px] leading-4 text-slate-500">
-        Requests are reviewed by the distributor team — nothing changes automatically. Your orders, ledger and invoices stay
+        Requests are reviewed by the Maha Bazar team — nothing changes automatically. Your orders, ledger and invoices stay
         available until a request is completed.
       </p>
       <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">

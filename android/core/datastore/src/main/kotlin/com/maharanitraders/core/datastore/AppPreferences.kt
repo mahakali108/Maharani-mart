@@ -138,6 +138,34 @@ class AppPreferences @Inject constructor(
     store.putBoolean(KEY_NOTIFICATION_PROMPT_SHOWN, true)
   }
 
+  // -------------------------------------------------------------------------
+  // App-update state (device-level, non-sensitive). Kept across sign-out:
+  // an update is a property of the installed APK, not of the signed-in user.
+  // -------------------------------------------------------------------------
+
+  /** Epoch millis of the last successful update check (throttle). */
+  suspend fun lastUpdateCheckAt(): Long? = store.getLong(KEY_LAST_UPDATE_CHECK_AT)
+
+  suspend fun recordUpdateCheck(atEpochMillis: Long) {
+    store.putLong(KEY_LAST_UPDATE_CHECK_AT, atEpochMillis)
+  }
+
+  /** Version the user explicitly dismissed with "Later" (optional/recommended). */
+  suspend fun dismissedUpdateVersion(): Int? =
+    store.getLong(KEY_DISMISSED_UPDATE_VERSION)?.toInt()
+
+  suspend fun dismissUpdateVersion(versionCode: Int) {
+    store.putLong(KEY_DISMISSED_UPDATE_VERSION, versionCode.toLong())
+  }
+
+  /** Last version for which an update prompt was shown (no repeated prompts). */
+  suspend fun lastPromptedUpdateVersion(): Int? =
+    store.getLong(KEY_LAST_PROMPTED_UPDATE_VERSION)?.toInt()
+
+  suspend fun recordUpdatePrompt(versionCode: Int) {
+    store.putLong(KEY_LAST_PROMPTED_UPDATE_VERSION, versionCode.toLong())
+  }
+
   /** Clears session-scoped state on sign-out or before accepting a fresh login. */
   suspend fun clearSessionScoped() {
     store.remove(KEY_LAST_SESSION_SYNC_AT)
@@ -159,5 +187,8 @@ class AppPreferences @Inject constructor(
     private const val KEY_THEME_MODE = "ui_theme_mode"
     private const val KEY_LANGUAGE_CODE = "ui_language_code"
     private const val KEY_ONBOARDING_COMPLETED = "ui_onboarding_completed"
+    private const val KEY_LAST_UPDATE_CHECK_AT = "app_update_last_check_at"
+    private const val KEY_DISMISSED_UPDATE_VERSION = "app_update_dismissed_version"
+    private const val KEY_LAST_PROMPTED_UPDATE_VERSION = "app_update_last_prompted_version"
   }
 }

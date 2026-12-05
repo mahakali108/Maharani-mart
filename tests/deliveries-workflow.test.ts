@@ -590,14 +590,21 @@ describe('dispatch → delivery → collection chain', () => {
     expect(deliverySrc.indexOf('Order partially delivered')).toBeGreaterThan(deliverySrc.indexOf('rpc(COMPLETE_DELIVERY_RPC'));
   });
 
-  it('step 4 — a collection is recorded pending, scoped to the salesman\u2019s retailer', () => {
-    expect(salesmanActions).toContain("status: 'pending'");
-    expect(salesmanActions).toContain('retailers assigned to you');
+  it('step 4 — collection recording is CLOSED (the platform takes no money)', () => {
+    // This step used to assert a pending collection row scoped to the salesman.
+    // That chain made the platform the collector of customer money, which the
+    // single-seller model forbids, so the assertion is now that the capability
+    // is gone rather than merely discouraged. A regression must fail here.
+    expect(salesmanActions).toMatch(/Maha Bazar does not collect customer payments/);
+    expect(salesmanActions).not.toContain("status: 'pending'");
   });
 
-  it('step 5 — only verification credits the wallet, and it links the ledger entry', () => {
-    expect(adminActions).toContain("'PAYMENT_CREDIT'");
-    expect(adminActions).toContain('ledger_entry_id: ledgerEntry?.id ?? null');
+  it('step 5 — nothing credits the wallet from a collection any more', () => {
+    expect(adminActions).not.toContain("'PAYMENT_CREDIT'");
+    expect(adminActions).not.toContain('ledger_entry_id: ledgerEntry');
+    // The money flow ends with the SELLER being paid, which the platform only
+    // records as an attestation (order_payment_confirmations), not a balance.
+    expect(adminActions).toMatch(/verifyCollectionAction[\s\S]{0,400}no longer possible/);
   });
 
   it('the retailer OTP notification and the completion summary link to the retailer delivery record', () => {

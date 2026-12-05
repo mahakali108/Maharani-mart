@@ -36,10 +36,23 @@ describe('legal document registry', () => {
     }
   });
 
-  it('keeps the seller agreement required for sellers', () => {
-    expect(REQUIRED_ACCEPTANCE.seller).toContain('seller-agreement');
-    expect(REQUIRED_ACCEPTANCE.seller).toContain('prohibited-products');
+  it('requires acceptance only from retailers, because no seller can register', () => {
+    // The single-seller model: there is no seller onboarding, so there is no
+    // seller acceptance flow. Asserting the ABSENCE is the point — adding a
+    // `seller` audience back would re-open a path this business model removed.
+    expect(Object.keys(REQUIRED_ACCEPTANCE)).toEqual(['retailer']);
     expect(REQUIRED_ACCEPTANCE.retailer).toEqual(['terms', 'privacy', 'retailer-terms']);
+  });
+
+  it('keeps the retired seller agreement readable as a public explanation', () => {
+    // The document still exists (old links and acceptance records point at it),
+    // but it now explains why there is no seller programme rather than offering
+    // one, and it is written for everyone rather than for sellers.
+    const doc = legalDocumentByKey('seller-agreement');
+    expect(doc).toBeDefined();
+    expect(doc!.audience).toBe('everyone');
+    expect(doc!.summary).toMatch(/no seller (agreement|programme)/i);
+    expect(POLICY_CONTENT['seller-agreement']!.intro).toMatch(/not published/i);
   });
 
   it('still contains no invented GSTIN or absolute claim in the starter wording', () => {
@@ -48,8 +61,13 @@ describe('legal document registry', () => {
     expect(all).not.toMatch(/100% (secure|safe|genuine|compliant)|fully compliant|guaranteed? delivery|bank-grade/i);
   });
 
-  it('keeps the no-food and invitation-only seller rules in the starter wording', () => {
+  it('keeps the no-food rule and states there is no seller programme', () => {
     expect(JSON.stringify(POLICY_CONTENT['prohibited-products'])).toMatch(/Food and drink of any kind/);
-    expect(JSON.stringify(POLICY_CONTENT['seller-agreement'])).toMatch(/invitation issued by the Super Admin/);
+    // The old wording said selling was "by invitation only". That still implies a
+    // seller programme exists, which it does not: the single-seller model allows
+    // no seller registration at all. The wording must say so plainly.
+    const agreement = JSON.stringify(POLICY_CONTENT['seller-agreement']);
+    expect(agreement).toMatch(/no other seller can register/i);
+    expect(agreement).not.toMatch(/invitation issued by the Super Admin/);
   });
 });

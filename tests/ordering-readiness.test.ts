@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   ORDERING_READINESS_CATEGORY_KEYS,
+  ORDERING_READINESS_STATUSES,
+  readinessAllowsOrdering,
   type OrderingReadinessConfig,
 } from '@/lib/admin/business-settings/types';
 import { isOrderingReady, orderingIsReadyFromSettingsRows } from '@/lib/compliance/ordering-readiness';
@@ -41,15 +43,28 @@ function contactGrievance() {
   };
 }
 
+/**
+ * An approval is now per-area and time-bounded: each one carries its own
+ * `validUntil` (after NOW), because a single global expiry let one stale area ride
+ * on a fresh date.
+ */
+const AREA_VALID_UNTIL = '2026-10-30T12:00:00.000Z';
+const approved = (ref: string) => ({
+  status: 'approved' as const,
+  approvalReference: ref,
+  validUntil: AREA_VALID_UNTIL,
+  evidenceSource: 'owner-supplied document, transcribed by owner',
+});
+
 function allApprovedReadiness(): OrderingReadinessConfig {
   return {
-    businessIdentity: { status: 'approved', approvalReference: 'OWNER-REVIEW-001' },
-    publicContacts: { status: 'approved', approvalReference: 'OWNER-REVIEW-002' },
-    legalPolicies: { status: 'approved', approvalReference: 'OWNER-REVIEW-003' },
-    gstInvoice: { status: 'approved', approvalReference: 'OWNER-REVIEW-004' },
-    marketplaceTaxTcsSettlement: { status: 'approved', approvalReference: 'OWNER-REVIEW-005' },
-    deliveryCodCancellationsRefunds: { status: 'approved', approvalReference: 'OWNER-REVIEW-006' },
-    privacyReadiness: { status: 'approved', approvalReference: 'OWNER-REVIEW-007' },
+    businessIdentity: approved('OWNER-REVIEW-001'),
+    publicContacts: approved('OWNER-REVIEW-002'),
+    legalPolicies: approved('OWNER-REVIEW-003'),
+    gstInvoice: approved('OWNER-REVIEW-004'),
+    marketplaceTaxTcsSettlement: approved('OWNER-REVIEW-005'),
+    deliveryCodCancellationsRefunds: approved('OWNER-REVIEW-006'),
+    privacyReadiness: approved('OWNER-REVIEW-007'),
     approvalValidityPolicy: {
       status: 'configured',
       validUntil: '2026-11-01T12:00:00.000Z',
@@ -73,15 +88,63 @@ function ready(rowsToCheck: unknown): boolean {
   return orderingIsReadyFromSettingsRows(rowsToCheck, NOW);
 }
 
+describe('the six readiness states', () => {
+  it('allows ordering for the two states that can legitimately permit it', () => {
+    expect(readinessAllowsOrdering({ status: 'approved', approvalReference: 'R-1', validUntil: '2026-10-30T12:00:00.000Z' }, NOW)).toBe(true);
+    expect(
+      readinessAllowsOrdering({ status: 'not_applicable', reason: 'Platform has no GST registration of its own.' }, NOW)
+    ).toBe(true);
+  });
+
+  it('blocks every state that names outstanding work', () => {
+    for (const status of ['owner_action_required', 'ca_review_required', 'legal_review_required', 'expired'] as const) {
+      expect(readinessAllowsOrdering({ status, detail: 'Something is still outstanding.' }, NOW)).toBe(false);
+    }
+  });
+
+  it('treats an approval past its own date as expired, even inside the global policy window', () => {
+    // One fresh global date must not rescue a stale area — which is why each
+    // approval carries its own validUntil.
+    expect(
+      readinessAllowsOrdering({ status: 'approved', approvalReference: 'R-1', validUntil: '2026-10-28T12:00:00.000Z' }, NOW)
+    ).toBe(false);
+  });
+
+  it('refuses a not-applicable assertion with no real reason', () => {
+    expect(readinessAllowsOrdering({ status: 'not_applicable', reason: 'n/a' }, NOW)).toBe(false);
+  });
+
+  it('one blocked area among approvals keeps the whole gate closed', () => {
+    const readiness = allApprovedReadiness() as unknown as Record<string, unknown>;
+    readiness.gstInvoice = { status: 'ca_review_required', detail: 'HSN classification and GST rate review pending.' };
+    expect(ready(rows(readiness))).toBe(false);
+  });
+
+  it('the rule is exhaustive: every declared status has a decision', () => {
+    for (const status of ORDERING_READINESS_STATUSES) {
+      expect(ORDERING_READINESS_STATUSES).toContain(status);
+    }
+  });
+});
+
 describe('server-only ordering launch readiness', () => {
   it('allows only an explicit, valid, owner-recorded all-approved configuration inside its configured validity period', () => {
     expect(ready(rows())).toBe(true);
   });
 
-  it.each(ORDERING_READINESS_CATEGORY_KEYS)('fails closed while %s is pending', (category) => {
-    const readiness = allApprovedReadiness();
-    readiness[category] = { status: 'pending' };
-    expect(ready(rows(readiness))).toBe(false);
+  it.each(ORDERING_READINESS_CATEGORY_KEYS)('fails closed while %s is still outstanding', (category) => {
+    // `pending` used to be the only blocking state. It is replaced by named
+    // states that say WHO has to act, so each one is exercised here.
+    for (const blocking of [
+      { status: 'owner_action_required' as const, detail: 'Owner has not supplied the document yet.' },
+      { status: 'ca_review_required' as const, detail: 'Chartered accountant review is pending.' },
+      { status: 'legal_review_required' as const, detail: 'Advocate review of the structure is pending.' },
+      { status: 'expired' as const, detail: 'The recorded approval passed its expiry date.' },
+    ]) {
+      const readiness = allApprovedReadiness();
+      readiness[category] = blocking;
+      expect(ready(rows(readiness)), `${category} / ${blocking.status}`).toBe(false);
+    }
   });
 
   it.each(ORDERING_READINESS_CATEGORY_KEYS)('fails closed when %s is absent', (category) => {

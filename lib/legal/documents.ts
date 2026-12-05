@@ -11,7 +11,11 @@
  * `reviewStatus` is honest by design: nothing here is marked as approved
  * until the owner (and a qualified legal reviewer) has signed it off.
  */
-export type LegalAudience = 'everyone' | 'buyers' | 'sellers';
+/**
+ * Who a document is written for. There is no `sellers` audience: the platform
+ * has one seller (the business itself) and no seller onboarding exists.
+ */
+export type LegalAudience = 'everyone' | 'buyers';
 export type LegalReviewStatus = 'owner_review_pending';
 
 export type LegalDocument = {
@@ -34,6 +38,15 @@ export type NotApplicableDocument = { ref: string; title: string; reason: string
 
 const V1 = { version: '1.0', effectiveDate: '04 November 2026', lastUpdated: '14 November 2026', reviewStatus: 'owner_review_pending' as const };
 const NEW = { version: '1.0', effectiveDate: '14 November 2026', lastUpdated: '14 November 2026', reviewStatus: 'owner_review_pending' as const };
+/**
+ * The single-seller business model changed the *meaning* of two documents:
+ * `marketplace-disclaimer` no longer describes a marketplace at all, and
+ * `seller-agreement` no longer offers anything to agree to. Both were reprinted
+ * on 03 December 2026, so they take a new version rather than silently changing
+ * the words behind a version number someone already accepted (the versioning
+ * rule at the top of this file).
+ */
+const NEW_AUDIENCE_FIX = { version: '1.1', effectiveDate: '03 December 2026', lastUpdated: '03 December 2026', reviewStatus: 'owner_review_pending' as const };
 
 export const LEGAL_DOCUMENTS: readonly LegalDocument[] = [
   { key: 'terms', ref: 'A', href: '/legal/terms', title: 'Terms and Conditions', shortLabel: 'Terms', audience: 'everyone', summary: 'The basic rules for using the website, placing orders and paying.', ...V1 },
@@ -41,9 +54,9 @@ export const LEGAL_DOCUMENTS: readonly LegalDocument[] = [
   { key: 'returns', ref: 'C', href: '/legal/returns', title: 'Cancellation, Return and Refund Policy', shortLabel: 'Returns', audience: 'buyers', summary: 'When an order can be cancelled, how refunds work and what happens to Coins.', ...V1 },
   { key: 'shipping', ref: 'D', href: '/legal/shipping', title: 'Shipping and Delivery Policy', shortLabel: 'Delivery', audience: 'buyers', summary: 'Where we deliver, delivery OTP, and what to check at the door.', ...V1 },
   { key: 'damaged-goods', ref: 'E', href: '/legal/damaged-goods', title: 'Return, Replacement and Damaged Goods Procedure', shortLabel: 'Damaged goods', audience: 'buyers', summary: 'Step-by-step procedure for damaged, short, wrong or expired goods.', ...NEW },
-  { key: 'seller-agreement', ref: 'F', href: '/legal/seller-agreement', title: 'Seller Agreement', shortLabel: 'Seller agreement', audience: 'sellers', summary: 'Duties of third-party sellers: registration, genuine goods, labelling, fulfilment, taxes and payouts.', ...NEW },
+  { key: 'seller-agreement', ref: 'F', href: '/legal/seller-agreement', title: 'Seller Agreement', shortLabel: 'Seller agreement', audience: 'everyone', summary: 'Why there is no seller agreement on this website: there is exactly one seller and no seller programme to register for.', ...NEW_AUDIENCE_FIX },
   { key: 'retailer-terms', ref: 'G', href: '/legal/retailer-terms', title: 'Retailer and Wholesale Buyer Terms', shortLabel: 'Retailer terms', audience: 'buyers', summary: 'Extra terms for shops buying for resale: account approval, pricing category, resale duties.', ...NEW },
-  { key: 'marketplace-disclaimer', ref: 'H', href: '/legal/marketplace-disclaimer', title: 'Marketplace Disclaimer', shortLabel: 'Marketplace', audience: 'everyone', summary: 'Which goods are sold by us and which by independent sellers, and who is responsible for what.', ...NEW },
+  { key: 'marketplace-disclaimer', ref: 'H', href: '/legal/marketplace-disclaimer', title: 'Marketplace Disclaimer', shortLabel: 'Marketplace', audience: 'everyone', summary: 'Who operates this website and who sells the goods, and why there is exactly one seller.', ...NEW_AUDIENCE_FIX },
   { key: 'grievance', ref: 'I', href: '/legal/grievance', title: 'Grievance Redressal Policy', shortLabel: 'Grievance', audience: 'everyone', summary: 'How to complain, who handles it, and the acknowledgement and resolution timelines.', ...V1 },
   { key: 'business-disclosure', ref: 'J', href: '/legal/business-disclosure', title: 'Contact and Legal Information', shortLabel: 'Business disclosure', audience: 'everyone', summary: 'Who operates this website, where, and how to reach us.', ...V1 },
   { key: 'gst-pricing-invoice', ref: 'K', href: '/legal/gst-pricing-invoice', title: 'GST, Pricing and Invoice Policy', shortLabel: 'GST & invoices', audience: 'everyone', summary: 'How prices and taxes are shown, and when a tax invoice is issued.', ...NEW },
@@ -73,7 +86,15 @@ export function legalDocumentByHref(href: string): LegalDocument | undefined {
 }
 
 /** Documents a given kind of account must accept (version-pinned) before trading. */
-export const REQUIRED_ACCEPTANCE: Record<'retailer' | 'seller', readonly string[]> = {
+/**
+ * Documents an account must accept before trading.
+ *
+ * There is deliberately no `seller` audience: the platform has exactly one
+ * seller, that seller is the business itself, and no person can register as a
+ * seller (migration 0110 removed the creation path, 0118 enforces the
+ * cardinality). An acceptance flow for a seller who cannot exist would be dead
+ * code that invites someone to re-open seller onboarding.
+ */
+export const REQUIRED_ACCEPTANCE: Record<'retailer', readonly string[]> = {
   retailer: ['terms', 'privacy', 'retailer-terms'],
-  seller: ['terms', 'privacy', 'seller-agreement', 'prohibited-products'],
 };

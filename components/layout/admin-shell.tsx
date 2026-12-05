@@ -2,6 +2,11 @@
 
 import { useState } from 'react';
 import {
+  // Super Admin System Usage / Database Management icons. Declared FIRST in
+  // this list on purpose: PR #147 appends its own icon at the END of the
+  // import list, so the two PRs edit distant lines and merge without conflict.
+  Activity,
+  TableProperties,
   PackageCheck, BadgeIndianRupee,
   LayoutDashboard,
   Gauge,
@@ -33,6 +38,7 @@ import {
   Crown,
   Palette,
   Store,
+  Smartphone,
 } from 'lucide-react';
 
 import { Sidebar, type NavItem } from '@/components/layout/sidebar';
@@ -46,6 +52,7 @@ const NAV_ITEMS: NavItem[] = [
   { label: 'Storefront & 24 Modules', href: '/admin/storefront', icon: Store, roles: ['super_admin'] },
   { label: 'App Branding', href: '/admin/branding', icon: Palette, roles: ['super_admin'] },
   { label: 'Control Center', href: '/admin/control-center', icon: Settings, roles: ['super_admin'] },
+  { label: 'APP DISTRIBUTION & UPDATES', href: '/admin/app-distribution', icon: Smartphone, roles: ['super_admin'] },
   { label: 'Command Center', href: '/admin/command-center', icon: Gauge, roles: ['super_admin'] },
   { label: 'Business Copilot', href: '/admin/ai', icon: Sparkles },
   { label: 'Products', href: '/admin/products', icon: Package },
@@ -60,8 +67,11 @@ const NAV_ITEMS: NavItem[] = [
   { label: 'Coupons', href: '/admin/coupons', icon: Ticket },
   { label: 'Orders', href: '/admin/orders', icon: ShoppingCart },
   { label: 'Delivered Orders', href: '/admin/delivered', icon: PackageCheck },
-  { label: 'Wallets', href: '/admin/wallets', icon: Wallet },
-  { label: 'Collections', href: '/admin/collections', icon: BadgeIndianRupee },
+  { label: 'Coins (promotional)', href: '/admin/wallets', icon: Wallet },
+  // Renamed, not removed: the page is now read-only history plus a rejection
+  // queue. Leaving it labelled "Collections" implied the platform still collects
+  // customer money, which migration 0120 closed at the database level.
+  { label: 'Collections (legacy)', href: '/admin/collections', icon: BadgeIndianRupee },
   { label: 'Retailers', href: '/admin/retailers', icon: Users },
   { label: 'Staff & Salesmen', href: '/admin/team', icon: UserCog },
   { label: 'Targets', href: '/admin/targets', icon: Target },
@@ -74,6 +84,8 @@ const NAV_ITEMS: NavItem[] = [
   { label: 'Notifications', href: '/admin/notifications', icon: Bell },
   { label: 'Data Retention', href: '/admin/cleanup', icon: Database, roles: ['admin', 'super_admin'] },
   { label: 'Compliance', href: '/admin/compliance', icon: Scale, roles: ['super_admin'] },
+  { label: 'System Usage', href: '/admin/system-usage', icon: Activity, roles: ['super_admin'] },
+  { label: 'Database Management', href: '/admin/database-management', icon: TableProperties, roles: ['super_admin'] },
   { label: 'Audit Log', href: '/admin/audit-logs', icon: ScrollText },
 ];
 

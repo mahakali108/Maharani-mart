@@ -94,7 +94,12 @@ describe('Phase 3 — Super Admin Business Control, RLS, Triggers & Rollback (Po
         [otherSellerId, otherSellerOwnerId]
       );
     });
-    await approveAndActivateSeller(db, otherSellerId, superAdminId);
+    // SINGLE-SELLER MODEL: exactly one seller may be active (migration 0118). This
+    // suite is not about seller activation — it is about RLS isolation — so the
+    // second seller is deliberately left `pending` and never activated. That is
+    // the state a historical, non-trading seller row is in, and it is the correct
+    // fixture for "another seller must not see this seller's campaign": a seller
+    // that cannot trade must see nothing at all.
   }, 60_000);
 
   afterAll(async () => {

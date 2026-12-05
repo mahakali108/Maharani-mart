@@ -14,7 +14,8 @@ const NAV_ITEMS: NavItem[] = [
   { label: 'New Order', href: '/salesman/orders/new', icon: PlusCircle },
   { label: 'Orders', href: '/salesman/orders', icon: ClipboardList },
   { label: 'Deliveries', href: '/salesman/deliveries', icon: Truck },
-  { label: 'Collections', href: '/salesman/collections', icon: BadgeIndianRupee },
+  // History only: recording a collection is disabled (migration 0120).
+  { label: 'Collections (history)', href: '/salesman/collections', icon: BadgeIndianRupee },
   { label: 'Reminders', href: '/salesman/follow-ups', icon: BellRing },
   { label: 'Targets', href: '/salesman/targets', icon: Target },
   { label: 'Commissions', href: '/salesman/commissions', icon: Wallet },

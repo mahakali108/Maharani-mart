@@ -23,7 +23,7 @@ const FAQ = [
   },
   {
     q: 'How do coins work?',
-    a: 'Coins are your shop balance — 1 coin = ₹1. Your distributor adds coins to your account, and at checkout the server applies as many coins as your balance covers. Whatever is left is payable on delivery. The balance, coins used and remaining payable are shown before you place the order and re-checked on the server.',
+    a: 'Coins are a promotional discount — 1 coin = ₹1. They are not money, a deposit or a payment balance, they cannot be bought, and Maha Bazar never adds them in exchange for a payment. At checkout the server applies as many coins as your balance covers; whatever is left is paid in cash on delivery directly to Ajay General, the seller. The coins used and the remaining payable are shown before you place the order and re-checked on the server.',
   },
   {
     q: 'Can I cancel or return an order?',
@@ -64,7 +64,7 @@ export default async function HelpPage({
 
       {orderNumber ? (
         <div className="rounded-2xl border border-sky-200 bg-sky-50 px-4 py-3 text-xs text-sky-800">
-          Support request for order <span className="font-mono font-bold">{orderNumber}</span>. Share this number when you contact your distributor.
+          Support request for order <span className="font-mono font-bold">{orderNumber}</span>. Share this number when you contact support.
         </div>
       ) : null}
 
@@ -77,7 +77,7 @@ export default async function HelpPage({
             <h2 className="text-sm font-bold text-primary-900">Create a support ticket</h2>
             <p className="mt-1 max-w-xl text-xs leading-5 text-primary-700">
               Raise an issue — order, payment, product, delivery or coins — and track every reply in one
-              place. Your distributor is notified automatically and the ticket keeps the full conversation.
+              place. Our support team is notified automatically and the ticket keeps the full conversation.
             </p>
           </div>
         </div>
@@ -92,7 +92,7 @@ export default async function HelpPage({
       <div className="grid gap-3 sm:grid-cols-2">
         {[
           { href: '/retailer/orders', icon: CircleHelp, title: 'Order issue', body: 'Track, invoice, reorder or cancel a pending order.' },
-          { href: '/retailer/account/ledger', icon: WalletCards, title: 'Coins issue', body: 'Review your coin balance and full coin history.' },
+          { href: '/retailer/account/ledger', icon: WalletCards, title: 'Coins issue', body: 'Review your promotional coins and full coin history.' },
           { href: '/retailer/catalog', icon: PackageSearch, title: 'Product issue', body: 'Check pack size, GST or current wholesale price.' },
           { href: '/retailer/orders?status=dispatched', icon: Truck, title: 'Delivery issue', body: 'Follow orders that are packed or on the way.' },
         ].map((item) => (
@@ -107,10 +107,10 @@ export default async function HelpPage({
       <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
         <div className="flex items-center gap-2">
           <Headset className="h-5 w-5 text-primary-600" />
-          <h2 className="text-sm font-bold text-slate-900">Contact your distributor</h2>
+          <h2 className="text-sm font-bold text-slate-900">Contact support</h2>
         </div>
         <p className="mt-2 text-xs leading-5 text-slate-500">
-          {company} support is handled by your assigned distributor. Use the number below if it has been configured for this deployment.
+          {company} support is handled by the Maha Bazar support team. Use the number below if it has been configured for this deployment.
         </p>
         {phone ? (
           <a href={`tel:${phone}`} className="mt-4 inline-flex h-11 items-center gap-2 rounded-xl bg-primary-600 px-4 text-xs font-bold text-white">
@@ -118,7 +118,7 @@ export default async function HelpPage({
           </a>
         ) : (
           <p className="mt-4 rounded-xl bg-slate-50 px-3 py-3 text-xs text-slate-600">
-            A support phone number has not been configured yet. Ask your Maharani Traders distributor for the shop helpline.
+            A support phone number has not been configured yet. Please use the support email or raise a ticket instead.
           </p>
         )}
       </section>

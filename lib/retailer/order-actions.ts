@@ -224,7 +224,7 @@ export async function requestReturnAction(
   // Notify every staff/admin — return requests need review, and this
   // architecture's notifications table has a single recipient per
   // row, so a small broadcast loop (staff counts are small in a
-  // district-level distributor, not thousands) is the correct
+  // single district-level operation, not thousands) is the correct
   // approach rather than adding a new broadcast mechanism.
   const { data: staffProfiles } = await supabase
     .from('profiles')

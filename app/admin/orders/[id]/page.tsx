@@ -9,6 +9,7 @@ import { AdminOrderActions } from '@/components/admin/order-actions-panel';
 import { AdminSubOrderPanel, type SubOrderSummaryRow } from '@/components/admin/sub-order-panel';
 import { DeliveryAssignmentPanel } from '@/components/admin/delivery-assignment-panel';
 import { DeliveryStatusBadge } from '@/components/delivery/delivery-status-badge';
+import { PaymentConfirmationPanel } from '@/components/admin/payment-confirmation-panel';
 import { formatIndiaDateTime } from '@/lib/datetime/india';
 
 interface OrderDetailRow {
@@ -51,7 +52,14 @@ export default async function AdminOrderDetailPage({ params: paramsPromise }: { 
   const user = await requireUser();
   const supabase = (await createClient());
 
-  const [{ data: order, error: orderError }, { data: itemData }, { data: historyData }, { data: deliveryData }, { data: staffData }] = await Promise.all([
+  const [
+    { data: order, error: orderError },
+    { data: itemData },
+    { data: historyData },
+    { data: deliveryData },
+    { data: staffData },
+    { data: paymentConfirmation },
+  ] = await Promise.all([
     supabase
       .from('orders')
       .select('id, order_number, status, subtotal, gst_total, grand_total, notes, cancelled_reason, placed_at, retailers ( shop_name, address )')
@@ -76,6 +84,21 @@ export default async function AdminOrderDetailPage({ params: paramsPromise }: { 
       .in('role', ['staff', 'salesman'])
       .eq('is_active', true)
       .order('full_name'),
+    // PAYMENT state, read separately from ORDER state. A missing row is the
+    // honest "the seller has not confirmed receiving payment", which is a
+    // normal state — it must never be rendered as "paid".
+    supabase
+      .from('order_payment_confirmations')
+      .select('id, method, amount_confirmed_paise, confirmed_at, reference_note, note')
+      .eq('order_id', params.id)
+      .maybeSingle<{
+        id: string;
+        method: string;
+        amount_confirmed_paise: number;
+        confirmed_at: string;
+        reference_note: string | null;
+        note: string;
+      }>(),
   ]);
 
   // A failed read must not be reported as a missing order.
@@ -103,6 +126,53 @@ export default async function AdminOrderDetailPage({ params: paramsPromise }: { 
       </div>
 
       <AdminOrderActions orderId={order.id} status={order.status} />
+
+      {/*
+        PAYMENT vs FULFILMENT. This card is payment; the card above is the order
+        lifecycle. They are deliberately separate: Maha Bazar never collects
+        money, so nothing here can advance an order, and a delivered order can
+        legitimately have no payment confirmation.
+      */}
+      <Card className="space-y-3 p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <CardTitle>Payment — recorded from the seller, never collected here</CardTitle>
+          <span
+            className={`rounded-full px-2.5 py-1 text-xs font-medium ${
+              paymentConfirmation ? 'bg-mint-50 text-mint-700' : 'bg-ink-100 text-ink-600'
+            }`}
+          >
+            {paymentConfirmation
+              ? `Seller confirmed ₹${(paymentConfirmation.amount_confirmed_paise / 100).toFixed(2)}`
+              : 'Not confirmed by the seller'}
+          </span>
+        </div>
+
+        {paymentConfirmation ? (
+          <div className="space-y-1 text-sm text-ink-600">
+            <p>
+              <strong>Method:</strong> {paymentConfirmation.method.replace(/_/g, ' ')}
+            </p>
+            <p>
+              <strong>Recorded:</strong> {formatIndiaDateTime(paymentConfirmation.confirmed_at)}
+            </p>
+            {paymentConfirmation.reference_note ? (
+              <p>
+                <strong>Reference:</strong> {paymentConfirmation.reference_note}
+              </p>
+            ) : null}
+            <p className="text-xs text-ink-500">{paymentConfirmation.note}</p>
+            <p className="text-xs text-ink-400">
+              Maha Bazar did not receive this payment. It is recorded as confirmation from Ajay General only.
+            </p>
+          </div>
+        ) : null}
+
+        <PaymentConfirmationPanel
+          orderId={order.id}
+          orderTotalRupees={Number(order.grand_total)}
+          alreadyConfirmed={Boolean(paymentConfirmation)}
+        />
+      </Card>
 
       <AdminSubOrderPanel
         orderId={order.id}

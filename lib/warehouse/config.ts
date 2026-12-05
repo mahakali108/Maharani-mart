@@ -47,9 +47,9 @@ export function warehouseConfigMessage(count: number): string {
 /** Customer-facing copy that never leaks internal configuration detail. */
 export function warehouseConfigCustomerMessage(count: number): string {
   if (count === 0) {
-    return 'Ordering is paused while the distributor finishes setting up despatch. Please try again shortly.';
+    return 'Ordering is paused while despatch is being set up. Please try again shortly.';
   }
-  return 'Ordering is paused while the distributor fixes a despatch configuration issue. Please try again shortly.';
+  return 'Ordering is paused while a despatch configuration issue is fixed. Please try again shortly.';
 }
 
 /**

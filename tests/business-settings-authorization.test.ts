@@ -117,14 +117,17 @@ describe('Super Admin Business Settings Authorization & Security Gates', () => {
 
   it('sends only validated approvals and a reason to the atomic server-side writer', async () => {
     const superAdminId = '11111111-1111-4111-8111-111111111111';
+    // Each approval now carries its OWN expiry (a single global date let a stale
+    // area ride on a fresh one), so a valid payload repeats validUntil per area.
+    const areaValidUntil = new Date(Date.now() + 30 * 60 * 1000).toISOString();
     const readinessPayload = {
-      businessIdentity: { status: 'approved', approvalReference: 'OWNER-TEST-001' },
-      publicContacts: { status: 'approved', approvalReference: 'OWNER-TEST-002' },
-      legalPolicies: { status: 'approved', approvalReference: 'OWNER-TEST-003' },
-      gstInvoice: { status: 'approved', approvalReference: 'OWNER-TEST-004' },
-      marketplaceTaxTcsSettlement: { status: 'approved', approvalReference: 'OWNER-TEST-005' },
-      deliveryCodCancellationsRefunds: { status: 'approved', approvalReference: 'OWNER-TEST-006' },
-      privacyReadiness: { status: 'approved', approvalReference: 'OWNER-TEST-007' },
+      businessIdentity: { status: 'approved', approvalReference: 'OWNER-TEST-001', validUntil: areaValidUntil },
+      publicContacts: { status: 'approved', approvalReference: 'OWNER-TEST-002', validUntil: areaValidUntil },
+      legalPolicies: { status: 'approved', approvalReference: 'OWNER-TEST-003', validUntil: areaValidUntil },
+      gstInvoice: { status: 'approved', approvalReference: 'OWNER-TEST-004', validUntil: areaValidUntil },
+      marketplaceTaxTcsSettlement: { status: 'approved', approvalReference: 'OWNER-TEST-005', validUntil: areaValidUntil },
+      deliveryCodCancellationsRefunds: { status: 'approved', approvalReference: 'OWNER-TEST-006', validUntil: areaValidUntil },
+      privacyReadiness: { status: 'approved', approvalReference: 'OWNER-TEST-007', validUntil: areaValidUntil },
       approvalValidityPolicy: {
         status: 'configured',
         validUntil: new Date(Date.now() + 60 * 60 * 1000).toISOString(),

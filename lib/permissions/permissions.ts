@@ -68,7 +68,11 @@ export type Permission =
   /** Admin-only data-retention status page (/admin/cleanup). Dry-run only. */
   | 'cleanup.view'
   | 'support.manage'
-  | 'content.manage';
+  | 'content.manage'
+  /** Super Admin-only Supabase usage & limits dashboard (/admin/system-usage). */
+  | 'system_usage.view'
+  /** Super Admin-only database browsing/export/deletion control (/admin/database-management). */
+  | 'database.manage';
 
 const ROLE_PERMISSIONS: Record<UserRole, Permission[]> = {
   super_admin: [
@@ -81,7 +85,7 @@ const ROLE_PERMISSIONS: Record<UserRole, Permission[]> = {
     'team.manage', 'targets.manage', 'commissions.manage', 'notifications.broadcast',
     'reports.view.all', 'banners.manage', 'routes.manage.all',
     'command_center.view', 'dashboard.view', 'cleanup.view', 'support.manage',
-    'content.manage',
+    'content.manage', 'system_usage.view', 'database.manage',
   ],
   admin: [
     'products.view', 'products.view_cost', 'products.create', 'products.edit', 'products.delete', 'master_data.manage',

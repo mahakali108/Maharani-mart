@@ -400,7 +400,7 @@ const CONTACT_LINES = [
   'Grievance officer: to be supplied by the owner before publication',
   'Registered address: to be supplied by the owner before publication',
   'Phone: [8987023959](tel:8987023959)',
-  'Email: [adinathsahu8987@gmail.com](mailto:adinathsahu8987@gmail.com)',
+  'Email: [maakalienterprisesb2b@gmail.com](mailto:maakalienterprisesb2b@gmail.com)',
 ];
 
 const pages = [];
