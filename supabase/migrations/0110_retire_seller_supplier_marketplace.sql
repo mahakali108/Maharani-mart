@@ -541,14 +541,14 @@ $invite_policies$;
 -- owner can review and reverse each one. Counts are emitted as NOTICEs.
 do $retired_profiles$
 declare
-  v_seller_profiles integer;
-  v_seller_only integer;
-  v_dual_active integer;
-  v_dual_unapproved integer;
-  v_deactivated integer;
-  v_promoted integer;
-  v_promoted_kept_inactive integer;
-  v_already_inactive integer;
+  v_seller_profiles integer := 0;
+  v_seller_only integer := 0;
+  v_dual_active integer := 0;
+  v_dual_unapproved integer := 0;
+  v_deactivated integer := 0;
+  v_promoted integer := 0;
+  v_promoted_kept_inactive integer := 0;
+  v_already_inactive integer := 0;
   v_row record;
 begin
   -- Guard: the enum value may not exist on a database predating 0062.
