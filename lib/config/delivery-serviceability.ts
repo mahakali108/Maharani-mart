@@ -41,8 +41,16 @@ export async function checkDeliveryTerms(
   if (!row) {
     return { ok: false, code: 'unavailable', message: 'Delivery is not confirmed for this district, state and PIN. Choose another saved address or contact the team.' };
   }
-  const minimumOrderPaise = Number(row.minimum_order_paise);
-  const deliveryFeePaise = Number(row.delivery_fee_paise);
+  // Do not coerce null, blank strings, or booleans to zero: a malformed
+  // coverage response must never make a paid delivery appear free. Postgres
+  // integer values can arrive as numbers or decimal strings.
+  const parsePaise = (value: unknown): number => {
+    if (typeof value === 'number') return value;
+    if (typeof value === 'string' && /^[0-9]+$/.test(value)) return Number(value);
+    return NaN;
+  };
+  const minimumOrderPaise = parsePaise(row.minimum_order_paise);
+  const deliveryFeePaise = parsePaise(row.delivery_fee_paise);
   if (typeof row.area_id !== 'string' || !Number.isSafeInteger(minimumOrderPaise) || minimumOrderPaise < 0
       || !Number.isSafeInteger(deliveryFeePaise) || deliveryFeePaise < 0) {
     return { ok: false, code: 'database_unavailable', message: 'Delivery coverage could not be confirmed. Please try again.' };
