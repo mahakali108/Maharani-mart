@@ -11,7 +11,7 @@
 
 This records what the owner declared. It is **not** a finding that this review inspected those documents, that an independent current GST-portal check was made, or that a CA/lawyer validated an opinion. Do not ask the owner again whether those documents exist. A reviewer may inspect the on-file records through an appropriate process; no resubmission request is being made here.
 
-Business identity to preserve exactly: **seller and proposed invoice issuer — AJAY GENERAL (AJAY KUMAR); platform — Maha Bazar by Maharani, a separate identity.** Do not identify the platform as the seller, stockist or product owner; do not invent or publish a platform operator’s legal name; do not add third-party sellers. Customer payments go directly to AJAY GENERAL. Product scope is cosmetics and non-food FMCG only; no food products.
+Business identity to preserve exactly: **seller and owner-nominated invoice issuer — AJAY GENERAL (AJAY KUMAR); platform — Maha Bazar by Maharani, a separate identity.** Do not identify the platform as the seller, stockist or product owner; do not invent or publish a platform operator’s legal name; do not add third-party sellers. Customer payments go directly to AJAY GENERAL. Product scope is cosmetics and non-food FMCG only; no food products.
 
 ## Decision basis
 
