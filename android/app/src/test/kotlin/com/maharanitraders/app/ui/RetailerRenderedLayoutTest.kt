@@ -174,7 +174,7 @@ class RetailerRenderedLayoutTest {
   private fun quoteChecks(width: Int) {
     val address = DeliveryAddress("address", "Test shop", "Test road", null, null, true)
     render(width) { QuoteTotals(CheckoutQuote(emptyList(), 87500, 4375, 1000, 90875, 5000, 500, 4500, null, address)) }
-    for(label in listOf("Subtotal", "GST", "Coupon discount", "Grand total", "Coins available", "Coins applied", "Coins balance after applying"))
+    for(label in listOf("Subtotal", "Recorded tax field amount · unverified", "Coupon discount", "Grand total", "Coins available", "Coins applied", "Coins balance after applying"))
       compose.onNodeWithText(label).assertIsDisplayed()
   }
   @Test fun serverTotals360() = quoteChecks(360)

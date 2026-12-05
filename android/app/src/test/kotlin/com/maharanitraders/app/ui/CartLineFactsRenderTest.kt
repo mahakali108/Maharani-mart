@@ -132,12 +132,12 @@ class CartLineFactsRenderTest {
   }
 
   @Test
-  fun `the row prints the minimum, the step, the case size, GST and the line amount`() {
+  fun `the row prints minimum, step, case size, unverified tax and line amount`() {
     renderCart()
     compose.onNodeWithText("MOQ 6 pcs · increment 2").assertExists()
     // The case price is the server's, printed beside the case size.
     compose.onNodeWithText("Case of 12 pieces · ₹1,200.00 per case").assertExists()
-    compose.onNodeWithText("GST rate 5%").assertExists()
+    compose.onNodeWithText("Stored tax field 5% · unverified").assertExists()
     compose.onNodeWithText("Current line amount ₹15,000.00").assertExists()
     compose.onNodeWithText("12 pieces").assertExists()
   }
