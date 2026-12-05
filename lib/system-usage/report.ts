@@ -533,9 +533,17 @@ export async function gatherSystemUsageReport(): Promise<SystemUsageReport> {
           sizeBytes: b.totalBytes,
           truncated: b.truncated,
         }));
-        largestFiles = walk.buckets.flatMap((b) =>
-          b.largestFiles.map((f) => ({ bucket: b.bucket, name: f.name, sizeBytes: f.size, updatedAt: f.updatedAt })),
-        );
+        largestFiles = walk.buckets
+          .flatMap((b) =>
+            b.largestFiles.map((f) => ({
+              bucket: b.bucket,
+              name: f.name,
+              sizeBytes: f.size,
+              updatedAt: f.updatedAt,
+            })),
+          )
+          .sort((a, b) => b.sizeBytes - a.sizeBytes)
+          .slice(0, 10);
         metrics.push(
           makeMetric({
             key: 'storage_used',

@@ -101,7 +101,8 @@ interface ControlCenterClientProps {
   businessConfig: BusinessProfileConfig;
   contactConfig: ContactGrievanceConfig;
   marketplaceConfig: MarketplaceComplianceConfig;
-  currentUserId: string;  
+  currentUserId: string;
+  initialTab?: string;
 }
 
 export function ControlCenterClient({
@@ -113,8 +114,10 @@ export function ControlCenterClient({
   businessConfig,
   contactConfig,
   marketplaceConfig,
+  initialTab,
 }: ControlCenterClientProps) {
-  const [activeTab, setActiveTab] = useState<Tab>('overview');
+  const validInitialTab = TABS.some((t) => t.key === initialTab) ? (initialTab as Tab) : 'overview';
+  const [activeTab, setActiveTab] = useState<Tab>(validInitialTab);
   const [isPending, startTransition] = useTransition();
   const [searchQuery, setSearchQuery] = useState('');
   const [roleFilter, setRoleFilter] = useState<string>('all');

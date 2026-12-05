@@ -104,7 +104,9 @@ export type SuperAdminAction =
   | 'MAINTENANCE_DISABLED'
   | 'SETTING_CHANGED'
   | 'ACCOUNT_DISABLED'
-  | 'ACCOUNT_ENABLED';
+  | 'ACCOUNT_ENABLED'
+  | 'SYSTEM_USAGE_ALERT_CONFIG_CHANGED'
+  | 'SYSTEM_USAGE_STORAGE_FILE_DELETED';
 
 export interface SuperAdminAuditLog {
   id: string;
