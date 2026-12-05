@@ -264,11 +264,11 @@ describe('4. CI verifies the real artifact and cannot mislabel an unsigned build
 
   it('gates every signed-release step on the keystore actually being present', () => {
     expect(WORKFLOW).toContain('id: keystore');
-    const gated = WORKFLOW.match(/if: steps\.keystore\.outputs\.configured == 'true'/g) ?? [];
-    expect(gated.length, 'build, verify and measure steps must all be gated').toBeGreaterThanOrEqual(3);
-    // The gating step itself must not be conditional, or `configured` would be
-    // empty and every dependent step would silently skip.
-    expect(WORKFLOW).toMatch(/- name: Decode the release keystore when CI secrets provide one\n\s+id: keystore\n/);
+    const gated = WORKFLOW.match(/if: github\.event\.inputs\.debug_only == 'false' && steps\.keystore\.outputs\.configured == 'true'/g) ?? [];
+    expect(gated.length, 'build, verify and measure steps must be gated by explicit release mode and keystore presence').toBeGreaterThanOrEqual(3);
+    // Secret inspection itself must only occur in explicit release mode; the
+    // debug-only default must not evaluate release secret presence.
+    expect(WORKFLOW).toMatch(/- name: Decode the release keystore when CI secrets provide one\n\s+if: github\.event\.inputs\.debug_only == 'false'\n\s+id: keystore\n\s+env:/);
   });
 
   it('reports a missing keystore as BLOCKED, never as a pass', () => {
@@ -282,7 +282,7 @@ describe('4. CI verifies the real artifact and cannot mislabel an unsigned build
     expect(WORKFLOW).toContain('chmod 700 /tmp/maharani-signing');
     expect(WORKFLOW).toContain('chmod 600 /tmp/maharani-signing/release.keystore');
     expect(WORKFLOW).toContain('rm -rf /tmp/maharani-signing');
-    expect(WORKFLOW).toMatch(/- name: Destroy the decoded keystore\n\s+if: always\(\)/);
+    expect(WORKFLOW).toMatch(/- name: Destroy the decoded keystore\n\s+if: always\(\) && github\.event\.inputs\.debug_only == 'false'/);
     // It must never land in an uploaded artifact path.
     expect(WORKFLOW).not.toMatch(/path:[\s\S]{0,200}maharani-signing/);
   });

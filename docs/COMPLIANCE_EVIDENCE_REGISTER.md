@@ -42,3 +42,12 @@ Do not ask the owner again whether these documents exist. This register records 
 ## Decision
 
 Owner confirmation is respected as a declaration that the documents and details are available; no one is asked to confirm or resupply them. The evidence does not yet establish independent documentary review, written CA/legal validation, linked production safeguards or live channel behavior. **CAN TRANSACTIONS BE ACTIVATED NOW — NO.**
+
+## Follow-up evidence update — 5 December 2026
+
+- Focused local checks after the follow-up edits: workflow YAML parses; full local run passed: **4,064 tests across 283 files; typecheck, lint, build, YAML parsing, focused Android-workflow/migration tests (41 tests), and `git diff --check` all passed**. Build includes the existing middleware-to-proxy deprecation warning. These establish source-level checks only.
+- Android manual workflow changed to default debug-only, repository-write-disabled and artifact-upload mode (diagnostic comments remain allowed). **Not dispatched yet:** Android tests, lint, APK, checksum and artifact upload remain **UNVERIFIED**. Release-mode behavior is opt-in and not part of this readiness review.
+- Read-only SQL against both Supabase candidates: `ordering_launch_readiness` table absent; matching guard function and trigger absent. Current migration history observations remain one candidate up to 0122 with gaps, another with no list returned. Neither ref is attributed to production; no database write/migration was performed.
+- Vercel connector previously showed the known preview as READY/STAGED at head `ac26adb3cc0e525c99e0a7526e0bcc8865ac36f5`; that is not current follow-up validation or production evidence.
+
+The recorded owner declaration remains owner-confirmed only. No on-file CA/legal decision was inspected, no tax/TCS conclusion is made, and no invoice can issue. **CAN TRANSACTIONS BE ACTIVATED NOW — NO.**

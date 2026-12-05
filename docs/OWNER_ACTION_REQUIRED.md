@@ -37,3 +37,7 @@ Identity and scope to preserve: **AJAY GENERAL (AJAY KUMAR) — seller and inten
 ## Closure criteria
 
 The owner’s declaration is already recorded and should not be requested again. Close the remaining blockers by documenting reviewer inspection/validation of the owner-held evidence, proving the actual production project and the enabled fail-closed gate, reconciling its data/content, and passing approved staging tests for web/PWA/Android. Keep transactions, TCS deductions/reporting and tax-invoice issuance disabled until a subsequent written audit confirms all applicable controls.
+
+## Engineering follow-up — 5 December 2026
+
+The updated local web tree passes typecheck, lint, production build, and the full suite (**4,064/4,064 tests across 283 files**). The Android workflow now defaults to debug-only and cannot push repository commits; its actual manual run, Android tests/lint/APK/checksum/artifact, and any isolated staging commerce E2E remain unverified. See `docs/ANDROID_E2E_COMPLIANCE_RUNBOOK.md` for the safe manual steps. The passing local web checks do not change the activation decision or establish production readiness.
