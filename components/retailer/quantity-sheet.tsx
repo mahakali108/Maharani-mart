@@ -315,13 +315,9 @@ function QuantitySheetBody({
                   {pack.stockAvailable == null ? 'As available' : `${pack.stockAvailable} pcs`}
                 </dd>
               </div>
-              <div>
-                <dt className="text-slate-500">GST</dt>
-                <dd className="font-bold text-slate-800">{gstPercent}% incl.</dd>
-              </div>
             </dl>
             <p className="mt-1.5 text-[10px] text-slate-500">
-              Sold in pieces{pack.units_per_case > 1 ? ` · ${pack.units_per_case} pcs per case` : ''}. Prices include GST.
+              Sold in pieces{pack.units_per_case > 1 ? ` · ${pack.units_per_case} pcs per case` : ''}. Tax treatment is pending verification.
             </p>
           </div>
 
@@ -519,7 +515,7 @@ function QuantitySheetBody({
               </button>
             ) : null}
             <p className="mt-1.5 text-[10px] leading-4 text-slate-500">
-              GST inclusive. Final pricing is re-checked by the server when the cart and order are saved.
+              Tax treatment is not verified. Final item pricing is re-checked by the server when the cart and order are saved.
             </p>
           </section>
 

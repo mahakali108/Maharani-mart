@@ -220,9 +220,6 @@ export function CartItemRow({
           </p>
 
           <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1">
-            <span className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-1.5 py-0.5 text-[9px] font-bold text-slate-600">
-              GST {gstPercent}%
-            </span>
             {isUnavailable ? (
               <span className="inline-flex items-center gap-1 rounded-md bg-amber-100 px-1.5 py-0.5 text-[9px] font-bold text-amber-800">
                 <CircleAlert className="h-3 w-3" aria-hidden="true" /> Unavailable
@@ -319,10 +316,10 @@ export function CartItemRow({
           ) : null}
         </div>
         <div className="text-right">
-          <p className="text-[9px] font-medium uppercase tracking-wider text-slate-600">Line total (incl. GST)</p>
+          <p className="text-[9px] font-medium uppercase tracking-wider text-slate-600">Line total</p>
           <p className="mt-0.5 text-lg font-semibold tracking-tight text-primary-600 sm:text-lg">{formatInr(displayTotal)}</p>
           <p className="text-[9px] text-slate-600">
-            {pricing.quantity} pc{pricing.quantity === 1 ? '' : 's'} × {formatInr(displayPiecePrice)} · GST {gstPercent}% included
+            {pricing.quantity} pc{pricing.quantity === 1 ? '' : 's'} × {formatInr(displayPiecePrice)}
           </p>
         </div>
       </div>

@@ -101,13 +101,7 @@ async function clearCategoryPrices(packId = pack.packId) {
 beforeAll(async () => {
   db = await createMigratedDb();
   admin = await createUser(db, 'admin');
-  await as(db, admin, (tx) =>
-    tx.query(
-      `insert into delivery_service_areas (district, state, pincode, is_active, created_by, updated_by)
-       values ('Gaya', 'Bihar', '823001', true, $1, $1)`,
-      [admin]
-    )
-  );
+  // 0122 seeds this active, zero-fee Gaya test PIN; do not duplicate it.
   areaId = await createArea(db);
   general = await createRetailer(db, { areaId, creditLimitRupees: 0 });
   silver = await createRetailer(db, { areaId, creditLimitRupees: 0 });

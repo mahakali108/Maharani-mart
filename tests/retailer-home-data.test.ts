@@ -172,10 +172,11 @@ describe('live banners and configured services only', () => {
     expect(services.map((item) => item.id)).toEqual(['moq', 'support']);
     expect(services.find((item) => item.id === 'support')?.href).toBe('/retailer/help');
     const configured = homeServices({ hasWholesalePrices: true, dispatch: 'Configured dispatch note', deliveryEstimate: 'Configured delivery note', gstin: 'TEST-GSTIN', supportPhone: 'TEST-PHONE' });
-    expect(configured).toHaveLength(6);
+    expect(configured).toHaveLength(5);
     expect(configured[0]).toMatchObject({ title: 'Order dispatch', detail: 'Track order progress from your Orders page.', href: '/retailer/orders' });
     expect(configured[0]?.detail).not.toContain('Configured dispatch note');
-    expect(configured[1]?.detail).toBe('Configured delivery note');
+    expect(configured[1]?.detail).toBe('Check the current status on your Orders page.');
+    expect(configured.map((item) => item.id)).not.toContain('invoice');
   });
 });
 

@@ -124,11 +124,13 @@ describe('compact redesign: no repeated information', () => {
   it('drops the repeated debug line and the wholesale-highlights wall', () => {
     expect(page).not.toContain('Secondary line: show canonical source');
     expect(page).not.toContain('Wholesale highlights');
-    // The facts survive as one compact chip row.
+    // Non-tax order facts survive as one compact chip row. Product tax fields
+    // are not presented as CA-confirmed rates while verification is pending.
     expect(page).toContain('aria-label="Order essentials"');
     expect(page).toContain('MOQ {selectedPack.moq} pc');
-    expect(page).toContain('GST {product.gst_percent}%');
+    expect(page).not.toContain('GST {product.gst_percent}%');
     expect(page).toContain('Sold by piece');
+    expect(page).toContain('Tax treatment has not been verified; tax invoice issuance is currently unavailable.');
   });
 
   it('keeps the slabs reassurance line verbatim (server-rule wording)', () => {

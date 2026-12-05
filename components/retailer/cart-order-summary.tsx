@@ -13,7 +13,7 @@ export interface GstBreakdownRow {
  * card renders totals only and never recalculates anything itself.
  *
  * The retailer sees PIECE totals, never case totals. The summary rolls through
- * cart → checkout → order history as Subtotal → (coupon) → GST → Total. The
+ * cart → checkout → order history using item totals, transparent discounts and a final total. The
  * `coupon` row is only present when the server revalidated the applied code
  * against the current cart — it is never trusted from the client.
  */
@@ -36,6 +36,8 @@ export function CartOrderSummary({
   /** Server-validated applied coupon (0051); null when none applies. */
   coupon?: { code: string; discount: number } | null;
 }) {
+  const recordedTaxFieldAmount = gstByRate.reduce((sum, row) => sum + row.amount, 0);
+
   return (
     <section
       aria-label="Order summary"
@@ -52,9 +54,15 @@ export function CartOrderSummary({
 
       <div className="space-y-3 p-5">
         <div className="flex items-baseline justify-between gap-3 text-xs text-slate-600">
-          <span>Subtotal</span>
-          <span className="text-right font-semibold text-slate-800">{formatInr(subtotal)}</span>
+          <span>Items total</span>
+          <span className="text-right font-semibold text-slate-800">{formatInr(subtotal + recordedTaxFieldAmount)}</span>
         </div>
+        {recordedTaxFieldAmount > 0 ? (
+          <div className="flex items-baseline justify-between gap-3 text-[10px] text-amber-800">
+            <span>Recorded tax field amount · unverified</span>
+            <span className="text-right">{formatInr(recordedTaxFieldAmount)}</span>
+          </div>
+        ) : null}
 
         {coupon ? (
           <div className="flex items-baseline justify-between gap-3 text-xs font-semibold text-mint-700">
@@ -66,16 +74,6 @@ export function CartOrderSummary({
           </div>
         ) : null}
 
-        {gstByRate.map(({ rate, amount }) => (
-          <div
-            key={rate}
-            className="flex items-baseline justify-between gap-3 text-xs text-slate-600"
-          >
-            <span>GST {rate}%</span>
-            <span className="text-right font-semibold text-slate-800">{formatInr(amount)}</span>
-          </div>
-        ))}
-
         {savings > 0 ? (
           <div className="flex items-baseline justify-between gap-3 text-xs font-semibold text-mint-700">
             <span>Savings vs MRP</span>
@@ -84,7 +82,7 @@ export function CartOrderSummary({
         ) : null}
 
         <div className="flex items-baseline justify-between gap-3 border-t border-dashed border-slate-200 pt-4">
-          <span className="text-sm font-bold text-slate-900">Total (incl. GST)</span>
+          <span className="text-sm font-bold text-slate-900">Order total</span>
           <span className="text-right text-xl font-bold tracking-tight text-slate-950">
             {formatInr(grandTotal)}
           </span>

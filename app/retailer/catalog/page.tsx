@@ -195,7 +195,7 @@ export default async function RetailerCatalogPage({
                 {selectedCategory?.name ?? selectedBrand?.name ?? (filters.q ? `Results for “${filters.q}”` : 'All products')}
               </h1>
               <p className="mt-0.5 text-[11px] leading-5 text-slate-600 sm:text-sm">
-                Search by product, brand, category or size. Your prices are calculated per piece, with GST included.
+                Search by product, brand, category or size. Per-piece prices are shown before you order; tax treatment has not been verified.
               </p>
             </div>
           </div>
@@ -368,7 +368,7 @@ export default async function RetailerCatalogPage({
             {selectedCategory?.name ?? selectedBrand?.name ?? (filters.q ? `Results for “${filters.q}”` : 'All products')}
           </h2>
           <p className="mt-0.5 text-[11px] text-slate-500">
-            {resultCount} product{resultCount === 1 ? '' : 's'} · prices per piece, GST included
+            {resultCount} product{resultCount === 1 ? '' : 's'} · prices shown per piece
           </p>
         </div>
       </div>

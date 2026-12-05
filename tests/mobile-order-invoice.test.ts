@@ -146,52 +146,13 @@ afterEach(() => {
 });
 
 describe('GET /api/mobile/v1/orders/{id}/invoice', () => {
-  it('folds the stored order rows with the shared invoice helpers and returns integer paise', async () => {
+  it('returns conflict while tax configuration and evidence are pending, even when env vars look complete', async () => {
     const response = await getOrderInvoice(apiRequest(`/api/mobile/v1/orders/${ORDER}/invoice`), {
       params: Promise.resolve({ id: ORDER }),
     });
-    const payload = await response.json() as {
-      data: {
-        orderNumber: string;
-        taxMode: string;
-        lines: { key: string; displayName: string; quantityLabel: string; lineTotalPaise: number; gstPercent: number; cgstPaise: number; sgstPaise: number; unitPrices: { unitPricePaise: number; unit: string }[] }[];
-        totals: Record<string, number>;
-        biller: { name: string | null; gstin: string | null };
-        billedTo: { shopName: string | null; gstin: string | null; areaName: string | null };
-      };
-    };
-
-    expect(response.status).toBe(200);
-    expect(payload.data.orderNumber).toBe('MT-1001');
-    // Both GSTINs are Bihar (state code 10) → CGST + SGST, never IGST.
-    expect(payload.data.taxMode).toBe('intra');
-    expect(payload.data.biller.name).toBe('Ajay General (Proprietor)');
-    expect(payload.data.billedTo.shopName).toBe('Shop');
-    expect(payload.data.billedTo.areaName).toBe('Khagaria');
-
-    expect(payload.data.lines).toHaveLength(2);
-    const first = payload.data.lines[0]!;
-    // The canonical name is built by the shared display mapper, exactly as the
-    // web invoice prints it.
-    expect(first.displayName).toContain('Soap');
-    expect(first.lineTotalPaise).toBe(120_000);
-    expect(first.unitPrices).toEqual([{ unitPricePaise: 1_200, unit: 'pc' }]);
-    // GST is EXTRACTED from the inclusive line total: ₹1200 − 1200/1.18 =
-    // ₹183.0508 → 18305 paise, split 9153 / 9152 (the half-paisa remainder
-    // always lands on SGST, so a line never drifts).
-    expect(first.cgstPaise).toBe(9_153);
-    expect(first.sgstPaise).toBe(9_152);
-    expect(first.cgstPaise + first.sgstPaise).toBe(18_305);
-
-    // Totals are the stored order values in paise — the endpoint never re-adds
-    // the cart, and the stored GST wins over a re-computation.
-    expect(payload.data.totals.subtotalPaise).toBe(222_000);
-    expect(payload.data.totals.gstTotalPaise).toBe(11_100);
-    expect(payload.data.totals.discountPaise).toBe(2_000);
-    expect(payload.data.totals.grandTotalPaise).toBe(220_000);
-    for (const value of Object.values(payload.data.totals)) {
-      expect(Number.isInteger(value)).toBe(true);
-    }
+    const payload = await response.json() as { error?: { message?: string }; message?: string };
+    expect(response.status).toBe(409);
+    expect(JSON.stringify(payload)).toContain('not a tax invoice');
   });
 
   it('re-derives no tax arithmetic of its own — it imports the shared helpers', () => {

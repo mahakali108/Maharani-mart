@@ -53,7 +53,6 @@ interface OrderResult {
 
 let db: Db;
 let retailerId: string;
-let adminId: string;
 let superAdminId: string;
 let deliveryStaffId: string;
 let orderId: string;
@@ -173,19 +172,12 @@ async function advance(order: string, path: OrderStatus[]) {
 
 beforeAll(async () => {
   db = await createMigratedDb();
-  adminId = await createUser(db, 'admin', 'Ops Admin');
   superAdminId = await createUser(db, 'super_admin', 'Owner');
   deliveryStaffId = await createUser(db, 'staff', 'Delivery Rider');
   const retailer = await createRetailer(db, { creditLimitRupees: 0 });
   retailerId = retailer.id;
 
-  await as(db, adminId, (tx) =>
-    tx.query(
-      `insert into delivery_service_areas (district, state, pincode, is_active, created_by, updated_by)
-       values ('Gaya', 'Bihar', '823001', true, $1, $1)`,
-      [adminId]
-    )
-  );
+  // Migration 0122 already provides the active, zero-fee Gaya test PIN.
   await db.query(`insert into warehouses (name, area_id, is_active) values ('Journey WH', $1, true)`, [
     retailer.areaId,
   ]);

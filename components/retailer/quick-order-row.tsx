@@ -150,7 +150,7 @@ export function QuickOrderRow({
               {pack.mrp && pack.mrp > piecePrice ? <p className="text-[9px] text-slate-400 line-through">₹{pack.mrp.toFixed(2)}</p> : null}
             </div>
             <p className="text-[9px] text-slate-400">
-              {quantity} pc{quantity === 1 ? '' : 's'} × ₹{pricing.unitPrice.toFixed(2)} = ₹{pricing.lineTotal.toFixed(2)} · {gstPercent}% GST incl
+              {quantity} pc{quantity === 1 ? '' : 's'} × ₹{pricing.unitPrice.toFixed(2)} = ₹{pricing.lineTotal.toFixed(2)}
             </p>
             {discount > 0 ? <p className="mt-0.5 text-[9px] font-bold text-mint-700">Save {discount}%</p> : null}
           </div>

@@ -156,13 +156,13 @@ export function ProductCard({
         ) : null}
 
         <div className="mt-3 rounded-xl bg-ivory-50 p-2.5">
-          <p className="text-[9px] font-medium text-slate-500 sm:text-[10px]">Piece price · GST inclusive</p>
+          <p className="text-[9px] font-medium text-slate-500 sm:text-[10px]">Piece price</p>
           <p className="mt-0.5 break-words text-lg font-bold tracking-tight text-primary-600 sm:text-xl">
             {piecePrice !== null && piecePrice > 0 ? <>{formatInr(piecePrice)}<span className="text-[10px] font-normal text-slate-500"> /pc</span></> : <span className="text-xs font-semibold text-slate-600">Price unavailable</span>}
           </p>
           {mrp != null && mrp > 0 ? <p className="mt-1 text-[10px] text-slate-500">MRP <span className={cn(piecePrice !== null && mrp > piecePrice && 'line-through')}>{formatInr(mrp)}</span></p> : null}
           {savings > 0 ? <p className="mt-1 text-[10px] font-semibold text-mint-700">Save {formatInr(savings)} /pc</p> : null}
-          {gstPercent != null && piecePrice !== null ? <p className="mt-1 text-[9px] text-slate-500">Includes {gstPercent}% GST</p> : null}
+          {gstPercent != null && piecePrice !== null ? <p className="mt-1 text-[9px] text-slate-500">Tax treatment pending verification</p> : null}
           {nextTierHint ? <p aria-hidden={quantity >= nextTierHint.minQuantity} className={cn("mt-2 flex min-h-4 items-start gap-1 text-[10px] font-medium text-action-700", quantity >= nextTierHint.minQuantity && "invisible")}><Tag className="mt-0.5 h-3 w-3 shrink-0" aria-hidden="true" /><span>{nextTierHint.minQuantity} pcs: {formatInr(nextTierHint.pricePerPiece)}/pc</span></p> : null}
         </div>
 

@@ -53,6 +53,9 @@ const LAUNCH_CHAIN = [
   // …and the replacement record: the SELLER confirms receipt directly, which
   // creates no platform balance and no Coins.
   '0121_order_payment_confirmation.sql',
+  '0122_gaya_delivery_pins.sql',
+  '0123_require_business_identity_evidence.sql',
+  '0124_correct_tax_policy_draft.sql',
 ];
 
 /** Objects the production page and the two PRs depend on. */

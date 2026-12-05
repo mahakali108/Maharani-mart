@@ -136,7 +136,7 @@ fun QuickOrderScreen(
 
         !state.searched -> item {
           Text(
-            "Results include only active products and packs, priced for your shop with GST and MOQ shown before you add.",
+            "Results include active products and packs. Current prices and minimum quantities are shown before you add; tax treatment is pending verification.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
           )

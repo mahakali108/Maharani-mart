@@ -175,8 +175,9 @@ fun OrderDetailContent(
       Row(horizontalArrangement = Arrangement.spacedBy(MaharaniDimens.spaceSm)) {
         Button(
           onClick = { onOpenInvoice(order.id) },
+          enabled = false,
           modifier = Modifier.weight(1f).testTag(OrderDetailTags.INVOICE),
-        ) { Text("Invoice") }
+        ) { Text("Tax invoice unavailable") }
         OutlinedButton(
           onClick = { onOpenDelivery(order.id) },
           modifier = Modifier.weight(1f).testTag(OrderDetailTags.DELIVERY),
@@ -187,7 +188,7 @@ fun OrderDetailContent(
     item {
       OrderDetailCard(title = "Payment summary") {
         DetailAmountRow("Subtotal", order.subtotalPaise)
-        DetailAmountRow("GST (included)", order.gstTotalPaise)
+        DetailAmountRow("Recorded tax field amount · unverified", order.gstTotalPaise)
         if (order.discountTotalPaise > 0) DetailAmountRow("Discount", -order.discountTotalPaise)
         HorizontalDivider()
         DetailAmountRow("Grand total", order.grandTotalPaise, emphasized = true)
@@ -385,7 +386,7 @@ private fun OrderDetailItemRow(item: OrderItem) {
       color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
     Text(
-      "${MoneyFormat.formatPaise(item.unitPricePaise)} / unit · GST ${formatPercent(item.gstPercent)} · line ${MoneyFormat.formatPaise(item.lineTotalPaise)}",
+      "${MoneyFormat.formatPaise(item.unitPricePaise)} / unit · stored tax field ${formatPercent(item.gstPercent)} (unverified) · line ${MoneyFormat.formatPaise(item.lineTotalPaise)}",
       style = MaterialTheme.typography.bodySmall,
     )
     if (!item.isReorderable) {

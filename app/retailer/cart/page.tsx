@@ -342,7 +342,7 @@ export default async function CartPage() {
             <div className="space-y-3">
               {[
                 { icon: PackageCheck, title: 'Piece pricing', body: 'Each piece is priced — bigger quantities earn a lower per-piece rate' },
-                { icon: ReceiptText, title: 'GST transparent', body: 'Tax shown on every invoice' },
+                { icon: ReceiptText, title: 'Tax status', body: 'Tax invoice issuance is currently unavailable pending verified details' },
                 { icon: Truck, title: 'Track delivery', body: 'Status updates once your order is confirmed' },
               ].map((item) => (
                 <div key={item.title} className="flex items-start gap-2.5">

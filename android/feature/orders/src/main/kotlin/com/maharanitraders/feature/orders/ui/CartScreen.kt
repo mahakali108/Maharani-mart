@@ -370,7 +370,7 @@ fun CartContent(
       }
 
       Text(
-        "Final subtotal, GST, eligible coupon discount, Coins and stock are rechecked in checkout.",
+        "Order totals, eligible coupons, Coins and stock are rechecked before an order is submitted. Tax treatment is pending verification.",
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
       )
@@ -551,7 +551,7 @@ private fun CartLineCard(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
           )
-          line.gstPercent?.let { Text("GST rate ${formatPercent(it)}", style = MaterialTheme.typography.labelSmall) }
+          line.gstPercent?.let { Text("Stored tax field ${formatPercent(it)} · unverified", style = MaterialTheme.typography.labelSmall) }
         }
         TextButton(onClick = onRemove, enabled = !busy, modifier = Modifier.heightIn(min = MaharaniDimens.touchTarget).testTag("cart_remove_${line.id}")) { Text("Remove") }
       }
@@ -890,7 +890,7 @@ private fun CheckoutContent(
       Text("Checkout review", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
     }
     Text(
-      "Review the current server quote. Prices, GST, coupon eligibility, Coins and stock are checked again when the order is committed.",
+      "Review the current server quote. Prices, coupon eligibility, Coins and stock are checked again when an order is committed. Tax treatment remains pending verification.",
       style = MaterialTheme.typography.bodyMedium,
       color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
@@ -979,7 +979,7 @@ private fun CheckoutContent(
                 "${MoneyFormat.formatPaise(line.unitPricePaise)} / ${unitWord(line.quantityUnit)}",
                 style = MaterialTheme.typography.bodySmall,
               )
-              Text("Line amount ${MoneyFormat.formatPaise(line.lineTotalPaise)} · GST ${formatPercent(line.gstPercent)}", style = MaterialTheme.typography.bodySmall)
+              Text("Line amount ${MoneyFormat.formatPaise(line.lineTotalPaise)} · stored tax field ${formatPercent(line.gstPercent)} (unverified)", style = MaterialTheme.typography.bodySmall)
               Text(
                 when (line.availability) {
                   "in_stock" -> "In stock"
@@ -1077,7 +1077,7 @@ fun QuoteTotals(quote: com.maharanitraders.feature.orders.CheckoutQuote) {
   MahaCard {
       Text("Order totals", style = MaterialTheme.typography.titleMedium)
       MoneyRow("Subtotal", quote.subtotalPaise)
-      MoneyRow("GST", quote.gstTotalPaise)
+      MoneyRow("Recorded tax field amount · unverified", quote.gstTotalPaise)
       MoneyRow("Coupon discount", quote.discountTotalPaise, negative = true)
       HorizontalDivider()
       MoneyRow("Grand total", quote.grandTotalPaise, emphasized = true)

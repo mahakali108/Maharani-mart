@@ -507,8 +507,11 @@ describe('checkout never adds GST a second time', () => {
     expect(checkout).not.toMatch(/gst_percent\s*\/\s*100\s*\)/);
   });
 
-  it('states on the checkout screen that GST is already included', () => {
-    expect(read('app/retailer/checkout/page.tsx')).toContain('it is never added again at checkout');
+  it('does not claim GST inclusion and distinguishes an order summary from tax evidence', () => {
+    const checkout = read('app/retailer/checkout/page.tsx');
+    expect(checkout.toLowerCase()).toContain('tax treatment has not been verified');
+    expect(checkout).toContain('not a tax invoice');
+    expect(checkout).not.toContain('Order total (incl. GST)');
   });
 });
 

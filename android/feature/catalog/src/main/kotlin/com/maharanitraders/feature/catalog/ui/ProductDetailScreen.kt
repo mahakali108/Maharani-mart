@@ -537,7 +537,7 @@ private fun PackPricingPanel(pack: ProductPackDetail, modifier: Modifier = Modif
           unitPricePaise = pack.unitPricePaise,
           mrpPaise = pack.mrpPaise,
           emphasis = PriceEmphasis.Detail,
-          caption = "GST inclusive · ${formatPercent(pack.gstPercent)} GST",
+          caption = "Tax treatment unverified",
           // The case rate is labelled as a case rate, next to the per-piece
           // rate, so the two figures cannot be mistaken for one another.
           casePricePaise = pack.derivedCasePricePaise,

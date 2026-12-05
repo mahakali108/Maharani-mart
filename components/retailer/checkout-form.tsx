@@ -88,14 +88,8 @@ export function CheckoutForm({
             ) : null}
             {subtotal !== undefined ? (
               <div className="flex justify-between">
-                <span>Subtotal (excl. GST)</span>
-                <span className="font-semibold text-slate-700">₹{subtotal.toFixed(2)}</span>
-              </div>
-            ) : null}
-            {gstTotal !== undefined ? (
-              <div className="flex justify-between">
-                <span>GST component</span>
-                <span className="font-semibold text-slate-700">₹{gstTotal.toFixed(2)}</span>
+                <span>Items total</span>
+                <span className="font-semibold text-slate-700">₹{(subtotal + (gstTotal ?? 0)).toFixed(2)}</span>
               </div>
             ) : null}
             {couponDiscount > 0 ? (
@@ -136,7 +130,7 @@ export function CheckoutForm({
         <p className="flex items-start justify-center gap-1.5 text-center text-[9px] leading-4 text-slate-400">
           <LockKeyhole className="mt-0.5 h-3 w-3 shrink-0 text-mint-600" aria-hidden="true" />
           <span>
-            By placing this order, prices, MOQ, GST, coins, delivery coverage and availability will be securely rechecked on the server.
+            By placing this order, prices, MOQ, order totals, Coins, delivery coverage and availability will be securely rechecked on the server. Tax treatment is not verified, and this order confirmation is not a tax invoice.
           </span>
         </p>
       </div>

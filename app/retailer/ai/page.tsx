@@ -8,7 +8,7 @@ export default async function RetailerAIPage() {
     { label: 'Best Deals', prompt: 'Mere liye current eligible best deals dikhao.' },
     { label: 'My Reorder', prompt: 'Mere purchase history se reorder suggestions do.' },
     { label: 'My Orders', prompt: 'Mere recent orders dikhao.' },
-    { label: 'My Cart', prompt: 'Mera current cart aur GST total dikhao.' },
+    { label: 'My Cart', prompt: 'Mera current cart aur order total dikhao.' },
     { label: 'Best Schemes', prompt: 'Mere liye eligible active schemes kaunsi hain?' },
     { label: 'My Coins', prompt: 'Mere paas kitne coins hain?' },
   ]} />;

@@ -42,7 +42,7 @@ export default async function EditProfilePage() {
       <div className="shop-intro">
           <p className="shop-eyebrow">Your account</p>
         <h1 className="shop-heading mt-1 font-semibold tracking-tight text-slate-950">Edit profile</h1>
-        <p className="mt-1 text-xs text-slate-500">Keep your shop and contact details current for invoices and delivery.</p>
+        <p className="mt-1 text-xs text-slate-500">Keep your shop and contact details current for order records and delivery.</p>
       </div>
 
       <section className="rounded-2xl border border-sky-200 bg-sky-50 p-5">

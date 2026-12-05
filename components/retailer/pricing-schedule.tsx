@@ -51,12 +51,12 @@ export function RetailerPriceSchedule({
 }) {
   const loose = resolveLooseTierSet(tiers, unitsPerCase).tiers;
   const looseCeiling = maxLooseQuantity(unitsPerCase);
-  const gstNote = gstPercent !== null && gstPercent !== undefined ? `GST ${gstPercent}% already included` : null;
+  const taxNote = gstPercent !== null && gstPercent !== undefined ? 'Tax treatment pending verification' : null;
 
   return (
     <div className={cn('rounded-xl border border-slate-200 bg-white p-3', className)}>
       <p className="flex items-center gap-1.5 text-[9px] font-bold uppercase tracking-wider text-slate-500">
-        <Tag className="h-3 w-3 text-primary-600" aria-hidden="true" /> Piece price · GST inclusive
+        <Tag className="h-3 w-3 text-primary-600" aria-hidden="true" /> Piece price
       </p>
       {loose.length > 0 ? (
         <ul className="mt-1.5 space-y-1" aria-label="Piece price per quantity">
@@ -75,7 +75,7 @@ export function RetailerPriceSchedule({
           {looseCeiling > 0 ? 'Enter a quantity to see your piece rate.' : 'This size is available to order by the piece.'}
         </p>
       )}
-      {gstNote ? <p className="mt-1.5 text-[10px] text-slate-600">{gstNote}</p> : null}
+      {taxNote ? <p className="mt-1.5 text-[10px] text-slate-600">{taxNote}</p> : null}
     </div>
   );
 }
@@ -114,7 +114,7 @@ export function RetailerLineBreakdown({
       ) : null}
       {pricing.orderable ? (
         <p className="mt-1.5 flex items-baseline justify-between gap-2 border-t border-slate-200 pt-1.5 text-xs font-black text-slate-950">
-          <span>Total (incl. GST)</span>
+          <span>Line total</span>
           <span>{money(pricing.lineTotal)}</span>
         </p>
       ) : null}

@@ -128,7 +128,10 @@ export interface MarketplaceComplianceConfig {
    */
   membershipDiscountCheckoutActive: boolean;
   caApprovalDocumentReference?: string | null;
-  tcsDeductionPercent: number; // statutory default 1.0% (0.5% CGST + 0.5% SGST)
+  /** Configuration-only percentage. Never used as a deduction or a legal conclusion. */
+  tcsDeductionPercent: number;
+  /** Server-derived: false means this is a display fallback, not a saved setting. */
+  settingsRecordPresent?: boolean;
   updatedAt?: string;
   updatedBy?: string | null;
 }

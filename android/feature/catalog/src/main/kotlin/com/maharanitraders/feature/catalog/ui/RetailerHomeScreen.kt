@@ -611,8 +611,8 @@ fun HomeContent(
 
           item(span = full) {
             Text(
-              text = "Prices are GST-inclusive wholesale rates for your shop, " +
-                "confirmed by the server at order time.",
+              text = "Current wholesale prices are shown for your shop and confirmed by the server. " +
+                "Tax treatment is pending verification.",
               style = MaterialTheme.typography.labelSmall,
               color = MaterialTheme.colorScheme.onSurfaceVariant,
               textAlign = TextAlign.Center,

@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 /**
  * Generates:
- *   content/site-pages.seed.json                 - the starter content (one
- *                                                  entry per public page)
- *   supabase/migrations/0105_seed_site_content.sql - inserts that content as
- *                                                  DRAFT pages (publishing is a
- *                                                  separate, owner-approved stage)
+ *   content/site-pages.seed.json - the current starter content (one entry per
+ *                                  public page)
+ *
+ * Migration 0105 is historical and immutable once applied. Future changes to
+ * seeded policy wording belong in a new additive migration that edits only
+ * eligible draft rows; this generator intentionally never rewrites 0105.
  *
  * WHY a generator instead of hand-written SQL
  * -------------------------------------------
@@ -17,8 +18,9 @@
  * moved to the super-admin-only notes table. It publishes none of it: publication
  * is an owner decision (supabase/publication/README.md).
  *
- * The extraction is mechanical: it reads the registries and the page files, so
- * the seed cannot drift from what was published. Run with:
+ * The extraction is mechanical: it reads the registries and page sources.
+ * The resulting JSON is a starter-copy artifact; migration 0124 and later
+ * additive migrations are the database lifecycle for changed draft copy. Run with:
  *
  *   node --experimental-strip-types scripts/generate-site-content-seed.mjs
  *
@@ -686,29 +688,13 @@ $$;
 -- ============================================================================
 `;
 
-writeFileSync(path.join(root, 'supabase/migrations/0105_seed_site_content.sql'), preamble + blocks + footer);
-writeFileSync(path.join(root, 'supabase/rollbacks/0105_seed_site_content.down.sql'), `-- ============================================================================
--- Rollback of 0105: removes ONLY the pages this seed created (by slug), together
--- with their sections, internal notes and revision rows (ON DELETE CASCADE).
---
--- A page that no longer exactly matches the seeded content is left in place:
--- once an editor has changed it, it is their content, not the seed's. Pages
--- created in /admin/content are never touched.
---
--- DESTRUCTIVE, and deliberately gated: every seeded page is \`is_system = true\`,
--- which trg_site_pages_block_system_delete (0104) refuses to delete unless the
--- operator opts in first. That opt-in is the \`set\` below - the same GUC the 0104
--- rollback uses - so this file cannot run by accident. Run it BEFORE the 0104
--- rollback, which drops the tables wholesale.
--- ============================================================================
+// The legacy SQL templates above are retained as documentation of migration
+// 0105's original contents, but are deliberately never written again.
+void preamble;
+void blocks;
+void footer;
 
-set maharani.allow_data_loss = 'true';
-
-delete from public.site_pages
- where slug in (${pages.map((p) => q(p.slug)).join(', ')})
-   and is_system = true;
-
-reset maharani.allow_data_loss;
-`);
-
-console.log(`Wrote content/site-pages.seed.json and migrations/0105 (${pages.length} pages, ${pages.reduce((n, p) => n + p.sections.length, 0)} sections).`);
+// Keep the seed artifact in sync with current source copy, but never rewrite an
+// already-applied migration or its rollback. Database draft content is corrected
+// by a new additive migration (0124), not by editing 0105 in place.
+console.log(`Updated content/site-pages.seed.json (${pages.length} pages, ${pages.reduce((n, p) => n + p.sections.length, 0)} sections); historical migration 0105 left unchanged.`);

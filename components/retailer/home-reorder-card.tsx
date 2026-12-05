@@ -45,7 +45,7 @@ export function HomeReorderCard({ item }: { item: HomeReorderItem }) {
         </div>
       </div>
       <div className="mt-3 flex flex-wrap items-baseline justify-between gap-1">
-        <p className="text-sm font-bold text-slate-950">{item.unitPrice !== null ? <>{formatInr(item.unitPrice)}<span className="text-[10px] font-normal text-slate-500"> /pc · incl. GST</span></> : <span className="text-xs font-medium text-slate-500">Current price unavailable</span>}</p>
+        <p className="text-sm font-bold text-slate-950">{item.unitPrice !== null ? <>{formatInr(item.unitPrice)}<span className="text-[10px] font-normal text-slate-500"> /pc</span></> : <span className="text-xs font-medium text-slate-500">Current price unavailable</span>}</p>
         {item.moq !== null ? <span className="text-[10px] text-slate-500">MOQ {item.moq} pcs</span> : null}
       </div>
       {item.quantity > item.previousQuantity ? <p className="mt-2 text-[10px] text-amber-800">Reorder quantity adjusted to the current MOQ.</p> : null}

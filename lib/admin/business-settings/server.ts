@@ -70,9 +70,12 @@ export const DEFAULT_MARKETPLACE_COMPLIANCE: MarketplaceComplianceConfig = {
   sellerFundedDiscountsAllowed: false,
   platformFundedDiscountsAllowed: true,
   productModerationRequired: true,
-  membershipDiscountCheckoutActive: false, // Strictly false until written CA approval
+  membershipDiscountCheckoutActive: false,
   caApprovalDocumentReference: null,
+  // The owner supplied 1% as a configuration value only. It is never a tax
+  // determination and never authorizes a deduction or filing claim.
   tcsDeductionPercent: 1.0,
+  settingsRecordPresent: false,
 };
 
 interface SettingRow {
@@ -124,7 +127,8 @@ export async function getAuthoritativeMarketplaceCompliance(): Promise<Marketpla
   }
   const merged = { ...DEFAULT_MARKETPLACE_COMPLIANCE, ...(data.value as Partial<MarketplaceComplianceConfig>) };
   // Retired by migration 0083: a legacy stored `true` can never take effect.
-  return { ...merged, membershipDiscountCheckoutActive: false };
+  // This marker is derived from the database read, never accepted from a form.
+  return { ...merged, membershipDiscountCheckoutActive: false, settingsRecordPresent: true };
 }
 
 /**

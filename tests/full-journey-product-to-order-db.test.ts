@@ -63,11 +63,7 @@ describe('full journey: product publication to delivered order state', () => {
       // Operational configuration the order RPC requires (the same setup a real
       // launch needs): exactly one active warehouse, a delivery PIN that is
       // actually served, and a published piece rate for the pack.
-      const admin = await createUser(db, 'admin');
-      await as(db, admin, (tx) => tx.query(
-        `insert into delivery_service_areas (district, state, pincode, is_active, created_by, updated_by)
-         values ('Gaya', 'Bihar', '823001', true, $1, $1)`, [admin],
-      ));
+      // Migration 0122 supplies this active, zero-fee Gaya delivery PIN.
       await db.query(
         `insert into warehouses (name, area_id, is_active) values ('Journey warehouse', $1, true)`,
         [retailer.areaId],

@@ -227,7 +227,9 @@ describe('retailer surfaces price through the canonical piece engine only', () =
 
   it('catalog cards show a per-piece reference rate and never the case total', () => {
     const card = read('components/retailer/product-card.tsx');
-    expect(card).toContain('Piece price · GST inclusive');
+    expect(card).toContain('Piece price');
+    expect(card).toContain('Tax treatment pending verification');
+    expect(card).not.toContain('GST inclusive');
     expect(card).toContain('fromPrice');
     const catalog = read('lib/retailer/catalog.ts');
     expect(catalog).toContain('piecePriceFromCase(price, pack.units_per_case)');

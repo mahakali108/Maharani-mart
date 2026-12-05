@@ -369,7 +369,6 @@ export default async function CheckoutPage() {
                     <p className="mt-1 text-[10px] text-slate-500">
                       {line.packName} · {line.pieces} pc{line.pieces === 1 ? '' : 's'} × {formatInr(line.piecePrice)}/pc
                     </p>
-                    <p className="mt-0.5 text-[10px] text-slate-400">GST {line.gstPercent}% included</p>
                   </div>
                   <p className="shrink-0 text-sm font-bold text-slate-950">{formatInr(line.lineTotal)}</p>
                 </div>
@@ -427,8 +426,8 @@ export default async function CheckoutPage() {
                 </p>
               ))}
               <p className="pt-1 text-[10px] leading-4 text-slate-500">
-                Coins are applied automatically and deducted on the server. GST is already included in every price
-                above — it is never added again at checkout.
+                Coins are applied automatically and deducted on the server. Tax treatment has not been verified;
+                this order summary is not a tax invoice or proof of GST registration.
               </p>
             </div>
           </section>
@@ -447,21 +446,21 @@ export default async function CheckoutPage() {
             </div>
             <div className="space-y-3 p-5">
               <div className="flex justify-between text-xs text-slate-600">
-                <span>Subtotal</span>
-                <span className="font-semibold text-slate-800">{formatInr(subtotal)}</span>
+                <span>Items total</span>
+                <span className="font-semibold text-slate-800">{formatInr(subtotal + gstTotal)}</span>
               </div>
+              {gstTotal > 0 ? (
+                <div className="flex justify-between text-[10px] text-amber-800">
+                  <span>Recorded tax field amount · unverified</span>
+                  <span>{formatInr(gstTotal)}</span>
+                </div>
+              ) : null}
               {appliedCoupon ? (
                 <div className="flex justify-between text-xs font-semibold text-mint-700">
                   <span>Coupon · {appliedCoupon.code}</span>
                   <span>−{formatInr(appliedCoupon.discount)}</span>
                 </div>
               ) : null}
-              {[...gstByRate.entries()].map(([rate, amount]) => (
-                <div key={rate} className="flex justify-between text-xs text-slate-600">
-                  <span>GST {rate}%</span>
-                  <span className="font-semibold text-slate-800">{formatInr(amount)}</span>
-                </div>
-              ))}
               {savings > 0 ? (
                 <div className="flex justify-between text-xs font-semibold text-mint-700">
                   <span>Total savings</span>
@@ -469,7 +468,7 @@ export default async function CheckoutPage() {
                 </div>
               ) : null}
               <div className="flex items-end justify-between border-t border-dashed border-slate-200 pt-4">
-                <span className="text-sm font-bold text-slate-900">Order total (incl. GST)</span>
+                <span className="text-sm font-bold text-slate-900">Order total</span>
                 <span className="text-2xl font-bold tracking-tight text-slate-950">{formatInr(grandTotal)}</span>
               </div>
               <div className="flex items-center justify-between text-xs text-slate-600">

@@ -1,21 +1,21 @@
-import { isValidGstin, normalizeGstin } from '@/lib/retailer/invoice-tax';
-
 /**
- * A rendered document must not be labelled a tax invoice until an issuer is
- * configured and the invoice model is known. This is deliberately a technical
- * publication guard, not GST registration validation or a CA conclusion.
+ * Fail-closed tax-document publication guard.
  *
- * HISTORICAL third-party lines stay fail-closed. Maharani Traders no longer
- * sells any third-party goods (the seller marketplace was removed), but orders
- * placed while it existed still contain `source_type = 'seller'` lines. There is
- * no CA-approved seller-of-record / issuer model for those lines, so rendering
- * them under Ajay General's details would misstate who supplied the goods.
- * Refusing the invoice is the honest outcome; the order history remains readable.
+ * The presence of plausible-looking environment variables is not evidence of a
+ * verified GSTIN, registered address, invoice series, CA-approved HSN-wise tax
+ * mapping, or required invoice particulars. The application currently has no
+ * evidence-backed tax-configuration record to validate, so a statutory tax
+ * invoice must remain unavailable. Order history and existing amounts remain
+ * readable; this guard does not relabel an order confirmation or payment
+ * attestation as an invoice.
+ *
+ * Historical third-party lines are separately blocked because their seller of
+ * record must never be replaced by AJAY GENERAL on a historical document.
+ * Re-enable issuance only after an audited Super Admin workflow supplies and
+ * verifies every required owner input and CA/legal evidence. A non-empty env
+ * var or a syntactically plausible GSTIN is never sufficient.
  */
-/**
- * Just the slice of the environment this guard reads. Structural rather than
- * `NodeJS.ProcessEnv` so a caller can pass a minimal object.
- */
+
 export type EnvLike = Readonly<Record<string, string | undefined>>;
 
 export type TaxInvoiceReadiness =
@@ -25,92 +25,30 @@ export type TaxInvoiceReadiness =
     }
   | {
       ready: false;
-      reason:
-        | 'issuer_details_missing'
-        | 'issuer_gstin_invalid'
-        | 'issuer_identity_unapproved'
-        | 'marketplace_issuer_model_pending';
+      reason: 'marketplace_issuer_model_pending' | 'tax_configuration_pending';
       message: string;
     };
 
 export interface TaxInvoiceReadinessInput {
-  /**
-   * True when the order contains any HISTORICAL third-party (`source_type =
-   * 'seller'`) line. Such an order cannot be invoiced under our own identity.
-   */
   hasMarketplaceSellerLine: boolean;
-  /** Injectable for tests; callers use the server environment by default. */
+  /** Retained for compatibility only; values are never treated as evidence. */
   environment?: EnvLike;
-}
-
-/**
- * The issuer must be the proprietorship, not the brand.
- *
- * "Ajay General" (optionally with a legal suffix such as "Proprietor") is the
- * approved issuer. A bare brand name such as "Maharani Traders" or "Maha Bazar by
- * Maharani" is a trading style, not an entity, so it is refused on its own — it
- * may appear alongside the approved name but never instead of it.
- */
-function isApprovedIssuerName(value: string): boolean {
-  return /\bajay\s+general\b/i.test(value);
-}
-
-function text(environment: EnvLike, key: 'COMPANY_NAME' | 'COMPANY_GSTIN' | 'COMPANY_ADDRESS' | 'COMPANY_PHONE'): string | null {
-  const value = environment[key]?.trim() ?? '';
-  if (!value) return null;
-  // Prevent the old human-readable configuration prompt from becoming a legal
-  // identity merely because it was copied into an environment value.
-  if (/^(?:configure|tbd|todo|n\/?a|owner input required|placeholder)\b/i.test(value)) return null;
-  return value;
 }
 
 export function getTaxInvoiceReadiness({
   hasMarketplaceSellerLine,
-  environment = process.env,
 }: TaxInvoiceReadinessInput): TaxInvoiceReadiness {
   if (hasMarketplaceSellerLine) {
     return {
       ready: false,
       reason: 'marketplace_issuer_model_pending',
-      // Historical-only path. A few orders placed before the marketplace was
-      // discontinued contain third-party-supplied lines, and issuing an invoice
-      // in Maharani Traders' name for goods it did not sell would be wrong. The
-      // wording therefore says the programme has ended rather than implying the
-      // model is still being prepared.
-      message: 'This order contains an item that was supplied by a third-party seller under the marketplace that we no longer operate. Because Maharani Traders was not the seller of that item, an invoice cannot be issued for it here; contact us and we will identify the seller of record for that line.',
+      message: 'This historical order contains goods supplied by a third-party seller. AJAY GENERAL cannot be named as their seller or invoice issuer. The order record remains available; request document guidance from the business.',
     };
   }
 
-  const name = text(environment, 'COMPANY_NAME');
-  const gstin = normalizeGstin(text(environment, 'COMPANY_GSTIN'));
-  const address = text(environment, 'COMPANY_ADDRESS');
-  const phone = text(environment, 'COMPANY_PHONE');
-  if (!name || !gstin || !address || !phone) {
-    return {
-      ready: false,
-      reason: 'issuer_details_missing',
-      message: 'Tax-invoice issuance is unavailable until the owner and CA confirm the issuer name, GSTIN, address and support phone.',
-    };
-  }
-  // The owner has confirmed WHICH identity is the invoice issuer: the AJAY
-  // GENERAL proprietorship, trading under the brand MAHARANI TRADERS. The brand
-  // is not a legal entity, so an issuer name that names only the brand would put
-  // a non-entity on a tax document. Fail closed instead of printing it.
-  if (!isApprovedIssuerName(name)) {
-    return {
-      ready: false,
-      reason: 'issuer_identity_unapproved',
-      message:
-        'Tax-invoice issuance is unavailable because the configured issuer name does not identify the approved business identity (AJAY GENERAL, the proprietorship trading as MAHARANI TRADERS). The brand name alone is not a legal entity and cannot appear as the issuer on its own.',
-    };
-  }
-  if (!isValidGstin(gstin)) {
-    return {
-      ready: false,
-      reason: 'issuer_gstin_invalid',
-      message: 'Tax-invoice issuance is unavailable because the configured issuer GSTIN is not syntactically valid. Owner and CA confirmation is required.',
-    };
-  }
-
-  return { ready: true, issuer: { name, gstin, address, phone } };
+  return {
+    ready: false,
+    reason: 'tax_configuration_pending',
+    message: 'A tax invoice is not available because verified issuer particulars, invoice numbering rules, and CA-confirmed HSN-wise tax mappings have not been recorded and approved. This order record is not a tax invoice, GST receipt, or proof of GST registration.',
+  };
 }

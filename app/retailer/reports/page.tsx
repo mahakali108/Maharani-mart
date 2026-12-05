@@ -73,7 +73,7 @@ export default async function ReportsPage() {
       <div className="shop-intro">
         <p className="shop-eyebrow">Business insights</p>
         <h1 className="shop-heading mt-1 font-semibold tracking-tight text-slate-950">Purchase reports</h1>
-        <p className="mt-1 text-xs text-slate-500">Your purchases, GST and savings — computed from your own orders.</p>
+        <p className="mt-1 text-xs text-slate-500">Your purchases and discounts — computed from your own orders. Tax treatment is not reported here.</p>
       </div>
 
       <StatementExportForm />
@@ -96,7 +96,6 @@ export default async function ReportsPage() {
             <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
               <StatCard icon={ClipboardList} label="Orders placed" value={String(windows.week.totals.orderCount)} tone="bg-sky-50 text-sky-700" />
               <StatCard icon={ReceiptText} label="Purchase value" value={formatInr(windows.week.totals.purchaseValue)} />
-              <StatCard icon={Percent} label="GST paid" value={formatInr(windows.week.totals.gstTotal)} tone="bg-violet-50 text-violet-700" />
               <StatCard icon={Scale} label="Saved via discounts" value={formatInr(windows.week.totals.discountTotal)} tone="bg-mint-50 text-mint-700" />
             </div>
           </section>
@@ -106,7 +105,6 @@ export default async function ReportsPage() {
             <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
               <StatCard icon={ClipboardList} label="Orders placed" value={String(windows.month.totals.orderCount)} tone="bg-sky-50 text-sky-700" />
               <StatCard icon={ReceiptText} label="Purchase value" value={formatInr(windows.month.totals.purchaseValue)} />
-              <StatCard icon={Percent} label="GST paid" value={formatInr(windows.month.totals.gstTotal)} tone="bg-violet-50 text-violet-700" />
               <StatCard icon={Scale} label="Saved via discounts" value={formatInr(windows.month.totals.discountTotal)} tone="bg-mint-50 text-mint-700" />
             </div>
             {windows.month.topProducts.length > 0 ? (

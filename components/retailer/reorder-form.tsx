@@ -177,7 +177,7 @@ export function ReorderForm({ orderId, lines }: { orderId: string; lines: Reorde
                 </div>
                 <p className="text-xs text-ink-400">
                   {line.packName} · ₹{pricing.unitPrice.toFixed(2)}/pc ·{' '}
-                  {line.gstPercent}% GST included
+                  Tax treatment pending verification
                 </p>
                 <p className="text-xs text-ink-400">
                   Previously {formatQuantitySummary({ ...summarizeQuantityRows([]), pieces: line.previousQuantity })} · MOQ
@@ -231,12 +231,8 @@ export function ReorderForm({ orderId, lines }: { orderId: string; lines: Reorde
 
       <Card className="space-y-2">
         <div className="flex justify-between text-sm text-ink-600">
-          <span>Subtotal</span>
-          <span>₹{subtotal.toFixed(2)}</span>
-        </div>
-        <div className="flex justify-between text-sm text-ink-600">
-          <span>GST</span>
-          <span>₹{gstTotal.toFixed(2)}</span>
+          <span>Items total</span>
+          <span>₹{(subtotal + gstTotal).toFixed(2)}</span>
         </div>
         <div className="flex justify-between border-t border-ink-100 pt-2 text-base font-semibold text-ink-950">
           <span>Total (current prices)</span>

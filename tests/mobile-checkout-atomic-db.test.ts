@@ -185,11 +185,7 @@ async function orderCount(requestKey: string): Promise<number> {
 beforeAll(async () => {
   db = await createMigratedDb();
   admin = await createUser(db, 'admin');
-  // Test-only verified PIN. Migration 0073 never seeds production coverage.
-  await as(db, admin, (tx) => tx.query(
-    `insert into delivery_service_areas (district, state, pincode, is_active, created_by, updated_by)
-     values ('Gaya', 'Bihar', '823001', true, $1, $1)`, [admin]
-  ));
+  // Migration 0122 seeds this active, zero-fee PIN; do not duplicate it.
   areaId = await createArea(db);
   retailer = await createRetailer(db, { areaId, creditLimitRupees: 0 });
   pack = await createPack(db, { gstPercent: 18, moq: 2, unitsPerCase: 10 });

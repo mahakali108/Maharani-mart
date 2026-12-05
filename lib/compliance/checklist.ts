@@ -148,11 +148,11 @@ export const COMPLIANCE_CHECKLIST: readonly ComplianceItem[] = [
     requirement:
       'GST registration and correct tax invoices for taxable supplies; rates depend on the goods and the seller’s turnover.',
     platformState:
-      'Invoices are generated from stored prices with a per-product GST rate and HSN code; GSTIN, registered address and invoice series are owner-configurable (COMPANY_* settings). The platform refuses to print a statutory block when those values are missing (lib/legal/issuer.ts) instead of guessing. No GST rate or registration is asserted by the platform, and no GSTN/e-invoice/IRP integration exists.',
+      'Legacy product/order fields contain GST-related values, but those fields are not evidence of verified rates. No GST rate or registration is asserted. The web, download and Android/PWA invoice endpoints now fail closed: env variables or a syntactically plausible GSTIN do not enable statutory tax-invoice issuance. No GSTN/e-invoice/IRP integration exists.',
     status: 'owner_input_required',
     sources: [SOURCES.gst],
     ownerInput:
-      'GSTIN, registered address, invoice series and CA confirmation of the rates applied to each HSN — then enter them in Settings so invoices can issue.',
+      'Verified AJAY GENERAL GSTIN, registered address, invoice series and mandatory particulars; written CA confirmation of applicable treatment/rates for each HSN/product category; then implement and verify the audited activation workflow.',
   },
   {
     id: 'marketplace-tcs',
