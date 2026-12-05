@@ -30,6 +30,13 @@ Use only an explicitly identified, isolated staging Supabase project, non-produc
 
 Do not use either connected Supabase candidate as staging unless an authorized owner/operator confirms its role and data isolation. Do not run a real customer charge, production order, production write, invoice, migration, or policy publication. If an isolated staging target and test credentials are unavailable, report those E2E cases as **NOT VERIFIED**; local contract/unit coverage is not a substitute.
 
-## Current evidence record
+## Current evidence record — 5 December 2026
 
-Append the actual GitHub Actions run ID/URL, commit SHA, artifact link, artifact checksum, and exact passed/skipped test counts after a successful manual debug-only run. Record any staging E2E separately, including the exact environment attribution and negative-path results. Never record secrets, bearer tokens, private account details, or customer data here.
+- Android debug-only workflow run: [47537748420](https://github.com/mahakali108/Maharani-mart/actions/runs/47537748420), source SHA `22eca29043084b3a03f495d8c50463a859490b91`.
+- Android unit tests + `lintDebug` + `assembleDebug`: **passed**. APK identity/version policy verification: **passed**. Workflow-reported SHA-256: `714b5242cc2e44e8ddd54c67925e0a44f66581348e3522c44361520c580ee8d7`.
+- Debug artifact `maharani-traders-debug-apk`: uploaded, 15,950,700 bytes (artifact ID `15940905604`, 7-day retention). Debug-only run skipped unsigned/signed release APK/AAB, release keystore inspection/signing, and production probe; no production step ran.
+- The first debug run on `a1892e6c3710bd0bc06d3860ade56c0cc7465d29` exposed four stale Compose assertions expecting old `GST` wording. Tests were updated to match the displayed “unverified” tax-field labels; the subsequent run above passed. No tax rates or business data were changed.
+- The same workflow's web typecheck/lint/tests/build job passed. Separately, the full local web suite passed 4,064 tests across 283 files; typecheck, lint and production build passed.
+- Staging commerce E2E remains **NOT VERIFIED**. The known Vercel deployment is a READY/STAGED PR preview at the SHA above, not production; its Supabase runtime linkage is still unverified. No orders, charges, invoices, migrations, policy publication or production writes were performed.
+
+Record any future staging E2E separately, including exact environment attribution and negative-path results. Never record secrets, bearer tokens, private account details, or customer data here.
