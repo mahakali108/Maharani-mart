@@ -49,14 +49,23 @@ export interface StorageUsageReport {
   note: string;
 }
 
-/** Buckets known to the schema (supabase/migrations/0003, 0006, 0016). */
+/**
+ * Buckets known to the schema (supabase/migrations/0003, 0006, 0016, 0045,
+ * 0077, 0087, 0114, 0116).
+ */
 export const STORAGE_BUCKETS = [
   'product-images',
   'banners',
+  'banner-drafts',
   'avatars',
   'brand-logos',
+  'brand-covers',
   'category-images',
   'retailer-documents',
+  'delivery-proofs',
+  'payment-proofs',
+  'compliance-evidence',
+  'app-releases',
 ] as const;
 
 const MAX_FILES_PER_BUCKET = 1000;

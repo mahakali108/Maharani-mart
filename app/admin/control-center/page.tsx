@@ -14,8 +14,13 @@ import { serverRequestTimeMs } from '@/lib/datetime/request-time';
 
 export const dynamic = 'force-dynamic';
 
-export default async function ControlCenterPage() {
+export default async function ControlCenterPage({
+  searchParams,
+}: {
+  searchParams?: Promise<{ tab?: string }>;
+}) {
   const user = await requireSuperAdminPage();
+  const resolvedSearch = searchParams ? await searchParams : {};
 
   const supabase = (await createClient());
   const [overview, features, users, auditLogs, settings, business, contact, marketplace] = await Promise.all([
@@ -119,6 +124,7 @@ export default async function ControlCenterPage() {
         contactConfig={contact}
         marketplaceConfig={marketplace}
         currentUserId={user.id}
+        initialTab={resolvedSearch.tab}
       />
     </div>
   );

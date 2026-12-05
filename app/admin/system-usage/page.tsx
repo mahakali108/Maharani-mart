@@ -3,6 +3,7 @@ import { requirePagePermission } from '@/lib/admin/guard';
 import { Card, CardHeader, CardTitle } from '@/components/ui/card';
 import { MetricTable } from '@/components/system-usage/metric-table';
 import { AlertConfigForm } from '@/components/system-usage/alert-config-form';
+import { LargestFilesTable } from '@/components/system-usage/largest-files-table';
 import {
   evaluateAndNotifyUsageAlerts,
   gatherSystemUsageReport,
@@ -24,7 +25,7 @@ export const dynamic = 'force-dynamic';
  * environment variables holding official plan values.
  */
 export default async function SystemUsagePage() {
-  await requirePagePermission('system_usage.view');
+  const currentUser = await requirePagePermission('system_usage.view');
 
   const report = await gatherSystemUsageReport();
   // De-duplicated notifications for crossed thresholds (no spam: cooldown
@@ -217,29 +218,10 @@ export default async function SystemUsagePage() {
             </table>
           )}
         </div>
-        {report.largestFiles.length > 0 ? (
-          <div className="mt-4">
-            <h3 className="mb-2 text-sm font-medium text-ink-900">Largest files</h3>
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-ink-100 text-left text-xs uppercase tracking-wide text-ink-500">
-                  <th className="py-2 pr-4 font-medium">File</th>
-                  <th className="py-2 pr-4 font-medium">Bucket</th>
-                  <th className="py-2 font-medium">Size</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-ink-100">
-                {report.largestFiles.slice(0, 10).map((f, i) => (
-                  <tr key={`${f.bucket}-${f.name}-${i}`}>
-                    <td className="max-w-md truncate py-2 pr-4 text-ink-700">{f.name}</td>
-                    <td className="py-2 pr-4 text-ink-500">{f.bucket}</td>
-                    <td className="py-2 text-ink-700">{formatBytes(f.sizeBytes)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        ) : null}
+        <LargestFilesTable
+          files={report.largestFiles}
+          isSuperAdmin={currentUser.role === 'super_admin'}
+        />
       </Card>
 
       <Card>
