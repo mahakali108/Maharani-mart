@@ -340,7 +340,7 @@ export default async function CompliancePage() {
               </p>
               {item.ownerInput ? (
                 <p>
-                  <span className="font-semibold text-ink-800">Owner input needed: </span>
+                  <span className="font-semibold text-ink-800">Evidence/review step: </span>
                   {item.ownerInput}
                 </p>
               ) : null}

@@ -87,10 +87,10 @@ export const COMPLIANCE_CHECKLIST: readonly ComplianceItem[] = [
     requirement:
       'Publish the legal entity name, registered address and principal place of business of the marketplace operator, plus customer support contact details.',
     platformState:
-      'Contact/grievance details are stored in platform_settings.contact_grievance and rendered from authoritative settings; unconfigured values are shown as "Owner Input Required" rather than a placeholder phone number.',
-    status: 'owner_input_required',
+      'The owner declares required business and contact details are on file. A candidate project contains populated contact settings, but the platform operator identity is not established in this record and no independent document review is evidenced. Do not invent or publish an operator legal name.',
+    status: 'legal_review_required',
     sources: [SOURCES.ecommerceRules2020, SOURCES.consumerProtection2019],
-    ownerInput: 'Legal business name, registered address, support phone, support email',
+    notes: 'Owner-confirmed availability is not independent evidence or approval. A reviewer must inspect applicable records and confirm the correct platform disclosure; this checklist does not request resubmission.'
   },
   {
     id: 'grievance-officer',
@@ -98,10 +98,10 @@ export const COMPLIANCE_CHECKLIST: readonly ComplianceItem[] = [
     requirement:
       'Appoint a Grievance Officer, publish their name and contact details, acknowledge complaints within the prescribed period and resolve them within the prescribed period.',
     platformState:
-      'The grievance fields exist and the support-ticket workflow records acknowledgement/resolution, but the officer details have not been confirmed by the owner.',
-    status: 'owner_input_required',
+      'The owner declares grievance details/documents are on file; one candidate project contains populated grievance settings. The identity, authority, monitoring and public publication have not been independently verified.',
+    status: 'legal_review_required',
     sources: [SOURCES.ecommerceRules2020, SOURCES.itRules],
-    ownerInput: 'Grievance officer name, designation, email, phone, acknowledgement and resolution commitments',
+    notes: 'Review the owner-held records and actual escalation process; do not ask the owner again whether details exist.'
   },
   {
     id: 'seller-identity',
@@ -109,7 +109,7 @@ export const COMPLIANCE_CHECKLIST: readonly ComplianceItem[] = [
     requirement:
       'Before listing, obtain and display seller identity and contact details, and require sellers to confirm they comply with applicable law.',
     platformState:
-      'No third-party marketplace operates. Migration 0110 removed the capability rather than only hiding the UI: the signup trigger refuses any account_type other than retailer, seller/supplier portal RPCs and marketplace RPCs have their grants revoked, and the seller/supplier routes were deleted. Goods are sold only from the operator\'s own stock.',
+      'No third-party marketplace operates. Migration 0110 removed the capability rather than only hiding the UI: the signup trigger refuses any account_type other than retailer, seller/supplier portal RPCs and marketplace RPCs have their grants revoked, and the seller/supplier routes were deleted. AJAY GENERAL (AJAY KUMAR) is the seller; Maha Bazar by Maharani remains a separate platform identity.',
     status: 'not_applicable',
     sources: [SOURCES.ecommerceRules2020],
     notes:
@@ -125,7 +125,7 @@ export const COMPLIANCE_CHECKLIST: readonly ComplianceItem[] = [
     status: 'legal_review_required',
     sources: [SOURCES.cosmeticsRules],
     ownerInput:
-      'Product owner/manufacturer confirmation that each label matches the recorded declarations, and copies of the manufacturing licence or import registration. Legal review of the declarations is still required.',
+      'Reviewer/operations step: compare each active SKU’s on-file label/licence evidence and manufacturer/importer declarations; record discrepancies for follow-up. Do not request duplicate copies of evidence already on file. Legal review of the declarations is still required.',
     notes:
       'Food products are deliberately not enabled on this platform. The platform gate is configuration, not a legal clearance.',
   },
@@ -139,8 +139,8 @@ export const COMPLIANCE_CHECKLIST: readonly ComplianceItem[] = [
     status: 'legal_review_required',
     sources: [SOURCES.legalMetrology],
     ownerInput:
-      'Owner confirmation that printed packages carry the same net quantity, MRP and consumer-care declarations recorded in the platform.',
-    notes: 'No physical packaging has been inspected; this item stays open until the owner confirms it.',
+      'Reviewer/operations step: compare physical packages with the net quantity, MRP and consumer-care declarations recorded in the platform; note any mismatch for correction.',
+    notes: 'No physical packaging was inspected in this audit. This is an operational verification step, not a request for the owner to resupply documents.'
   },
   {
     id: 'gst-registration',
@@ -148,11 +148,10 @@ export const COMPLIANCE_CHECKLIST: readonly ComplianceItem[] = [
     requirement:
       'GST registration and correct tax invoices for taxable supplies; rates depend on the goods and the seller’s turnover.',
     platformState:
-      'Legacy product/order fields contain GST-related values, but those fields are not evidence of verified rates. No GST rate or registration is asserted. The web, download and Android/PWA invoice endpoints now fail closed: env variables or a syntactically plausible GSTIN do not enable statutory tax-invoice issuance. No GSTN/e-invoice/IRP integration exists.',
-    status: 'owner_input_required',
+      'Owner declaration dated 2026-12-05 confirms active GST registration and supporting documents/details on file. The current registration status and product-wise rates are not independently verified here. Legacy product/order fields are not evidence of correct rates. Web, download and Android/PWA invoice paths fail closed; environment values or a syntactically plausible GSTIN do not enable issuance. No GSTN/e-invoice/IRP integration exists.',
+    status: 'ca_review_required',
     sources: [SOURCES.gst],
-    ownerInput:
-      'Verified AJAY GENERAL GSTIN, registered address, invoice series and mandatory particulars; written CA confirmation of applicable treatment/rates for each HSN/product category; then implement and verify the audited activation workflow.',
+    notes: 'Owner-confirmed document availability; no resubmission request. A CA/authorized reviewer must inspect the on-file registration, invoice series and SKU/category tax schedule and record conclusions.'
   },
   {
     id: 'marketplace-tcs',
@@ -160,11 +159,10 @@ export const COMPLIANCE_CHECKLIST: readonly ComplianceItem[] = [
     requirement:
       'Marketplace operators may be required to collect tax at source on certain supplies and file the prescribed statements.',
     platformState:
-      'A configurable TCS percentage exists in marketplace compliance settings but is not enforced by checkout until the owner/CA confirms applicability and the settlement logic is verified.',
+      'Owner declaration dated 2026-12-05 confirms TCS-related documents/decisions are on file. A configurable percentage exists in settings, but checkout does not deduct TCS; applicability is not determined by this checklist.',
     status: 'ca_review_required',
     sources: [SOURCES.tcs],
-    ownerInput: 'CA note on TCS applicability, rate and filing responsibility',
-    notes: 'TCS is NOT deducted today. The field is configuration only.',
+    notes: 'No resubmission request. A qualified CA must inspect the written decision and record applicability or non-applicability, rate/effective date and reporting responsibility. The field is configuration only; TCS is not deducted today.'
   },
   {
     id: 'seller-funded-discounts',

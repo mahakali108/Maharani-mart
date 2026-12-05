@@ -167,19 +167,19 @@ const previousBySlug = new Map(PREVIOUS.map((page) => [page.slug, page]));
 const RETIRED_MARKETPLACE_COPY = [
   // terms — Acceptance and business model
   ['The application includes marketplace and seller features, including seller offers and fulfilment; their availability depends on configuration. These own-stock sales terms do not provide a complete set of terms for third-party seller transactions. Any third-party launch or ongoing operation requires separately reviewed customer and seller terms, including the seller of record, invoicing, fulfilment, returns and support responsibilities. Applicable rights are not excluded.',
-   'Maharani Traders sells goods held in its own stock; there is no marketplace and no third-party seller offers. The third-party seller programme that earlier versions of these terms mentioned has been discontinued, and any order placed before that change is unaffected. The seller and invoice issuer is the AJAY GENERAL proprietorship, which trades under the brand MAHARANI TRADERS; the GSTIN and registered address printed on the invoice are the ones registered for that business. Applicable rights are not excluded.'],
+   'AJAY GENERAL (AJAY KUMAR) sells goods held in its own stock; Maha Bazar by Maharani is the separate customer-facing platform identity and is not the seller, stockist or product owner. There is no third-party seller programme or offer. The third-party seller programme that earlier versions of these terms mentioned has been discontinued, and any order placed before that change is unaffected. The seller and invoice issuer is the AJAY GENERAL proprietorship, which trades under the brand MAHARANI TRADERS; the GSTIN and registered address printed on the invoice are the ones registered for that business. Applicable rights are not excluded.'],
   // privacy — How information is used and shared
   ['Where necessary and lawful, information may be shared with delivery providers, technology and security providers, professional advisers or authorities. The application also supports third-party seller fulfilment: if used, the relevant seller may receive order and delivery information, including the recipient address and phone where provided. Marketplace data flows and disclosures require verification before any third-party operation. We do not sell customer personal information as a business practice. The application uses Supabase for authentication and includes Vercel Analytics; actual deployment and provider arrangements should be verified before publication.',
    'Where necessary and lawful, information may be shared with delivery providers, technology and security providers, professional advisers or authorities. Because every order is fulfilled by Maharani Traders from its own stock, order and delivery information is not disclosed to any independent seller or marketplace participant; that programme has been discontinued. We do not sell customer personal information as a business practice. The application uses Supabase for authentication and includes Vercel Analytics; actual deployment and provider arrangements should be verified before publication.'],
   // business-disclosure — Tax and policy scope
   ['The own-stock sales policies do not provide complete terms for third-party seller transactions. The application includes marketplace features for seller offers and fulfilment, subject to configuration; we have not verified whether those features are operating in production. Any third-party launch or ongoing operation requires separately reviewed seller and customer terms and clear allocation of invoicing, fulfilment, return and support responsibilities. Applicable rights are not excluded.',
-   'Maharani Traders operates a single-seller store: goods are sold only from its own stock, so there are no third-party seller transactions to allocate. The third-party marketplace and seller programme described in earlier versions of this page has been discontinued. The seller, the invoice issuer and the GST registrant is the AJAY GENERAL proprietorship, which trades under the brand MAHARANI TRADERS; the GSTIN and registered address printed on the invoice are the ones registered for that business. Applicable rights are not excluded.'],
+   'AJAY GENERAL (AJAY KUMAR) is the single seller and sells goods from its own stock. Maha Bazar by Maharani is a separate customer-facing platform identity, not the seller, stockist or product owner; no third-party seller programme operates. The third-party marketplace and seller programme described in earlier versions of this page has been discontinued. The seller, the invoice issuer and the GST registrant is the AJAY GENERAL proprietorship, which trades under the brand MAHARANI TRADERS; the GSTIN and registered address printed on the invoice are the ones registered for that business. Applicable rights are not excluded.'],
   // about — How ordering works
   ['The application includes marketplace and seller features, subject to configuration. The own-stock sales policies do not provide complete terms for third-party transactions; any launch or ongoing operation requires separate review. Food products are excluded from the stated current scope.',
-   'Maharani Traders sells only from its own stock. The third-party marketplace described in earlier versions of this page has been discontinued. The seller and invoice issuer is the AJAY GENERAL proprietorship, which trades under the brand MAHARANI TRADERS; the GSTIN and registered address printed on the invoice are the ones registered for that business. Food products are excluded from the current scope.'],
+   'AJAY GENERAL sells goods from its own stock. Maha Bazar by Maharani is a separate customer-facing platform identity and is not the seller, stockist or product owner. The third-party marketplace described in earlier versions of this page has been discontinued. The seller and invoice issuer is the AJAY GENERAL proprietorship, which trades under the brand MAHARANI TRADERS; the GSTIN and registered address printed on the invoice are the ones registered for that business. Food products are excluded from the current scope.'],
   // contact — Seller and account access
   ['Seller accounts are created by Super Admin invitation. If you have an invitation, use the emailed link; verification and approval are required before trading. The current own-stock sales policies do not provide complete terms for third-party seller transactions, which require separate review. For sign-in issues, use [password recovery](/forgot-password). Do not share passwords, OTPs or one-time links with support.',
-   'There is no seller or supplier sign-up. Retail shop accounts are created by registering on this site and are activated after approval by Maharani Traders. If you already held a seller account under the earlier marketplace programme, that programme has been discontinued; contact us using the details below and we will explain what is available to you. For sign-in issues, use [password recovery](/forgot-password). Do not share passwords, OTPs or one-time links with support.'],
+   'There is no seller or supplier sign-up. Retail shop accounts are created by registering on this site and are activated through the platform’s retailer onboarding process. If you already held a seller account under the earlier marketplace programme, that programme has been discontinued; contact us using the details below and we will explain what is available to you. For sign-in issues, use [password recovery](/forgot-password). Do not share passwords, OTPs or one-time links with support.'],
 ];
 
 /** Sentence-level replacements inside the structured POLICY_CONTENT pages. */
@@ -197,7 +197,7 @@ const RETIRED_MARKETPLACE_SENTENCES = [
    'Every product goes through a compliance review before it can be published, and each decision is recorded with the reviewer and the reason. Only Maharani Traders adds products to this website, so there is no third-party listing channel to police.'],
   // ip-complaints
   ['We acknowledge the complaint, check it, and where it appears valid we remove or disable the listing. For a seller offer we inform the seller, who may reply with evidence such as purchase invoices or a brand authorisation.',
-   'We acknowledge the complaint, check it, and where it appears valid we remove or disable the listing while we investigate. Because we are the seller of every product on this website, there is no third-party seller to notify: we answer the complaint ourselves with the purchase invoices and brand authorisations we hold.'],
+   'We acknowledge the complaint, check it, and where it appears valid we remove or disable the listing while we investigate. AJAY GENERAL (AJAY KUMAR) is the seller of the goods; Maha Bazar by Maharani is the separate platform identity. There is no third-party seller to notify. The complaint route and evidence handling must follow the approved seller/platform process.'],
   ['If the seller\u2019s reply shows the goods are genuine and lawfully sold, the listing may be restored and we will tell you why. Repeated or serious infringement leads to suspension of the seller.',
    'If our own records show the goods are genuine and lawfully sold, the listing may be restored and we will tell you why. A listing that cannot be substantiated stays withdrawn.'],
   // suspension-termination
@@ -212,9 +212,9 @@ const RETIRED_MARKETPLACE_SENTENCES = [
   // which revision a database was seeded from. Each entry only fires if the text
   // is actually present, so re-running is safe.
   ['Maharani Traders sells only goods from its own stock. There is no marketplace: all products are bought, stored, priced and sold by Maharani Traders, and we are the seller of record for every order. The third-party seller programme that earlier versions of these terms mentioned has been discontinued. Any order placed before that change is unaffected, and any rights you already hold are not excluded.',
-   'Maharani Traders sells goods held in its own stock; there is no marketplace and no third-party seller offers. The third-party seller programme that earlier versions of these terms mentioned has been discontinued, and any order placed before that change is unaffected. The seller and invoice issuer is the AJAY GENERAL proprietorship, which trades under the brand MAHARANI TRADERS; the GSTIN and registered address printed on the invoice are the ones registered for that business. Applicable rights are not excluded.'],
+   'AJAY GENERAL (AJAY KUMAR) sells goods held in its own stock; Maha Bazar by Maharani is the separate customer-facing platform identity and is not the seller, stockist or product owner. There is no third-party seller programme or offer. The third-party seller programme that earlier versions of these terms mentioned has been discontinued, and any order placed before that change is unaffected. The seller and invoice issuer is the AJAY GENERAL proprietorship, which trades under the brand MAHARANI TRADERS; the GSTIN and registered address printed on the invoice are the ones registered for that business. Applicable rights are not excluded.'],
   ['Maharani Traders operates a single-seller store: goods are sold only from its own stock, and it is the seller of record for every order. The third-party marketplace and seller programme described in earlier versions of this page has been discontinued, so there are no third-party seller transactions to allocate. Applicable rights are not excluded.',
-   'Maharani Traders operates a single-seller store: goods are sold only from its own stock, so there are no third-party seller transactions to allocate. The third-party marketplace and seller programme described in earlier versions of this page has been discontinued. The seller, the invoice issuer and the GST registrant is the AJAY GENERAL proprietorship, which trades under the brand MAHARANI TRADERS; the GSTIN and registered address printed on the invoice are the ones registered for that business. Applicable rights are not excluded.'],
+   'AJAY GENERAL (AJAY KUMAR) is the single seller and sells goods from its own stock. Maha Bazar by Maharani is a separate customer-facing platform identity, not the seller, stockist or product owner; no third-party seller programme operates. The third-party marketplace and seller programme described in earlier versions of this page has been discontinued. The seller, the invoice issuer and the GST registrant is the AJAY GENERAL proprietorship, which trades under the brand MAHARANI TRADERS; the GSTIN and registered address printed on the invoice are the ones registered for that business. Applicable rights are not excluded.'],
   ['An invoice or bill is issued for every delivered order by Maharani Traders, which sells only from its own stock and is therefore the seller of record. Because there is no marketplace, an order never contains goods supplied by another seller and you will not receive a second invoice from a third party.',
    'An invoice or bill is issued for every delivered order. The seller and invoice issuer is the AJAY GENERAL proprietorship, which trades under the brand MAHARANI TRADERS; the GSTIN and registered address printed on the invoice are the ones registered for that business. Because there is no marketplace, an order never contains goods supplied by another seller and you will not receive an invoice from a third party.'],
   // ---- Third hop: the owner's answer to "who is the seller?" -----------------
@@ -224,10 +224,8 @@ const RETIRED_MARKETPLACE_SENTENCES = [
   // issuer, trading under the brand MAHARANI TRADERS. That is stated plainly
   // instead of deferred to the invoice.
   //
-  // Still invented: nothing. The GSTIN and registered address are NOT written
-  // here — the copy points at the invoice, which is where the registered values
-  // are printed. They are supplied separately and go in when the owner provides
-  // them, not before.
+  // Do not imply invoice issuance is enabled or that registration particulars
+  // have been independently checked; issuance remains fail-closed pending review.
   ['The business identity that appears as the seller, as the invoice issuer and on the GST registration for a given transaction is stated on the invoice and in the Contact and Legal Information page; it is not assumed by this page.',
    'The seller and invoice issuer is the AJAY GENERAL proprietorship, which trades under the brand MAHARANI TRADERS; the GSTIN and registered address printed on the invoice are the ones registered for that business.'],
   ['Which business identity is the seller, the invoice issuer or the GST registrant for a transaction is stated on the invoice and in the Contact and Legal Information page, and is not assumed by this page.',
@@ -238,7 +236,7 @@ const RETIRED_MARKETPLACE_SENTENCES = [
   // orders are "invoiced by Maharani Traders", which asserts an invoice-issuer
   // role for a BRAND rather than for the proprietorship the owner named.
   ['Maharani Traders sells only from its own stock, so every order is fulfilled and invoiced by Maharani Traders. The third-party marketplace described in earlier versions of this page has been discontinued. Food products are excluded from the current scope.',
-   'Maharani Traders sells only from its own stock. The third-party marketplace described in earlier versions of this page has been discontinued. The seller and invoice issuer is the AJAY GENERAL proprietorship, which trades under the brand MAHARANI TRADERS; the GSTIN and registered address printed on the invoice are the ones registered for that business. Food products are excluded from the current scope.'],
+   'AJAY GENERAL sells goods from its own stock. Maha Bazar by Maharani is a separate customer-facing platform identity and is not the seller, stockist or product owner. The third-party marketplace described in earlier versions of this page has been discontinued. The seller and invoice issuer is the AJAY GENERAL proprietorship, which trades under the brand MAHARANI TRADERS; the GSTIN and registered address printed on the invoice are the ones registered for that business. Food products are excluded from the current scope.'],
   // ---- Brand hop: the app is now "Maha Bazar by Maharani" --------------------
   // A rename of the customer-facing app is NOT a change of legal entity. The
   // entity stays Ajay General (proprietorship), trading as Maharani Traders, and
@@ -246,38 +244,59 @@ const RETIRED_MARKETPLACE_SENTENCES = [
   // state that it is SEPARATE - no ownership, invoicing or identity is claimed
   // for it anywhere.
   ['Maharani Traders is a customer-facing brand operated by AJAY KUMAR, Proprietor, under the registered trade name AJAY GENERAL; it is not a separate incorporated company or legal entity.',
-   'Maha Bazar by Maharani is the customer-facing website and app name for the AJAY GENERAL proprietorship, which trades under the brand MAHARANI TRADERS. AJAY GENERAL is the legal seller and invoice issuer. Maharani Traders is a trading style, not a separate incorporated company or legal entity. Maa Kali Enterprises is a separate business identity.'],
+   'Maha Bazar by Maharani is the separate customer-facing platform identity and website/app name. AJAY GENERAL (AJAY KUMAR) is the seller and intended invoice issuer and trades under the MAHARANI TRADERS brand. Maha Bazar is not the seller, stockist, product owner or invoice issuer. AJAY GENERAL is the legal seller and invoice issuer. Maharani Traders is a trading style, not a separate incorporated company or legal entity. Maa Kali Enterprises is a separate business identity.'],
+  // Correct stale post-retirement wording that still conflates platform and seller.
+  ['Where necessary and lawful, information may be shared with delivery providers, technology and security providers, professional advisers or authorities. Because every order is fulfilled by Maharani Traders from its own stock, order and delivery information is not disclosed to any independent seller or marketplace participant; that programme has been discontinued. We do not sell customer personal information as a business practice. The application uses Supabase for authentication and includes Vercel Analytics; actual deployment and provider arrangements should be verified before publication.',
+   'Where necessary and lawful, information may be shared with delivery providers, technology and security providers, professional advisers or authorities. AJAY GENERAL (AJAY KUMAR) is the seller; Maha Bazar by Maharani is a separate platform identity, and there are no third-party sellers. Order and delivery information is processed for the seller-direct order flow and is not shared with an independent seller. We do not sell customer personal information as a business practice. The application uses Supabase for authentication and includes Vercel Analytics; actual deployment and provider arrangements should be verified before publication.'],
+  ['After checking the complaint we will offer the remedy that fits the problem: replacement, collection of the goods with a refund, or a price adjustment. Every product here is sold by the single seller, Ajay General, so the complaint is handled with that seller and followed up to a conclusion; see the Marketplace Disclaimer.',
+   'After checking the complaint we will offer the remedy that fits the problem: replacement, collection of the goods with a refund, or a price adjustment. AJAY GENERAL (AJAY KUMAR) is the seller; Maha Bazar by Maharani is the separate platform identity. The complaint is handled through the seller/platform support process; see the Marketplace Disclaimer.'],
+  ['Maha Bazar by Maharani operates a single-seller store. The only seller is Ajay General (proprietorship), trading as Maharani Traders, which is the business that owns and sells the goods on this website.',
+   'AJAY GENERAL (AJAY KUMAR) is the seller and owns/sells the goods. Maha Bazar by Maharani is the separate customer-facing platform identity, not the seller, stockist or product owner.'],
+  ['Every product goes through a compliance review before it can be published, and each decision is recorded with the reviewer and the reason. Only Maharani Traders adds products to this website, so there is no third-party listing channel to police.',
+   'Every product goes through a compliance review before it can be published, and each decision is recorded with the reviewer and the reason. AJAY GENERAL (AJAY KUMAR) is the seller; Maha Bazar by Maharani is the separate platform identity. There is no third-party listing channel.'],
+  ['The third-party marketplace and seller programme described in earlier versions of this page has been discontinued. The seller, the invoice issuer and the GST registrant is the AJAY GENERAL proprietorship, which trades under the brand MAHARANI TRADERS; the GSTIN and registered address printed on the invoice are the ones registered for that business.',
+   'The third-party marketplace and seller programme described in earlier versions of this page has been discontinued. AJAY GENERAL (AJAY KUMAR) is the seller and intended invoice issuer, trading under MAHARANI TRADERS. Its GST registration details and invoice particulars must be verified against the on-file records before statutory invoice issuance.'],
+  ['The seller and invoice issuer is the AJAY GENERAL proprietorship, which trades under the brand MAHARANI TRADERS; the GSTIN and registered address printed on the invoice are the ones registered for that business.',
+   'AJAY GENERAL (AJAY KUMAR) is the seller and intended invoice issuer, trading under the MAHARANI TRADERS brand. GST registration details and invoice particulars must be verified against on-file records before statutory invoice issuance.'],
+  ['The seller, the invoice issuer and the GST registrant is the AJAY GENERAL proprietorship, which trades under the brand MAHARANI TRADERS; the GSTIN and registered address printed on the invoice are the ones registered for that business.',
+   'AJAY GENERAL (AJAY KUMAR) is the seller and intended invoice issuer, trading under the MAHARANI TRADERS brand. GST registration details and invoice particulars must be verified against on-file records before statutory invoice issuance.'],
+  ['The current cash payment method is Cash on Delivery (COD). The checkout may apply an available Coins balance automatically; the remaining confirmed amount is payable to an authorised delivery representative on delivery. Review the checkout total before confirming.',
+   'The current cash payment method is Cash on Delivery (COD), paid directly to AJAY GENERAL or its authorized delivery representative. The checkout may apply an available Coins balance automatically; the remaining confirmed amount is payable on delivery. Review the checkout total before confirming.'],
+  ['There is no seller or supplier sign-up. Retail shop accounts are created by registering on this site and are activated through the platform’s retailer onboarding process. If you already held a seller account under the earlier marketplace programme, that programme has been discontinued; contact us using the details below and we will explain what is available to you. For sign-in issues, use [password recovery](/forgot-password). Do not share passwords, OTPs or one-time links with support.',
+   'There is no seller or supplier sign-up. Retail shop accounts are created by registering on this site and are activated through the platform’s retailer onboarding process. If you already held a seller account under the earlier marketplace programme, that programme has been discontinued; contact support for information. For sign-in issues, use [password recovery](/forgot-password). Do not share passwords, OTPs or one-time links with support.'],
+  ['The current cash payment method is Cash on Delivery (COD). The checkout may apply an available Coins balance automatically; the remaining confirmed amount is payable to an authorised delivery representative on delivery. Review the checkout total before confirming.',
+   'The current cash payment method is Cash on Delivery (COD), paid directly to AJAY GENERAL (AJAY KUMAR) or its authorized delivery representative. The checkout may apply an available Coins balance automatically; the remaining confirmed amount is payable on delivery. Review the checkout total before confirming.'],
+  ['There is no seller or supplier sign-up. Retail shop accounts are created by registering on this site and are activated after approval by Maharani Traders. If you already held a seller account under the earlier marketplace programme, that programme has been discontinued; contact us using the details below and we will explain what is available to you. For sign-in issues, use [password recovery](/forgot-password). Do not share passwords, OTPs or one-time links with support.',
+   'There is no seller or supplier sign-up. Retail shop accounts are created by registering on this site and are activated through the platform retailer onboarding process. If you already held a seller account under the earlier marketplace programme, that programme has been discontinued; contact support for information. For sign-in issues, use [password recovery](/forgot-password). Do not share passwords, OTPs or one-time links with support.'],
   // The intermediate wording above replaced this one during earlier review; it
   // still carried the unverified personal name and the unverified registration
   // claim, so it is corrected here too. Keeping every link in the chain means a
   // database seeded at any earlier revision converges to the approved statement.
   // ---- Unverified statutory facts removed ------------------------------------
-  // Owner-approved facts are only: the app name, the Maharani Traders trading
-  // style, Ajay General (proprietorship) as legal seller and invoice issuer, and
-  // that Maa Kali Enterprises is a separate business identity. Everything below
-  // asserted a fact the owner has NOT verified - a personal name, a REGISTRATION
-  // status, a named grievance officer, a registered address - so it is replaced
-  // with an owner-supplied placeholder rather than a guess.
-  ["Maha Bazar by Maharani is the customer-facing website and app name for Maharani Traders, a brand operated by AJAY KUMAR, Proprietor, under the registered trade name AJAY GENERAL (proprietorship). Maharani Traders is a trading style, not a separate incorporated company or legal entity, and the legal seller and invoice issuer is AJAY GENERAL. Maa Kali Enterprises is a separate business identity and is not connected to this business. These policies cover own-stock cosmetics, personal-care products and non-food FMCG. Food products are excluded.",
-   "Maha Bazar by Maharani is the customer-facing website and app name for the AJAY GENERAL proprietorship, which trades under the brand MAHARANI TRADERS. AJAY GENERAL is the legal seller and invoice issuer. Maharani Traders is a trading style, not a separate incorporated company or legal entity. Maa Kali Enterprises is a separate business identity. These policies cover own-stock cosmetics, personal-care products and non-food FMCG. Food products are excluded."],
+  // The owner has now declared that seller identity, active GST registration, invoice
+  // numbering, product-wise HSN/GST and CA/legal/TCS records are available. The
+  // declaration is not itself documentary inspection or independent validation;
+  // retain separate review states and do not ask the owner to resupply documents.
+  ["Maha Bazar by Maharani is the separate customer-facing platform identity and website/app name. AJAY GENERAL (AJAY KUMAR) is the seller and intended invoice issuer and trades under the MAHARANI TRADERS brand. Maha Bazar is not the seller, stockist, product owner or invoice issuer. These policies cover cosmetics and non-food FMCG only; food products are excluded.",
+   "Maha Bazar by Maharani is the separate customer-facing platform identity and website/app name. AJAY GENERAL (AJAY KUMAR) is the seller and intended invoice issuer and trades under the MAHARANI TRADERS brand. Maha Bazar is not the seller, stockist, product owner or invoice issuer. AJAY GENERAL is the legal seller and invoice issuer. Maharani Traders is a trading style, not a separate incorporated company or legal entity. Maa Kali Enterprises is a separate business identity. These policies cover own-stock cosmetics, personal-care products and non-food FMCG. Food products are excluded."],
   ["Maharani Traders is the customer-facing brand of AJAY KUMAR, Proprietor, under the registered trade name AJAY GENERAL.",
-   "Maha Bazar by Maharani is the customer-facing website and app name for the AJAY GENERAL proprietorship, which trades under the brand MAHARANI TRADERS. AJAY GENERAL is the legal seller and invoice issuer."],
+   "Maha Bazar by Maharani is the separate customer-facing platform identity and website/app name. AJAY GENERAL (AJAY KUMAR) is the seller and intended invoice issuer and trades under the MAHARANI TRADERS brand. Maha Bazar is not the seller, stockist, product owner or invoice issuer. AJAY GENERAL is the legal seller and invoice issuer."],
   ["Maharani Traders is the brand of AJAY KUMAR, Proprietor, trading as AJAY GENERAL. The current policy scope is own-stock wholesale and retail trading of cosmetics and non-food FMCG.",
-   "Maha Bazar by Maharani is the customer-facing website and app name for the AJAY GENERAL proprietorship, which trades under the brand MAHARANI TRADERS. The current policy scope is own-stock wholesale and retail trading of cosmetics and non-food FMCG."],
+   "Maha Bazar by Maharani is the separate customer-facing platform identity and website/app name. AJAY GENERAL (AJAY KUMAR) is the seller and intended invoice issuer and trades under the MAHARANI TRADERS brand. Maha Bazar is not the seller, stockist, product owner or invoice issuer. The current policy scope is own-stock wholesale and retail trading of cosmetics and non-food FMCG."],
   ["For questions, corrections or other privacy requests, contact AJAY KUMAR, Proprietor, using the details below. Requests will be reviewed under applicable law. This policy may be updated when practices or requirements change; the latest version will carry its effective date.",
    "For questions, corrections or other privacy requests, contact the AJAY GENERAL proprietorship using the details below. Requests will be reviewed under applicable law. This policy may be updated when practices or requirements change; the latest version will carry its effective date."],
   ["Proprietor: AJAY KUMAR",
-   "Proprietor name: to be supplied by the owner before publication"],
+   "Proprietor: AJAY KUMAR (owner-confirmed; verify on-file registration evidence before publication)"],
   ["Registered trade name: AJAY GENERAL",
-   "Registered trade name and registration status: to be supplied by the owner before publication"],
+   "GST registration: active per owner declaration of 5 December 2026; current status not independently verified"],
   ["Grievance Officer: AJAY KUMAR, Proprietor",
-   "Grievance officer: to be supplied by the owner before publication"],
+   "Grievance officer/contact: owner confirms details are on file; verify identity, authority and monitored contact before publication"],
   ["Brand: MAHARANI TRADERS",
    "Brand and trading style: MAHARANI TRADERS"],
-  // The registered address survived in the previous seed's contact card. It is a
-  // statutory fact the owner has not verified, so it becomes a placeholder too.
+  // The owner confirms the registration/address records are on file. The contact
+  // card records that declaration while distinguishing it from independent review.
   ["Address: Plot No. 231, Ander Bazar, Belaganj, Gaya, Bihar \u2013 804403",
-   "Registered address: to be supplied by the owner before publication"],
+   "Registered address: owner confirms evidence is on file; verify against current registration records before publication"],
 ];
 
 /**
@@ -338,13 +357,13 @@ function retireMarketplaceCopy(sections) {
  * still using the placeholder set is rebuilt from CONTACT_LINES. The lead-in
  * sentence a page wrote for itself is preserved.
  */
-const CONTACT_PLACEHOLDER = 'Proprietor name: to be supplied by the owner before publication';
+const CONTACT_PLACEHOLDER = 'Proprietor: AJAY KUMAR (owner-confirmed; verify on-file registration evidence before publication)';
 
 // Every label CONTACT_LINES owns. A block is rebuilt from CONTACT_LINES by
 // dropping exactly the lines these labels claim, so re-running the generator on
 // its own output changes nothing (the block is regenerated, not appended to).
 const CONTACT_LABEL =
-  /^(?:Legal seller and invoice issuer|Brand and trading style|Customer-facing app|Proprietor name|Registered trade name and registration status|Registered trade name|Grievance [Oo]fficer|Grievance officer|Registered address|Address|Brand|Phone|Email):/;
+  /^(?:Legal seller and invoice issuer|Brand and trading style|Platform identity|Customer-facing platform identity|Customer-facing app|Proprietor|GST registration|Registered trade name and registration status|Registered trade name|Grievance officer\/contact|Grievance [Oo]fficer|Grievance officer|Registered address|Address|Support phone\/email|Support phone|Support email|Phone|Email|Brand):/;
 
 function normaliseContactBlock(section) {
   const body = section.body ?? [];
@@ -381,28 +400,19 @@ function readPage(relative) {
  * afterwards (Super Admin -> Website content).
  */
 const CONTACT_LINES = [
-  // ONLY the owner-approved identity statement may be asserted here.
-  // Owner-approved: Ajay General (proprietorship) is the legal seller and invoice
-  // issuer, trading under the Maharani Traders brand.
-  //
-  // The following were REMOVED because they are statutory facts the owner has not
-  // verified, and publishing an unverified one is worse than publishing a
-  // placeholder:
-  //   * "Proprietor: AJAY KUMAR"                 - the proprietor's personal name
-  //   * "Registered trade name: AJAY GENERAL"    - the REGISTRATION status
-  //   * "Grievance Officer: AJAY KUMAR, ..."     - the named officer
-  //   * "Address: Plot No. 231, ..."             - the registered address
-  // Setting these requires the owner's verified values; see lib/legal/issuer.ts,
-  // which models each as an owner-supplied fact with a controlled placeholder.
-  'Legal seller and invoice issuer: AJAY GENERAL (proprietorship)',
+  // The owner declared on 2026-12-05 that identity, registration and contact
+  // documents/details are on file. This is not documentary inspection or legal
+  // approval; each item explicitly retains its review status. The platform is
+  // separately identified and no platform-operator legal name is invented.
+  'Legal seller and invoice issuer: AJAY GENERAL (AJAY KUMAR)',
   'Brand and trading style: MAHARANI TRADERS',
-  'Customer-facing app: Maha Bazar by Maharani',
-  'Proprietor name: to be supplied by the owner before publication',
-  'Registered trade name and registration status: to be supplied by the owner before publication',
-  'Grievance officer: to be supplied by the owner before publication',
-  'Registered address: to be supplied by the owner before publication',
-  'Phone: [8987023959](tel:8987023959)',
-  'Email: [maakalienterprisesb2b@gmail.com](mailto:maakalienterprisesb2b@gmail.com)',
+  'Platform identity: Maha Bazar by Maharani (separate from AJAY GENERAL; platform operator legal identity not stated)',
+  'Proprietor: AJAY KUMAR (owner-confirmed; verify on-file registration evidence before publication)',
+  'GST registration: active per owner declaration of 5 December 2026; current status not independently verified',
+  'Registered trade name: AJAY GENERAL (owner-confirmed; verify on-file registration evidence before publication)',
+  'Grievance officer/contact: owner confirms details are on file; verify identity, authority and monitored contact before publication',
+  'Registered address: owner confirms evidence is on file; verify against current registration records before publication',
+  'Support phone/email: owner confirms details are on file; verify designated contact and monitoring before publication',
 ];
 
 const pages = [];
@@ -465,7 +475,7 @@ for (const doc of LEGAL_DOCUMENTS) {
     sections,
     owner_decisions: structured?.ownerDecisions ?? [],
     internal_notes:
-      'Owner verification pending. This wording was published before website content management existed and was carried over verbatim by migration 0105 so no customer-visible policy text changed. It still requires the owner and an Indian legal/tax reviewer to confirm the commercial points listed in the open decisions.',
+      'Owner declaration dated 2026-12-05 confirms required records are on file and reports no pending owner issue. This is not document inspection or CA/legal validation. Keep review_status owner_review_pending until an authorized reviewer records evidence review and approval; do not request resubmission.',
   });
   order += 10;
 }
@@ -498,7 +508,7 @@ pages.push({
   sections: retireMarketplaceCopy(aboutSource.sections),
   owner_decisions: aboutSource.owner_decisions ?? [],
   internal_notes:
-    'Business identity and contact details must be confirmed by the owner before launch. The text was carried over from the pre-CMS page unchanged.',
+    'Owner declaration dated 2026-12-05 confirms required records are on file; it is not independent document inspection, legal approval, or production verification. Reviewer must inspect available records and document approval before publication. Do not request resubmission.',
 });
 
 const contactSource = previousBySlug.get('contact') ?? readPage('app/contact/page.tsx');
@@ -525,7 +535,7 @@ pages.push({
   sections: retireMarketplaceCopy(contactSource.sections),
   owner_decisions: contactSource.owner_decisions ?? [],
   internal_notes:
-    'Contact details are owner-provided. Until the storefront contact block is marked verified in Super Admin → Business & contact details, launch readiness treats them as unconfirmed.',
+    'Owner declaration dated 2026-12-05 confirms identity/contact records are on file. This does not verify accuracy, authority, monitoring, legal approval, or production linkage; inspect and approve the available records before publication. Do not request resubmission.'
 });
 
 // ---------------------------------------------------------------------------

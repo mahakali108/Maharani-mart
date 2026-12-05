@@ -128,20 +128,23 @@ describe('public information pages come from managed content', () => {
   it('keeps business contact details in editable content, not in a component', () => {
     const seed = JSON.parse(read('content/site-pages.seed.json')) as { pages: Array<{ slug: string; sections: Array<{ body: string[] }> }> };
     const contact = JSON.stringify(seed.pages.find((page) => page.slug === 'contact'));
-    // Owner-approved identity facts plus the owner-provided contact details.
+    // The owner declaration is reflected in editable content, but its records
+    // have not been independently reviewed and contact values are not published.
     for (const value of [
-      'Legal seller and invoice issuer: AJAY GENERAL (proprietorship)',
+      'Legal seller and invoice issuer: AJAY GENERAL (AJAY KUMAR)',
       'Brand and trading style: MAHARANI TRADERS',
-      'Customer-facing app: Maha Bazar by Maharani',
-      '8987023959',
-      'maakalienterprisesb2b@gmail.com',
+      'Platform identity: Maha Bazar by Maharani (separate from AJAY GENERAL; platform operator legal identity not stated)',
+      'GST registration: active per owner declaration of 5 December 2026; current status not independently verified',
+      'Grievance officer/contact: owner confirms details are on file; verify identity, authority and monitored contact before publication',
     ]) {
       expect(contact, value).toContain(value);
     }
-    // Unverified statutory facts stay out of published content entirely.
-    for (const unverified of ['AJAY KUMAR', 'Plot No. 231']) {
-      expect(contact, unverified).not.toContain(unverified);
-    }
+    expect(contact).not.toContain('8987023959');
+    expect(contact).not.toContain('maakalienterprisesb2b@gmail.com');
+    // The owner-confirmed proprietor name is not a claim that the certificate
+    // or current GST portal status was independently checked.
+    expect(contact).toContain('AJAY KUMAR (owner-confirmed; verify on-file registration evidence before publication)');
+    expect(contact).not.toContain('Plot No. 231');
 
     // Application code must not carry them: only the seed and documentation may.
     for (const file of [...walk('app'), ...walk('components'), ...walk('lib')]) {

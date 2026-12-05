@@ -16,12 +16,13 @@ export const DEFAULT_BUSINESS_PROFILE: BusinessProfileConfig = {
   gstin: null,
   pan: null,
   registrationState: 'Bihar',
-  // Deliberately empty: the registered address is an owner input. Rendering
-  // "Gaya, Bihar, India" here would publish an unverified legal address.
+  // Deliberately empty until this runtime's profile is evidence-verified. The
+  // owner declared on 2026-12-05 that the address/registration documents are on
+  // file; that declaration is not copied into an unverified platform field.
   registeredAddress: '',
   verificationStatus: 'unverified',
   isGstRegistered: false,
-  notes: 'Owner verification pending. Legal entity details require PAN/GSTIN registration certificate upload.',
+  notes: 'Owner declared on 2026-12-05 that registration documents are on file; this deployment has not independently verified or recorded evidence-backed approval.',
 };
 
 /**

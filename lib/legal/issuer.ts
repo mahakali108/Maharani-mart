@@ -7,10 +7,10 @@ import { BRAND, LEGAL_ISSUER_LINE } from '@/lib/brand';
  * issuer, trading under the Maharani Traders brand. That much is settled and is
  * stated in the customer-facing copy.
  *
- * What is NOT settled is the registered detail: the GSTIN and the registered
- * address have not been supplied. This module makes that gap explicit and
- * machine-checkable instead of letting a plausible-looking placeholder leak into
- * a tax document.
+ * On 5 December 2026 the owner declared that GST registration documents and
+ * issuer particulars are on file. This module does not independently verify
+ * those records or create an evidence-backed approval state. Blank or plausible
+ * `COMPANY_*` environment values therefore remain insufficient for tax issuance.
  *
  * A placeholder is never a value. `pending` entries are rendered as an
  * instruction, and `statutoryBlockIsComplete()` returns false so a caller can
@@ -24,7 +24,7 @@ import { BRAND, LEGAL_ISSUER_LINE } from '@/lib/brand';
  */
 export type EnvLike = Readonly<Record<string, string | undefined>>;
 
-/** A value the owner must supply. `value` stays null until they do. */
+/** A statutory fact that remains absent until an authorized, evidence-backed configuration is recorded. */
 export interface OwnerSuppliedFact {
   readonly key: string;
   /** What the reader sees when the value is missing. Deliberately not a fake. */
@@ -65,28 +65,28 @@ export function getLegalIssuer(environment: EnvLike = process.env): LegalIssuer 
     issuerLine: LEGAL_ISSUER_LINE,
     gstin: {
       key: 'COMPANY_GSTIN',
-      placeholder: 'GSTIN to be supplied by the owner before publication',
+      placeholder: 'Owner confirms registration details are on file; not independently verified in this deployment',
       value: configured(environment, 'COMPANY_GSTIN'),
     },
     registeredAddress: {
       key: 'COMPANY_ADDRESS',
-      placeholder: 'Registered address to be supplied by the owner before publication',
+      placeholder: 'Owner confirms issuer details are on file; address not independently verified in this deployment',
       value: configured(environment, 'COMPANY_ADDRESS'),
     },
     supportPhone: {
       key: 'COMPANY_PHONE',
-      placeholder: 'Support phone to be supplied by the owner before publication',
+      placeholder: 'Owner confirms contact details are on file; not independently verified in this deployment',
       value: configured(environment, 'COMPANY_PHONE'),
     },
     grievanceOfficer: {
       key: 'COMPANY_GRIEVANCE_OFFICER',
-      placeholder: 'Grievance officer to be supplied by the owner before publication',
+      placeholder: 'Owner confirms grievance details are on file; not independently verified in this deployment',
       value: configured(environment, 'COMPANY_GRIEVANCE_OFFICER'),
     },
   };
 }
 
-/** True only when every owner-supplied statutory fact is actually present. */
+/** True only when every required statutory fact is configured for this runtime. */
 export function statutoryBlockIsComplete(issuer: LegalIssuer = getLegalIssuer()): boolean {
   return Boolean(
     issuer.gstin.value &&

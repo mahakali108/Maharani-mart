@@ -80,43 +80,34 @@ describe('starter content for the website content module', () => {
     for (const page of seed.pages) expect(page.internal_notes.length, page.slug).toBeGreaterThan(20);
   });
 
-  it('carries only the owner-approved identity facts and the owner-provided contact details', () => {
+  it('records the owner-declared seller/platform split without implying document review', () => {
     const contact = bySlug.get('contact')!;
     const text = JSON.stringify(contact.sections);
-    // Approved: Ajay General (proprietorship) is the legal seller and invoice
-    // issuer, trading under the Maharani Traders brand, in an app called Maha
-    // Bazar by Maharani.
     for (const value of [
-      'Legal seller and invoice issuer: AJAY GENERAL (proprietorship)',
+      'Legal seller and invoice issuer: AJAY GENERAL (AJAY KUMAR)',
       'Brand and trading style: MAHARANI TRADERS',
-      'Customer-facing app: Maha Bazar by Maharani',
-      '8987023959',
-      'maakalienterprisesb2b@gmail.com',
+      'Platform identity: Maha Bazar by Maharani (separate from AJAY GENERAL; platform operator legal identity not stated)',
+      'GST registration: active per owner declaration of 5 December 2026; current status not independently verified',
+      'Grievance officer/contact: owner confirms details are on file; verify identity, authority and monitored contact before publication',
+      'Registered address: owner confirms evidence is on file; verify against current registration records before publication',
+      'Support phone/email: owner confirms details are on file; verify designated contact and monitoring before publication',
     ]) {
       expect(text, value).toContain(value);
     }
-    expect(text).toContain('[8987023959](tel:8987023959)');
-    expect(text).toContain('[maakalienterprisesb2b@gmail.com](mailto:maakalienterprisesb2b@gmail.com)');
+    expect(text).not.toContain('8987023959');
+    expect(text).not.toContain('maakalienterprisesb2b@gmail.com');
+    expect(text).not.toContain('platform operator legal name:');
   });
 
-  it('never publishes an unverified statutory fact, only an owner-supplied placeholder', () => {
+  it('does not present owner declarations as documentary inspection or publish unverified address/contact values', () => {
     const text = JSON.stringify(seed.pages);
-    // The proprietor's personal name, the registration status, the named
-    // grievance officer and the registered address were never verified by the
-    // owner. Publishing any of them asserts a statutory fact we do not hold.
-    for (const unverified of ['AJAY KUMAR', 'Plot No. 231', '804403', 'Registered trade name: AJAY GENERAL']) {
+    expect(text).toContain('OWNER_DECLARATION_ALL_COMPLIANCE_DOCUMENTS_AVAILABLE');
+    expect(text).toContain('current status not independently verified');
+    expect(text).toContain('do not request resubmission');
+    for (const unverified of ['Plot No. 231', '804403', '[8987023959](tel:', 'maakalienterprisesb2b@gmail.com']) {
       expect(text, unverified).not.toContain(unverified);
     }
-    // What replaced them must be visibly a placeholder, not a silent omission:
-    // a customer reading the contact block must see that the fact is missing.
-    for (const placeholder of [
-      'Proprietor name: to be supplied by the owner before publication',
-      'Registered trade name and registration status: to be supplied by the owner before publication',
-      'Grievance officer: to be supplied by the owner before publication',
-      'Registered address: to be supplied by the owner before publication',
-    ]) {
-      expect(text, placeholder).toContain(placeholder);
-    }
+    expect(text).not.toContain('to be supplied by the owner before publication');
   });
 });
 
