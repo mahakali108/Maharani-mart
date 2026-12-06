@@ -15,8 +15,9 @@
 - `corepack pnpm exec vitest run tests/mobile-checkout-atomic-db.test.ts tests/mobile-commerce-api.test.ts tests/coins-order-flow.test.ts --reporter=dot`: **PASS**, 57 tests across 3 files, including no-Coins with a funded wallet, opted-in use and replay, insufficient balance rejection, and API default/opt-in forwarding.
 - `corepack pnpm typecheck`: **PASS**.
 - Targeted ESLint for changed TypeScript/TSX files: **PASS**.
+- Additional focused validation: the updated migration rehearsal/order, Android source-integrity, migration rollback, and checkout suites passed (including `tests/android-project-integrity.test.ts`, `tests/migration-0125-optional-coins.test.ts`, and `tests/mobile-checkout-atomic-db.test.ts`). Full lint and typecheck passed.
 - Android Gradle unit tests: **BLOCKED / NOT RUN** because the environment has no Java executable or `JAVA_HOME`; Android changes are not claimed as compiled/tested.
-- Full repository test/lint/build suite: **NOT RUN in this continuation**.
+- Full repository suite was attempted once: **4,065 passed / 2 failed**. Both failures were stale migration metadata expectations that still pinned the highest migration at 0124 and omitted 0125 from the rehearsal/rollback chain. Those expectations were corrected; the relevant migration and focused suites then passed. **The entire suite was not rerun after those corrections**, so no full-suite PASS is claimed. Production build was not run in this continuation.
 
 ## Outstanding limits
 
