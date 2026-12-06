@@ -34,6 +34,8 @@ import { updateProductAction } from '@/lib/admin/products-actions';
 import { notifyOrderEvent } from '@/lib/notifications/notify';
 
 const UID = '00000000-0000-4000-8000-000000000001';
+/** A real uuid, because `categories.id` is `uuid` and the compliance gate refuses a non-uuid id. */
+const CATEGORY_ID = '00000000-0000-4000-8000-0000000000c1';
 const read = (file: string) => readFileSync(path.join(process.cwd(), file), 'utf8');
 
 type Fixture = ReturnType<typeof supabaseFixture>;
@@ -272,8 +274,10 @@ describe('P0-3 catalogue pricing permissions', () => {
       hsnCode: '3401',
       leadTimeDays: '2',
       moq: '1',
-      // every product save must name an owner-classified category (0086 gate)
-      categoryId: 'c1',
+      // Every product save must name an owner-classified category (0086 gate).
+      // A real uuid: `categories.id` is `uuid`, and the compliance gate refuses
+      // a non-uuid id before it issues a read.
+      categoryId: CATEGORY_ID,
       ...overrides,
     };
     for (const [key, value] of Object.entries(values)) form.set(key, value);
@@ -281,10 +285,10 @@ describe('P0-3 catalogue pricing permissions', () => {
   }
 
   /** An active category a Super Admin has classified as FMCG. */
-  const ALLOWED_CATEGORY = { id: 'c1', is_active: true, compliance_scope: 'fmcg' };
+  const ALLOWED_CATEGORY = { id: CATEGORY_ID, is_active: true, compliance_scope: 'fmcg' };
 
   it('refuses a product save with no category or an unclassified one, before any write', async () => {
-    for (const categories of [[], [{ id: 'c1', is_active: true, compliance_scope: 'unapproved' }]]) {
+    for (const categories of [[], [{ id: CATEGORY_ID, is_active: true, compliance_scope: 'unapproved' }]]) {
       const db = sessionClient({
         profiles: [{ id: UID, role: 'admin', full_name: 'Admin', is_active: true }],
         products: [{ id: 'p1' }],

@@ -54,7 +54,14 @@ function orderErrorResponse(result: Exclude<Awaited<ReturnType<typeof createOrde
   const mapped = result.code ? result : mapAtomicOrderError(result.error);
   // Preserve the versioned mobile error vocabulary: older clients understand
   // conflict (refresh checkout) but do not recognise a new coverage code.
-  const code = mapped.code === 'delivery_unavailable' || mapped.code === 'ordering_not_enabled'
+  //
+  // `ordering_not_enabled` (seller identity/grievance contacts incomplete) and
+  // `product_not_eligible` (this product has no approved review) are returned
+  // as `conflict` with their own message. Neither is ever a Coins refusal: a
+  // zero coin balance cannot appear in this mapping.
+  const code = mapped.code === 'delivery_unavailable'
+    || mapped.code === 'ordering_not_enabled'
+    || mapped.code === 'product_not_eligible'
     ? 'conflict'
     : mapped.code ?? 'internal_error';
   const status = code === 'minimum_order_quantity' || code === 'coupon_invalid' || code === 'insufficient_stock'

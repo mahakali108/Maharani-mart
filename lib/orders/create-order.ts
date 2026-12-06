@@ -7,7 +7,12 @@ import { getOrderCoinMovement } from '@/lib/coins/server';
 import { resolveActiveWarehouse } from '@/lib/warehouse/resolver';
 import { createOrderRequestFingerprint } from '@/lib/orders/request-fingerprint';
 import { checkDeliveryTerms, deliveryOrderBlocker, type DeliveryDestination } from '@/lib/config/delivery-serviceability';
-import { isOrderingReady, ORDERING_NOT_ENABLED_MESSAGE } from '@/lib/compliance/ordering-readiness';
+import {
+  evaluateOrderGate,
+  findIneligibleOrderProducts,
+  ORDERING_NOT_ENABLED_MESSAGE,
+  PRODUCT_NOT_ELIGIBLE_MESSAGE,
+} from '@/lib/compliance/ordering-readiness';
 import type { Database } from '@/types/database.types';
 
 type SupabaseClient = Awaited<ReturnType<typeof createClient>>;
@@ -40,6 +45,7 @@ export type CreateOrderErrorCode =
   | 'minimum_order_quantity'
   | 'coupon_invalid'
   | 'ordering_not_enabled'
+  | 'product_not_eligible'
   | 'warehouse_configuration_error'
   | 'database_unavailable'
   | 'delivery_unavailable'
@@ -320,12 +326,18 @@ export async function createOrderForRetailer({
   /** Caller-scoped client. Mobile routes pass their verified bearer-token client. */
   supabase?: SupabaseClient;
 }): Promise<CreateOrderResult> {
-  // This must run before request parsing, replay lookup, delivery checks,
-  // quoting, warehouse resolution, service-role order RPCs, Coins, cart
-  // clearing, or any payment work. Callers provide no readiness input, so no
-  // web/mobile/salesman payload can bypass the protected platform-settings gate.
-  if (!await isOrderingReady()) {
-    return { error: ORDERING_NOT_ENABLED_MESSAGE, code: 'ordering_not_enabled' };
+  // Seller-wide preconditions run before request parsing, replay lookup,
+  // delivery checks, quoting, warehouse resolution, service-role order RPCs,
+  // Coins, cart clearing or any payment work. Callers provide no readiness
+  // input, so no web/mobile/salesman payload can bypass it.
+  //
+  // Per-product eligibility is checked separately, AFTER the quote resolves
+  // which products this order actually contains (see below). That split is the
+  // point of the 6 December 2026 owner authorization: an unclassified product
+  // restricts that product, not the entire marketplace.
+  const gate = await evaluateOrderGate();
+  if (!gate.sellerReady) {
+    return { error: gate.message ?? ORDERING_NOT_ENABLED_MESSAGE, code: 'ordering_not_enabled' };
   }
 
   const normalizedNotes = (notes ?? '').trim();
@@ -377,6 +389,22 @@ export async function createOrderForRetailer({
     };
   }
   const { quote } = quoted;
+
+  // Per-product eligibility, scoped to exactly the products this order
+  // contains. A product whose category has not been classified, or whose
+  // compliance review is missing/expired/rejected, is refused here — and again
+  // by the 0086 order-item trigger inside the transaction. Every other product
+  // in the catalogue remains orderable; this is not a platform-wide block.
+  const eligibility = await findIneligibleOrderProducts(
+    supabase as unknown as {
+      rpc: (fn: string, args: Record<string, unknown>) => Promise<{ data: unknown; error: unknown | null }>;
+    },
+    quote.lines.map((line) => line.productId)
+  );
+  if (!eligibility.ok) {
+    return { error: PRODUCT_NOT_ELIGIBLE_MESSAGE, code: 'product_not_eligible' };
+  }
+
   if (delivery) {
     const blocker = deliveryOrderBlocker(delivery, Math.round(quote.grandTotal * 100));
     if (blocker) return { error: blocker, code: 'delivery_unavailable' };

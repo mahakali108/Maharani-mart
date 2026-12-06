@@ -7,6 +7,7 @@ import { Card, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { ProductImportPanel } from '@/components/admin/product-import-panel';
 import { PRODUCT_CSV_COLUMNS } from '@/lib/admin/product-csv';
+import { GST_RATE_LABEL } from '@/lib/admin/catalog-validation';
 
 export default async function ImportProductsPage() {
   const user = await requireUser();
@@ -60,7 +61,11 @@ export default async function ImportProductsPage() {
             piece. <span className="font-semibold">case_price</span> is the GST-inclusive price of one full case — the
             per-piece selling price is derived from it.
           </li>
-          <li>GST must be a statutory slab (0, 0.25, 3, 5, 12, 18 or 28). HSN must be 2, 4, 6 or 8 digits.</li>
+          <li>
+            GST must be a current statutory slab ({GST_RATE_LABEL}) — the 12% and 28% slabs were abolished from
+            22 September 2025, so a row using them is rejected rather than silently recording a rate a GST return
+            does not recognise. HSN must be 2, 4, 6 or 8 digits.
+          </li>
           <li>
             Each imported product also gets one default variant with its quantity tiers, so it is orderable
             immediately.

@@ -16,7 +16,12 @@ export const metadata = { title: 'Business and contact details — Super Admin' 
  * The single place the owner's legal identity, GST state, public contact details
  * and grievance officer are recorded. The public pages that mention contact
  * details are managed content; these settings are the authoritative record the
- * launch-readiness gate reads, so the two must be kept consistent by the operator.
+ * order gate reads, so the two must be kept consistent by the operator.
+ *
+ * Since 6 December 2026 these two settings are the ONLY seller-wide conditions
+ * for accepting an order (a verified seller-of-record identity and publishable
+ * grievance contacts). The retired seven-area readiness dashboard no longer
+ * gates anything.
  *
  * Nothing here is invented: every field starts empty and an unconfigured value is
  * reported as an internal warning, never published as a placeholder.
@@ -37,8 +42,9 @@ export default async function BusinessDetailsPage() {
         </Link>
         <h1 className="mt-1 text-2xl font-semibold text-ink-950">Business and contact details</h1>
         <p className="mt-1 max-w-3xl text-sm text-ink-500">
-          Legal entity, GST state, storefront contact details and the grievance officer. These values gate launch
-          readiness; they are stored separately from page text so an approval cannot be implied by wording on a page.
+          Legal entity, GST state, storefront contact details and the grievance officer. A verified legal entity and
+          publishable grievance contacts are required before the platform accepts any order; both are stored separately
+          from page text so an approval cannot be implied by wording on a page.
         </p>
       </div>
 
@@ -70,7 +76,10 @@ export default async function BusinessDetailsPage() {
           <CardTitle>Where these values appear</CardTitle>
         </CardHeader>
         <ul className="space-y-2 p-1 text-sm text-ink-600">
-          <li>Launch readiness and the compliance checklist (server-side gate — an unverified value blocks ordering).</li>
+          <li>
+            New customer orders. An unverified legal entity or missing grievance detail stops the order writer
+            (<code>lib/compliance/ordering-readiness.ts</code>) before any stock, Coins or payment work.
+          </li>
           <li>
             The <Link href="/contact" className="font-semibold text-primary-700 underline">Contact page</Link> and the
             grievance policy are published page text managed in{' '}
