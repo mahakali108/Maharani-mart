@@ -1086,8 +1086,15 @@ fun QuoteTotals(quote: com.maharanitraders.feature.orders.CheckoutQuote) {
       MoneyRow("Coupon discount", quote.discountTotalPaise, negative = true)
       HorizontalDivider()
       MoneyRow("Grand total", quote.grandTotalPaise, emphasized = true)
+      // Coins are OPTIONAL (0125 on the own-stock writer, 0126 on the split
+      // writer). The balance is shown so a retailer can decide whether to opt
+      // in; the applied amount and the resulting balance are only printed when a
+      // redemption actually happened, so a zero-Coin order never reads as though
+      // Coins were involved in it.
+      MoneyRow("Coins available", quote.coinsBalancePaise)
       if (quote.coinsUsedPaise > 0) {
         MoneyRow("Coins applied", quote.coinsUsedPaise, emphasized = true)
+        MoneyRow("Coins balance after applying", quote.balanceAfterCoinsPaise)
       } else {
         Text("Coins are not applied unless you opt in above.", style = MaterialTheme.typography.bodySmall)
       }
