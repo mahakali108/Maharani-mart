@@ -30,8 +30,8 @@ const FAQ = [
     a: 'Pending orders can be cancelled. Delivered orders can request a return. Both actions are checked against the real order status on the server.',
   },
   {
-    q: 'Where do invoices come from?',
-    a: 'Open any confirmed or later order and choose Invoice. Totals on the invoice are the amounts stored when the order was placed.',
+    q: 'Can I get a GST tax invoice?',
+    a: 'GST tax invoice issuance is currently unavailable pending verified seller particulars, invoice numbering and CA-confirmed product tax treatment. An order confirmation or seller payment confirmation is not a tax invoice or platform payment receipt.',
   },
 ];
 
@@ -91,9 +91,9 @@ export default async function HelpPage({
 
       <div className="grid gap-3 sm:grid-cols-2">
         {[
-          { href: '/retailer/orders', icon: CircleHelp, title: 'Order issue', body: 'Track, invoice, reorder or cancel a pending order.' },
+          { href: '/retailer/orders', icon: CircleHelp, title: 'Order issue', body: 'Track, review, reorder or cancel a pending order.' },
           { href: '/retailer/account/ledger', icon: WalletCards, title: 'Coins issue', body: 'Review your promotional coins and full coin history.' },
-          { href: '/retailer/catalog', icon: PackageSearch, title: 'Product issue', body: 'Check pack size, GST or current wholesale price.' },
+          { href: '/retailer/catalog', icon: PackageSearch, title: 'Product issue', body: 'Check pack size, current price or pending tax treatment.' },
           { href: '/retailer/orders?status=dispatched', icon: Truck, title: 'Delivery issue', body: 'Follow orders that are packed or on the way.' },
         ].map((item) => (
           <Link key={item.title} href={item.href} className={`rounded-2xl border bg-white p-4 shadow-sm transition hover:border-primary-200 ${topic && item.title.toLowerCase().includes(topic) ? 'border-primary-300 ring-1 ring-primary-200' : 'border-slate-200'}`}>

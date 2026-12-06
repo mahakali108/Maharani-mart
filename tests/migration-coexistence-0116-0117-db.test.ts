@@ -2,55 +2,42 @@
  * Migration coexistence: PR #147's 0116 (app distribution) + this PR's
  * 0117 (Super Admin system usage) must apply cleanly in sequence.
  *
- * PR #147 (arena/894aeffa-maharani-mart) adds
+ * PR #147's app-distribution migration is now part of the repository as
  * supabase/migrations/0116_app_distribution.sql. This PR originally used
  * 0116 too; it was renumbered to 0117 to avoid the collision. This test
- * applies the real 0116 file from PR #147 (fetched from the remote
- * branch) followed by this repo's 0117 on top of the mainline chain
- * (through 0115), and asserts both object sets exist with no overlap.
+ * applies the committed 0116 file followed by this repo's 0117 on top of
+ * the baseline through 0115, and asserts both object sets coexist.
  *
- * The PR #147 file is fetched at test time from the remote branch; when
- * the branch is unreachable the test skips with an explicit reason
- * (it never silently passes).
+ * The test uses the checked-in migration, never a remote branch ref, so it
+ * is deterministic in local, CI, and shallow-clone environments.
  */
 import { describe, expect, it } from 'vitest';
-import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { createMigratedDb, type Db } from './helpers/pg-harness';
 
-const PR147_BRANCH = 'arena/894aeffa-maharani-mart';
-const PR147_FILE = 'supabase/migrations/0116_app_distribution.sql';
+const APP_DISTRIBUTION_MIGRATION = path.join(
+  __dirname,
+  '..',
+  'supabase',
+  'migrations',
+  '0116_app_distribution.sql',
+);
 
-function fetchPr147Migration(): string | null {
-  try {
-    execFileSync('git', ['fetch', 'origin', PR147_BRANCH], { stdio: 'pipe', timeout: 60_000 });
-    const content = execFileSync(
-      'git',
-      ['show', `origin/${PR147_BRANCH}:${PR147_FILE}`],
-      { encoding: 'utf8', timeout: 30_000 },
-    );
-    return content;
-  } catch {
-    return null;
+function readAppDistributionMigration(): string {
+  if (!existsSync(APP_DISTRIBUTION_MIGRATION)) {
+    throw new Error(`Committed migration is missing: ${APP_DISTRIBUTION_MIGRATION}`);
   }
+  return readFileSync(APP_DISTRIBUTION_MIGRATION, 'utf8');
 }
 
-describe('migration coexistence 0116 (PR #147) + 0117 (PR #148)', () => {
+describe('migration coexistence: committed 0116 app distribution + 0117 system usage', () => {
   it('applies 0116 app-distribution then 0117 system-usage without conflict', async () => {
-    const pr147Sql = fetchPr147Migration();
-    if (!pr147Sql) {
-      console.warn(
-        `SKIPPED: could not fetch ${PR147_FILE} from origin/${PR147_BRANCH}; ` +
-          'run with network access to verify coexistence.',
-      );
-      return;
-    }
-
+    const appDistributionSql = readAppDistributionMigration();
     const db: Db = await createMigratedDb({ lastMigration: '0115_banner_surface_targeting.sql' });
     try {
-      // Apply PR #147's 0116.
-      await db.exec(pr147Sql);
+      // Apply the committed app-distribution migration 0116.
+      await db.exec(appDistributionSql);
 
       // Apply this PR's 0117.
       const migrationPath = path.join(
@@ -63,7 +50,7 @@ describe('migration coexistence 0116 (PR #147) + 0117 (PR #148)', () => {
       expect(existsSync(migrationPath)).toBe(true);
       await db.exec(readFileSync(migrationPath, 'utf8'));
 
-      // PR #147 objects exist.
+      // App-distribution objects exist.
       const appTables = await db.query<{ table_name: string }>(
         `select table_name from information_schema.tables
          where table_schema = 'public'
@@ -75,7 +62,7 @@ describe('migration coexistence 0116 (PR #147) + 0117 (PR #148)', () => {
         'app_releases',
       ]);
 
-      // PR #148 objects exist.
+      // System-usage objects exist.
       const usageTables = await db.query<{ table_name: string }>(
         `select table_name from information_schema.tables
          where table_schema = 'public' and table_name = 'system_usage_snapshots'`,

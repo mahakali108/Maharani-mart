@@ -16,12 +16,13 @@ export const DEFAULT_BUSINESS_PROFILE: BusinessProfileConfig = {
   gstin: null,
   pan: null,
   registrationState: 'Bihar',
-  // Deliberately empty: the registered address is an owner input. Rendering
-  // "Gaya, Bihar, India" here would publish an unverified legal address.
+  // Deliberately empty until this runtime's profile is evidence-verified. The
+  // owner declared on 2026-12-05 that the address/registration documents are on
+  // file; that declaration is not copied into an unverified platform field.
   registeredAddress: '',
   verificationStatus: 'unverified',
   isGstRegistered: false,
-  notes: 'Owner verification pending. Legal entity details require PAN/GSTIN registration certificate upload.',
+  notes: 'Owner declared on 2026-12-05 that registration documents are on file; this deployment has not independently verified or recorded evidence-backed approval.',
 };
 
 /**
@@ -70,9 +71,12 @@ export const DEFAULT_MARKETPLACE_COMPLIANCE: MarketplaceComplianceConfig = {
   sellerFundedDiscountsAllowed: false,
   platformFundedDiscountsAllowed: true,
   productModerationRequired: true,
-  membershipDiscountCheckoutActive: false, // Strictly false until written CA approval
+  membershipDiscountCheckoutActive: false,
   caApprovalDocumentReference: null,
+  // The owner supplied 1% as a configuration value only. It is never a tax
+  // determination and never authorizes a deduction or filing claim.
   tcsDeductionPercent: 1.0,
+  settingsRecordPresent: false,
 };
 
 interface SettingRow {
@@ -124,7 +128,8 @@ export async function getAuthoritativeMarketplaceCompliance(): Promise<Marketpla
   }
   const merged = { ...DEFAULT_MARKETPLACE_COMPLIANCE, ...(data.value as Partial<MarketplaceComplianceConfig>) };
   // Retired by migration 0083: a legacy stored `true` can never take effect.
-  return { ...merged, membershipDiscountCheckoutActive: false };
+  // This marker is derived from the database read, never accepted from a form.
+  return { ...merged, membershipDiscountCheckoutActive: false, settingsRecordPresent: true };
 }
 
 /**

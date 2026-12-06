@@ -76,7 +76,8 @@ describe('legal issuer refuses to publish unverified facts', () => {
   it('renders a placeholder instruction rather than a fabricated value', () => {
     const block = statutoryBlock(getLegalIssuer({}));
     const gstin = block.find((row) => row.label === 'GSTIN');
-    expect(gstin?.value).toContain('to be supplied by the owner');
+    expect(gstin?.value).toContain('Owner confirms registration details are on file');
+    expect(gstin?.value).toContain('not independently verified in this deployment');
     expect(gstin?.value).not.toMatch(/\d{2}[A-Z]{5}\d{4}[A-Z]\d[A-Z][0-9A-Z]/);
   });
 
@@ -113,7 +114,7 @@ describe('the invoice issuer is the entity, never the brand alone', () => {
         environment: { ...configured, COMPANY_NAME: brandOnly },
       });
       expect(readiness.ready, brandOnly).toBe(false);
-      expect(readiness.ready ? null : readiness.reason, brandOnly).toBe('issuer_identity_unapproved');
+      expect(readiness.ready ? null : readiness.reason, brandOnly).toBe('tax_configuration_pending');
     }
   });
 
@@ -123,7 +124,8 @@ describe('the invoice issuer is the entity, never the brand alone', () => {
         hasMarketplaceSellerLine: false,
         environment: { ...configured, COMPANY_NAME: approved },
       });
-      expect(readiness.ready, approved).toBe(true);
+      expect(readiness.ready, approved).toBe(false);
+      expect(readiness.ready ? null : readiness.reason, approved).toBe('tax_configuration_pending');
     }
   });
 });
@@ -224,7 +226,7 @@ describe('invoice identity cannot conflate issuer, trading style and app name', 
         },
       });
       expect(readiness.ready, tradingStyleOnly).toBe(false);
-      expect(readiness.ready ? null : readiness.reason).toBe('issuer_identity_unapproved');
+      expect(readiness.ready ? null : readiness.reason).toBe('tax_configuration_pending');
     }
   });
 
@@ -239,7 +241,7 @@ describe('invoice identity cannot conflate issuer, trading style and app name', 
       },
     });
     expect(readiness.ready).toBe(false);
-    expect(readiness.ready ? null : readiness.reason).toBe('issuer_identity_unapproved');
+    expect(readiness.ready ? null : readiness.reason).toBe('tax_configuration_pending');
   });
 });
 

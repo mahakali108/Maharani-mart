@@ -93,11 +93,12 @@ describe('no live credit copy on customer or field surfaces', () => {
     expect(read('app/retailer/account/ledger/page.tsx')).toContain('WalletLedgerList');
   });
 
-  it('checkout shows exactly the four coin numbers', () => {
+  it('checkout makes Coins redemption explicit and optional rather than auto-applying a balance', () => {
     const summary = read('components/retailer/coins-checkout-summary.tsx');
-    for (const label of ['Order total', 'Coins available', 'Coins used', 'Remaining payable']) {
-      expect(summary, label).toContain(label);
-    }
+    const form = read('components/retailer/checkout-form.tsx');
+    expect(summary).toContain('Coins are not applied by default');
+    expect(form).toContain('Use available Coins for this order (optional)');
+    expect(form).toContain('useState(false)');
   });
 });
 

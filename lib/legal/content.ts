@@ -13,7 +13,7 @@ export type PolicySection = { title: string; paragraphs?: string[]; bullets?: st
 export type PolicyContent = {
   intro: string;
   sections: PolicySection[];
-  /** Points the owner must confirm before this version is treated as final. */
+  /** Remaining owner/reviewer decisions before this version can be treated as final. */
   ownerDecisions?: string[];
   /** Other policies a reader of this one usually needs. */
   related?: string[];
@@ -113,7 +113,7 @@ export const POLICY_CONTENT: Record<string, PolicyContent> = {
       {
         title: 'Payment',
         paragraphs: [
-          'Orders are paid by Cash on Delivery. Any Coins balance applied is shown at checkout, and the remaining amount is payable to our delivery person when you accept the goods. Pay only against the order shown in the app, and never share your delivery OTP before you have checked the goods.',
+          'The customer pays AJAY GENERAL directly by Cash on Delivery. Any Coins balance applied is shown at checkout, and the remaining amount is payable to the seller or its authorized delivery representative when you accept the goods. Pay only against the order shown in the app, and never share your delivery OTP before you have checked the goods.',
         ],
       },
       {
@@ -140,12 +140,12 @@ export const POLICY_CONTENT: Record<string, PolicyContent> = {
   },
 
   'marketplace-disclaimer': {
-    intro: 'This website is operated as a single-seller store. There is exactly one seller, Ajay General, and this page explains who does what.',
+    intro: 'Maha Bazar by Maharani is the separate customer-facing platform identity for a single-seller store. AJAY GENERAL (AJAY KUMAR) is the seller; this page explains their distinct roles.',
     sections: [
       {
         title: 'One seller, not a marketplace',
         paragraphs: [
-          'Every product on this website is sold by Ajay General (proprietorship), which trades under the brand Maharani Traders. Ajay General is the legal seller and invoice issuer for every item you order here.',
+          'AJAY GENERAL (AJAY KUMAR) is the seller and intended invoice issuer, trading under the brand MAHARANI TRADERS. Maha Bazar by Maharani is the separate customer-facing platform identity, not the seller, stockist or product owner.',
           'This website does not host, invite or display offers from any other seller. There is no seller registration, no seller onboarding and no third-party listing on this platform, so you are never choosing between sellers when you order.',
         ],
       },
@@ -153,13 +153,13 @@ export const POLICY_CONTENT: Record<string, PolicyContent> = {
         title: 'What the platform does, and what the seller does',
         paragraphs: [
           'Maha Bazar by Maharani provides the website, the catalogue, the shopping interface and the order-request facility. It does not purchase or own product inventory and does not independently sell products.',
-          'Ajay General owns and sells the goods, and is responsible for stock, product accuracy, accepting or rejecting an order, packing, delivery, fulfilment, refunds and the seller obligations that apply to the goods it sells.',
+          'AJAY GENERAL (AJAY KUMAR) owns and sells the goods, and is responsible for stock, product accuracy, accepting or rejecting an order, packing, delivery, fulfilment, refunds and the seller obligations that apply to the goods it sells.',
         ],
       },
       {
         title: 'Paying for an order',
         paragraphs: [
-          'Payment is made directly to Ajay General, not to Maha Bazar. No payment gateway operates on this website and Maha Bazar does not collect, hold or settle buyer payments.',
+          'Payment is made directly to AJAY GENERAL (AJAY KUMAR), not to Maha Bazar. No payment gateway operates on this website and Maha Bazar does not collect, hold or settle buyer payments.',
           'Any amount remaining after any Coins you have are applied is collected on delivery of the goods.',
         ],
       },
@@ -189,26 +189,26 @@ export const POLICY_CONTENT: Record<string, PolicyContent> = {
         ],
       },
       {
-        title: 'GST',
+        title: 'Tax treatment is pending confirmation',
         paragraphs: [
-          'Where GST applies, it is charged at the rate that applies to the product and is shown in the order summary and on the invoice.',
-          'If you want your GSTIN on the invoice, add the correct GSTIN and registered business name to your account before placing the order. We cannot add or change a GSTIN on an invoice that has already been issued, except as the GST law allows.',
+          'The platform does not assert a GST registration status or a GST rate for any product. HSN declarations alone do not establish the applicable rate, and a product name is never used to infer one. Product tax fields are not evidence of a CA-confirmed tax determination.',
+          'The owner declares that AJAY GENERAL issuer particulars and product-wise HSN/GST and CA/legal documents are on file. Until authorized reviewers inspect those records and record approval through the controlled process, the platform does not issue a GST tax invoice. Existing order amounts remain order records and must not be treated as evidence that a stated GST amount was correctly charged or reported.',
         ],
       },
       {
-        title: 'Invoices',
+        title: 'Order records and tax invoices are different documents',
         paragraphs: [
-          'An invoice or bill is issued for every delivered order by the seller of the goods. There is one seller on this website, Ajay General, so one order is invoiced by that seller and you will not receive invoices from more than one seller for a single order.',
-          'The app shows a tax invoice only when the registration and tax details needed for a valid tax invoice are complete. Until then the document is marked as an order summary and is not a tax invoice.',
-          'For returns and price corrections, a credit note or revised document is issued as the GST law requires.',
+          'An order confirmation records an order request. A seller payment confirmation records the seller’s own attestation that it received payment directly. Neither document is a tax invoice, a platform payment receipt, proof of GST registration, or an e-invoice acknowledgement.',
+          'The seller and intended invoice issuer is AJAY GENERAL (AJAY KUMAR). Maha Bazar by Maharani is the separate platform identity and is not the seller, stockist or product owner. AJAY GENERAL’s registered address, GSTIN, invoice series and all mandatory particulars must be checked against the owner-held records before statutory invoice issuance is enabled.',
+          'The platform has no GSTN or e-invoice/IRP integration. It does not generate an IRN, e-invoice QR code, or acknowledgement.',
         ],
       },
     ],
     ownerDecisions: [
-      'GSTIN of the business (the owner reports GST registration; the number has not been supplied, so no tax invoice can be issued yet).',
-      'Invoice numbering series and financial-year prefix.',
-      'HSN codes and GST rates for every product, confirmed by a Chartered Accountant.',
-      'TCS/TDS applicability: the owner and a Chartered Accountant must confirm whether any tax is collectible or deductible at source. TCS under s.52 CGST and TDS under s.194-O arise on third-party marketplace sales, and this website has no third-party sales, so neither should apply — but that conclusion is the CA’s to confirm, not the application’s. Do not assume GST is unnecessary merely because the platform collects no payment.',
+      'Owner declaration dated 5 December 2026: AJAY GENERAL’s GST registration, registered details and invoice numbering records are on file. Do not request resubmission; inspect the available records and separately record documentary verification.',
+      'Owner declaration: product-wise HSN/GST records and CA/legal documents are on file. A qualified CA must inspect the written SKU/category schedule and record its conclusion; a database field or reference string is not the opinion.',
+      'Owner declaration: TCS-related documents/decision are on file. A qualified CA must inspect the actual written determination and record applicability or non-applicability, rate/effective date and collection/reporting responsibility. This policy makes no TCS conclusion; direct customer payment alone is not determinative.',
+      'Legal review of these policy terms before any Super Admin publishes them. The owner reports relevant legal documents are on file; no resubmission request is made.',
     ],
     related: ['terms', 'retailer-terms', 'seller-agreement', 'business-disclosure'],
   },

@@ -1104,6 +1104,8 @@ export interface Database {
           request_fingerprint: string | null;
           /** 0056: wallet balance in paise immediately after the order Coins debit; NULL for historical orders. */
           coins_balance_after_paise: number | null;
+          /** 0125: durable exact Coins redemption snapshot; NULL for legacy orders. */
+          coins_used_paise: number | null;
           status: OrderStatusEnum;
           collected_by: string | null;
           subtotal: number;
@@ -1134,6 +1136,7 @@ export interface Database {
           request_completed_at?: string | null;
           request_fingerprint?: string | null;
           coins_balance_after_paise?: number | null;
+          coins_used_paise?: number | null;
           status?: OrderStatusEnum;
           collected_by?: string | null;
           subtotal?: number;

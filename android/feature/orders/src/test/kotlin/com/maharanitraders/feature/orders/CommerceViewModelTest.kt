@@ -613,7 +613,7 @@ class CommerceViewModelTest {
     }
     override suspend fun applyCoupon(code: String): AppResult<CouponApplication> = AppResult.Success(CouponApplication(code, 0))
     override suspend fun removeCoupon(): AppResult<Unit> = AppResult.Success(Unit)
-    override suspend fun quote(lines: List<CartLineIntent>, addressId: String?): AppResult<CheckoutQuote> {
+    override suspend fun quote(lines: List<CartLineIntent>, addressId: String?, useCoins: Boolean): AppResult<CheckoutQuote> {
       quoteCalls += lines to addressId
       return if (quoteResults.isNotEmpty()) quoteResults.removeAt(0) else AppResult.Success(CommerceViewModelTest.Companion.quote)
     }
@@ -622,6 +622,7 @@ class CommerceViewModelTest {
       lines: List<CartLineIntent>,
       addressId: String?,
       notes: String,
+      useCoins: Boolean,
     ): AppResult<OrderConfirmation> {
       placeCalls += PlaceCall(requestKey, lines, addressId, notes)
       val result = if (placeResults.isNotEmpty()) placeResults.removeAt(0) else AppResult.Success(CommerceViewModelTest.Companion.confirmedOrder)

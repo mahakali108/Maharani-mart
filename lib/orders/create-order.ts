@@ -60,6 +60,7 @@ interface RequestOrderRow {
   request_fingerprint: string | null;
   placed_at: string;
   coins_balance_after_paise?: number | null;
+  coins_used_paise?: number | null;
 }
 
 interface AtomicOrderRow {
@@ -131,7 +132,7 @@ async function findOrderRequest(
 ): Promise<CreateOrderResult | null> {
   const { data: existing, error } = await supabase
     .from('orders')
-    .select('id, order_number, retailer_id, collected_by, grand_total, status, request_completed_at, request_fingerprint, placed_at, coins_balance_after_paise')
+    .select('id, order_number, retailer_id, collected_by, grand_total, status, request_completed_at, request_fingerprint, placed_at, coins_balance_after_paise, coins_used_paise')
     .eq('request_key', requestKey)
     .maybeSingle<RequestOrderRow>();
 
@@ -167,20 +168,25 @@ async function findOrderRequest(
     return { error: 'The previous order attempt did not finish. Check order history before submitting again.', code: 'conflict' };
   }
 
-  let movement: Awaited<ReturnType<typeof getOrderCoinMovement>>;
-  try {
-    movement = await getOrderCoinMovement(supabase, existing.id, retailerId);
-  } catch {
-    return { error: 'The previous order attempt could not be verified. Refresh and check your orders.', code: 'database_unavailable' };
+  let spentPaise = existing.coins_used_paise == null ? null : Number(existing.coins_used_paise);
+  if (spentPaise === null) {
+    // Legacy rows predate the durable order snapshot. Only those replays still
+    // need a ledger read; current no-Coins orders recover without the service.
+    try {
+      spentPaise = (await getOrderCoinMovement(supabase, existing.id, retailerId)).spentPaise;
+    } catch {
+      return { error: 'The previous order attempt could not be verified. Refresh and check your orders.', code: 'database_unavailable' };
+    }
   }
   const grandTotal = Number(existing.grand_total);
   const rawBalanceAfter = existing.coins_balance_after_paise;
   const coinsBalanceAfterPaise = rawBalanceAfter == null ? null : Number(rawBalanceAfter);
   if (!Number.isFinite(grandTotal) || grandTotal < 0
+      || !Number.isSafeInteger(spentPaise) || spentPaise < 0
       || (coinsBalanceAfterPaise !== null && (!Number.isSafeInteger(coinsBalanceAfterPaise) || coinsBalanceAfterPaise < 0))) {
     return { error: 'The previous order attempt could not be verified. Refresh and check your orders.', code: 'database_unavailable' };
   }
-  const coinsUsed = movement.spentPaise / 100;
+  const coinsUsed = spentPaise / 100;
   return {
     order: {
       id: existing.id,
@@ -286,6 +292,7 @@ export async function createOrderForRetailer({
   notes,
   shippingAddress,
   couponCode,
+  useCoins = false,
   requestKey,
   requestFingerprint,
   requestContext,
@@ -306,6 +313,8 @@ export async function createOrderForRetailer({
   shippingAddress?: ({ line: string; label?: string; receiverName?: string; phone?: string } & DeliveryDestination) | null;
   /** Coupon code loaded from the retailer's own active-coupon row, never trusted from the app. */
   couponCode?: string | null;
+  /** Optional, explicit retailer choice; normal orders never redeem Coins. */
+  useCoins?: boolean;
   /** Clear a verified retailer cart in the same transaction for self-checkout. */
   clearCartAfterOrder?: boolean;
   /** Caller-scoped client. Mobile routes pass their verified bearer-token client. */
@@ -359,6 +368,7 @@ export async function createOrderForRetailer({
     lines,
     supabase,
     couponCode,
+    useCoins,
   });
   if ('error' in quoted) {
     return {
@@ -405,7 +415,7 @@ export async function createOrderForRetailer({
         error: { code?: string; message: string } | null;
       }>;
     };
-    const { data, error } = await writer.rpc('create_order_atomic', {
+    const rpcArgs: AtomicOrderRpcArgs = {
       p_retailer_id: retailerId,
       p_collected_by: collectedBy,
       p_request_key: effectiveRequestKey,
@@ -422,7 +432,18 @@ export async function createOrderForRetailer({
       p_expected_coins_used_paise: quote.coins.usedPaise,
       p_order_items: atomicItems,
       p_clear_cart_after_order: clearCartAfterOrder,
-    });
+    };
+    let { data, error } = await writer.rpc('create_order_atomic', rpcArgs);
+    // A confirmed database rejection rolls back the entire first transaction.
+    // If optional Coins infrastructure failed after an opt-in quote, retry once
+    // with the same request identity and full amount due; never retry ambiguous
+    // transport failures or other order validations.
+    if (error && useCoins && /COIN_BALANCE_CHANGED|available_credit|retailer_wallet|check_and_debit_retailer_wallet|wallet ledger|Insufficient credit|Overdue limit/i.test(error.message)) {
+      ({ data, error } = await writer.rpc('create_order_atomic', {
+        ...rpcArgs,
+        p_expected_coins_used_paise: 0,
+      }));
+    }
 
     if (error) {
       // A concurrent request with the same UUID may have committed while this

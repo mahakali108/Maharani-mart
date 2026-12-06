@@ -157,7 +157,7 @@ private fun OrderCard(order: RetailerOrder, onOpen: () -> Unit) {
         Text("View order & reorder")
       }
       Text(
-        "${countLabel(order.items.size, "item")} · Tap for the full record, invoice and reorder",
+        "${countLabel(order.items.size, "item")} · Tap for the order record and reorder",
         style = MaterialTheme.typography.labelMedium,
       )
     }

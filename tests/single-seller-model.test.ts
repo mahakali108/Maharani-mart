@@ -148,8 +148,9 @@ describe('no seller programme is offered', () => {
     const content = POLICY_CONTENT['marketplace-disclaimer'];
     expect(content).toBeDefined();
     const text = JSON.stringify(content);
-    expect(text).toMatch(/single-seller/i);
-    expect(text).toMatch(/Every product on this website is sold by Ajay General/i);
+    expect(text).toMatch(/single.seller/i);
+    expect(text).toMatch(/AJAY GENERAL \(AJAY KUMAR\) is the seller/);
+    expect(text).toMatch(/Maha Bazar by Maharani is the separate customer-facing platform identity/);
     // The old copy described two kinds of offer, one of them from a third party.
     expect(text).not.toMatch(/Seller offer: goods offered by an independent seller/i);
   });

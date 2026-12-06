@@ -45,6 +45,7 @@ const submitSchema = z.object({
   // resolver: registered-shop free text cannot establish PIN coverage.
   addressId: z.string().uuid().nullable().default(null),
   notes: z.string().max(1000).default(''),
+  useCoins: z.boolean().default(false),
 }).strict();
 
 const ORDER_SELECT = 'id, order_number, status, subtotal, gst_total, discount_total, grand_total, placed_at, updated_at, notes, shipping_address, coins_balance_after_paise, order_items(id, product_id, pack_id, quantity, quantity_unit, quantity_pieces, units_per_case, unit_price, gst_percent, line_total, products(name), product_packs(pack_name))';
@@ -144,7 +145,7 @@ export async function POST(request: Request): Promise<Response> {
 
   const notes = (parsed.data.notes ?? '').trim();
   const addressId = parsed.data.addressId ?? null;
-  const requestContext = addressId ? `saved-address:${addressId}` : 'profile-address';
+  const requestContext = `${addressId ? `saved-address:${addressId}` : 'profile-address'}|coins:${parsed.data.useCoins ? 'opt-in' : 'off'}`;
   const fingerprint = createOrderRequestFingerprint({
     retailerId: auth.session.userId,
     collectedBy: null,
@@ -195,6 +196,7 @@ export async function POST(request: Request): Promise<Response> {
       notes,
       shippingAddress: address.snapshot,
       couponCode: activeCoupon.coupon?.code ?? null,
+      useCoins: parsed.data.useCoins,
       requestKey,
       requestFingerprint: fingerprint,
       requestContext,

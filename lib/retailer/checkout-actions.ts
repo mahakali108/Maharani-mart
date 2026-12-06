@@ -27,7 +27,7 @@ interface CartItemForCheckout {
  * freezes its structured district/state/PIN at checkout; free-form registered
  * shop text never establishes delivery coverage.
  */
-export async function placeOrderAction(notes: string, addressId?: string): Promise<CheckoutResult> {
+export async function placeOrderAction(notes: string, addressId?: string, useCoins = false): Promise<CheckoutResult> {
   const user = await requirePermission('orders.create');
   if (user.role !== 'retailer') return { error: 'Only a retailer can check out this cart.' };
 
@@ -104,6 +104,7 @@ export async function placeOrderAction(notes: string, addressId?: string): Promi
     notes,
     shippingAddress,
     couponCode: activeCoupon.coupon?.code ?? null,
+    useCoins: useCoins === true,
     clearCartAfterOrder: true,
   });
 

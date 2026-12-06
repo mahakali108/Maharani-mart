@@ -651,7 +651,7 @@ export default async function ProductDetailPage({ params: paramsPromise }: { par
                   </p>
                 ) : null}
                 <p className="mt-1 text-[11px] leading-4 text-slate-500">
-                  Inclusive of all taxes · GST {product.gst_percent}% included
+                  Tax treatment has not been verified; tax invoice issuance is currently unavailable.
                 </p>
                 {selectedPack ? (
                   <RetailerPriceSchedule
@@ -670,7 +670,7 @@ export default async function ProductDetailPage({ params: paramsPromise }: { par
               </div>
             ) : null}
 
-            {/* Compact fact chips — MOQ, pack, GST, piece-selling, each shown once */}
+            {/* Compact, non-tax order facts — MOQ, pack and piece-selling. */}
             <ul className="mt-3 flex min-w-0 flex-wrap gap-1.5 border-t border-slate-100 pt-3" aria-label="Order essentials">
               {selectedPack ? (
                 <li className="rounded-full bg-slate-50 px-2.5 py-1 text-[10px] font-bold text-slate-700 ring-1 ring-inset ring-slate-200">
@@ -682,9 +682,6 @@ export default async function ProductDetailPage({ params: paramsPromise }: { par
                   {selectedPack.pack_name}
                 </li>
               ) : null}
-              <li className="rounded-full bg-slate-50 px-2.5 py-1 text-[10px] font-bold text-slate-700 ring-1 ring-inset ring-slate-200">
-                GST {product.gst_percent}%
-              </li>
               <li className="rounded-full bg-slate-50 px-2.5 py-1 text-[10px] font-bold text-slate-700 ring-1 ring-inset ring-slate-200">
                 Sold by piece
               </li>
@@ -788,10 +785,6 @@ export default async function ProductDetailPage({ params: paramsPromise }: { par
                 <dd className="mt-1 break-words font-bold text-slate-900">Individual pieces</dd>
               </div>
               <div className="min-w-0 rounded-xl bg-slate-50 p-2.5">
-                <dt className="text-[9px] font-bold uppercase tracking-wide text-slate-600">GST rate</dt>
-                <dd className="mt-1 break-words font-bold text-slate-900">{product.gst_percent}%</dd>
-              </div>
-              <div className="min-w-0 rounded-xl bg-slate-50 p-2.5">
                 <dt className="text-[9px] font-bold uppercase tracking-wide text-slate-600">HSN code</dt>
                 <dd className="mt-1 break-words font-mono font-bold text-slate-900">{product.hsn_code ?? '—'}</dd>
               </div>
@@ -878,7 +871,7 @@ export default async function ProductDetailPage({ params: paramsPromise }: { par
               </h2>
               <p className="mt-0.5 text-xs text-slate-500">
                 {cartSummary && cartSummary.itemCount > 0
-                  ? `Total: ${formatInr(cartSummary.grandTotal)} (incl. GST)`
+                  ? `Total: ${formatInr(cartSummary.grandTotal)}`
                   : 'Add a size above to start checkout.'}
               </p>
             </div>

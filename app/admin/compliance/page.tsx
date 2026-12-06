@@ -340,7 +340,7 @@ export default async function CompliancePage() {
               </p>
               {item.ownerInput ? (
                 <p>
-                  <span className="font-semibold text-ink-800">Owner input needed: </span>
+                  <span className="font-semibold text-ink-800">Evidence/review step: </span>
                   {item.ownerInput}
                 </p>
               ) : null}
@@ -383,7 +383,11 @@ export default async function CompliancePage() {
             CA reference on file: {marketplace.caApprovalDocumentReference ? 'reference recorded' : 'none recorded'}.
             A filled reference field is a project control, not proof of a written opinion applying to this business.
           </li>
-          <li>TCS percentage setting: {marketplace.tcsDeductionPercent}% (configuration only — not deducted today).</li>
+          <li>
+            TCS percentage: {marketplace.settingsRecordPresent
+              ? `${marketplace.tcsDeductionPercent}% saved configuration only`
+              : `no saved setting; ${marketplace.tcsDeductionPercent}% is the code fallback only`}. No TCS is deducted, collected, reported or claimed as filed. Applicability, rate and filing responsibility remain pending written CA determination and verified implementation.
+          </li>
         </ul>
       </Card>
     </div>

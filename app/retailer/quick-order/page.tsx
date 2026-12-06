@@ -175,14 +175,14 @@ export default async function QuickOrderPage({ searchParams: searchParamsPromise
           <div className="flex min-h-[250px] flex-col items-center justify-center p-7 text-center sm:items-start sm:text-left">
             <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-primary-50 text-primary-600"><Search className="h-6 w-6" /></span>
             <h2 className="mt-4 text-lg font-bold text-slate-900">Search to build your order</h2>
-            <p className="mt-2 max-w-md text-xs leading-5 text-slate-500">Results include only active products and packs. Your current B2B price, GST and MOQ are shown before you add anything.</p>
+            <p className="mt-2 max-w-md text-xs leading-5 text-slate-500">Results include only active products and packs. Your current B2B price and MOQ are shown before you add anything. Tax treatment has not been verified.</p>
             <Link href="/retailer/catalog" className="mt-4 flex items-center gap-1 text-xs font-bold text-primary-600">Or browse the full catalog <ArrowRight className="h-3.5 w-3.5" /></Link>
           </div>
           <div className="hidden bg-slate-950 p-7 text-white md:flex md:flex-col md:justify-center">
             <ShieldCheck className="h-7 w-7 text-mint-400" />
             <h3 className="mt-4 text-lg font-bold">Same secure checkout</h3>
             <ul className="mt-4 space-y-3 text-xs text-slate-300">
-              {['MOQ and availability revalidated', 'Retailer pricing applied securely', 'GST and coins checked before order'].map((item) => <li key={item} className="flex items-center gap-2"><CheckCircle2 className="h-4 w-4 text-mint-400" /> {item}</li>)}
+              {['MOQ and availability revalidated', 'Retailer pricing applied securely', 'Order totals and Coins checked before order; tax invoice issuance is unavailable'].map((item) => <li key={item} className="flex items-center gap-2"><CheckCircle2 className="h-4 w-4 text-mint-400" /> {item}</li>)}
             </ul>
           </div>
         </section>

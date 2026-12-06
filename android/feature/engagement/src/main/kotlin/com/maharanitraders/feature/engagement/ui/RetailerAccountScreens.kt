@@ -280,7 +280,7 @@ private val retailerHelpFaqs = listOf(
   "Why can’t I add less than the MOQ?" to "Each pack has a minimum order quantity. The cart and checkout both re-check the current minimum before an order is created.",
   "How do Coins work?" to "Coins are your shop balance — 1 Coin = ₹1. Your distributor funds the balance, and the server applies available Coins at checkout. Any remaining amount is payable on delivery; the quote is re-checked before you place the order.",
   "Can I cancel or return an order?" to "Pending orders can be cancelled. Delivered orders can request a return. Both actions are checked against the real order status and return window on the server.",
-  "Where do invoices come from?" to "Open a confirmed or later order and choose Invoice. Invoice totals come from the amounts stored when that order was placed.",
+  "Can I get a tax invoice?" to "GST tax invoice issuance is currently unavailable. An order confirmation or seller payment confirmation is not a tax invoice or platform payment receipt.",
 )
 
 @Composable

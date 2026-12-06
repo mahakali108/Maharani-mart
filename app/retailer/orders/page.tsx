@@ -174,7 +174,7 @@ function renderOrderCards(rows: OrderRow[]) {
               <p className="mt-1 text-xl font-bold tracking-tight text-slate-950">{formatInr(order.grand_total)}</p>
               <p className="text-[9px] text-slate-500">
                 {totals.lineCount} line{totals.lineCount === 1 ? '' : 's'} · {totals.totalPieces} pc
-                {totals.totalPieces === 1 ? '' : 's'} · incl. GST
+                {totals.totalPieces === 1 ? '' : 's'}
               </p>
             </div>
             <Link
@@ -194,12 +194,9 @@ function renderOrderCards(rows: OrderRow[]) {
             <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" /> Reorder
           </Link>
           {canInvoice ? (
-            <Link
-              href={`/retailer/orders/${order.id}/invoice`}
-              className="flex items-center gap-1.5 text-[9px] font-bold text-slate-600 hover:text-primary-600"
-            >
-              <FileText className="h-3.5 w-3.5" aria-hidden="true" /> Invoice
-            </Link>
+            <span aria-disabled="true" className="flex items-center gap-1.5 text-[9px] font-semibold text-slate-400">
+              <FileText className="h-3.5 w-3.5" aria-hidden="true" /> Tax invoice unavailable
+            </span>
           ) : null}
         </div>
       </article>
@@ -250,7 +247,7 @@ export default async function OrdersPage({
           <p className="shop-eyebrow">Purchase history</p>
             <h1 className="shop-heading mt-2 font-semibold tracking-tight text-slate-950">My orders</h1>
             <p className="mt-2 text-xs text-slate-600 sm:text-sm">
-              Track deliveries, view invoices and reorder essentials.
+              Track deliveries and review order records. GST tax invoices are currently unavailable.
             </p>
           </div>
           <Link

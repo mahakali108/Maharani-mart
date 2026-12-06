@@ -186,6 +186,7 @@ export async function quoteOrderForRetailer({
   lines,
   supabase: providedSupabase,
   couponCode,
+  useCoins = false,
 }: {
   retailerId: string;
   lines: RequestedQuoteLine[];
@@ -197,6 +198,8 @@ export async function quoteOrderForRetailer({
    * discount. No discount VALUE is ever accepted from the caller.
    */
   couponCode?: string | null;
+  /** Coins are never redeemed unless the retailer explicitly opts in. */
+  useCoins?: boolean;
 }): Promise<QuoteOrderResult> {
   const supabase = providedSupabase ?? await createClient();
   // Every line is a centrally-owned Maharani pack line. Third-party seller
@@ -215,11 +218,18 @@ export async function quoteOrderForRetailer({
   if (retailerError || !retailer) return { error: 'Retailer not found or not assigned to you.' };
   if (retailer.status !== 'active') return { error: 'Orders can only be created for an active retailer.' };
 
-  // Authoritative coin position from the wallet ledger (integer paise). The
-  // helper falls back to the legacy mirror columns if the wallet RPCs are not
-  // yet deployed, so this never breaks an existing quote path.
-  // 🪙 The authoritative balance for this quote, read from the wallet ledger.
-  const walletPosition = await getRetailerWalletPosition(supabase, retailer.id);
+  // Normal ordering does not read or require the Coins service. Redemption is
+  // opt-in; if its optional balance lookup is unavailable, continue with a
+  // regular full-value order rather than making the commerce path unavailable.
+  let walletBalancePaise = 0;
+  if (useCoins) {
+    try {
+      const walletPosition = await getRetailerWalletPosition(supabase, retailer.id);
+      walletBalancePaise = coinBalancePaise(walletPosition.creditLimitPaise, walletPosition.outstandingPaise);
+    } catch {
+      walletBalancePaise = 0;
+    }
+  }
 
   const { data: packData, error: packError } = await supabase
     .from('product_packs')
@@ -360,7 +370,7 @@ export async function quoteOrderForRetailer({
   // lack of coins.
   const coins = computeCoinPayment({
     orderTotalPaise: rupeesToPaise(grandTotal),
-    balancePaise: coinBalancePaise(walletPosition.creditLimitPaise, walletPosition.outstandingPaise),
+    balancePaise: walletBalancePaise,
   });
   return {
     quote: {

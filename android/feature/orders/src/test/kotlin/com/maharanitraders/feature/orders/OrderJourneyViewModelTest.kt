@@ -354,7 +354,7 @@ class OrderJourneyViewModelTest {
     override suspend fun removeCoupon(): AppResult<Unit> =
       throw UnsupportedOperationException("removeCoupon is not part of the order journey")
 
-    override suspend fun quote(lines: List<CartLineIntent>, addressId: String?): AppResult<CheckoutQuote> =
+    override suspend fun quote(lines: List<CartLineIntent>, addressId: String?, useCoins: Boolean): AppResult<CheckoutQuote> =
       throw UnsupportedOperationException("quote is not part of the order journey")
 
     override suspend fun placeOrder(
@@ -362,6 +362,7 @@ class OrderJourneyViewModelTest {
       lines: List<CartLineIntent>,
       addressId: String?,
       notes: String,
+      useCoins: Boolean,
     ): AppResult<OrderConfirmation> =
       throw UnsupportedOperationException("placeOrder is not part of the order journey")
 

@@ -70,6 +70,16 @@ describe('web PWA CI', () => {
     expect(android).toContain('assembleDebug');
     expect(android).toContain('testDebugUnitTest');
     expect(android).toContain('lintDebug');
+    // The manual default is debug-only: no release artifacts, secrets, or
+    // production probe are touched unless debug_only is explicitly false.
+    expect(native).toMatch(/debug_only:[\s\S]*?default: true/);
+    expect(native).toMatch(/Build unsigned release APK and AAB for size measurement\n        if: github\.event\.inputs\.debug_only == 'false'/);
+    expect(native).toMatch(/Build the SIGNED release APK and AAB\n        if: github\.event\.inputs\.debug_only == 'false' && steps\.keystore\.outputs\.configured == 'true'/);
+    expect(native).toMatch(/production-probe:\n    if: github\.event\.inputs\.debug_only == 'false'/);
+    expect(native).toMatch(/Upload debug APK[\s\S]*?name: maharani-traders-debug-apk/);
+    expect(native).toContain('contents: read');
+    expect(native).not.toContain('git push origin');
+    expect(native).not.toContain('publish_visual_evidence');
   });
 
   it('does not run the production probe as a pull-request gate', () => {

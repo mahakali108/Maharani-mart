@@ -36,6 +36,7 @@ data class CartCheckoutUiState(
   val quoteErrorCode: ApiErrorCode? = null,
   val quoteOffline: Boolean = false,
   val notes: String = "",
+  val useCoins: Boolean = false,
   val couponInput: String = "",
   val couponBusy: Boolean = false,
   val couponError: String? = null,
@@ -353,6 +354,12 @@ class CartCheckoutViewModel @Inject constructor(
     _state.update { it.copy(notes = value.take(1000), quoteError = null) }
   }
 
+  fun setUseCoins(enabled: Boolean) {
+    if (_state.value.useCoins == enabled) return
+    _state.update { it.copy(useCoins = enabled) }
+    refreshQuote()
+  }
+
   fun refreshQuote() {
     val current = _state.value
     val cart = current.cart
@@ -360,7 +367,7 @@ class CartCheckoutViewModel @Inject constructor(
     val intent = cart.lines.map { CartLineIntent(it.packId, it.quantity) }
     _state.update { it.copy(quoteLoading = true, quote = null, quoteError = null, orderError = null) }
     viewModelScope.launch {
-      when (val result = repository.quote(intent, current.selectedAddressId)) {
+      when (val result = repository.quote(intent, current.selectedAddressId, current.useCoins)) {
         is AppResult.Success -> _state.update {
           it.copy(
             quoteLoading = false,
@@ -444,7 +451,7 @@ class CartCheckoutViewModel @Inject constructor(
         return@launch
       }
 
-      when (val result = repository.placeOrder(requestKey, intent, addressId, notes)) {
+      when (val result = repository.placeOrder(requestKey, intent, addressId, notes, before.useCoins)) {
         is AppResult.Success -> acceptConfirmedOrder(result.value)
         is AppResult.Failure -> {
           val uncertain = isUncertain(result.error)

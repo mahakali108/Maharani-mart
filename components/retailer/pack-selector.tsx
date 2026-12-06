@@ -464,7 +464,7 @@ export function PackSelector({
             Quantity
           </h2>
           <p className="mt-0.5 text-[10px] text-slate-500">
-            Price updates live with quantity · GST included
+            Price updates live with quantity · Tax treatment is not verified
           </p>
         </div>
         <PackageCheck className="h-5 w-5 text-primary-600" aria-hidden="true" />
@@ -867,7 +867,7 @@ export function PackSelector({
                   {modifiedPacks.map((p) => `${p.pack_name} × ${quantities[p.id]} pcs`).join(', ')}
                 </p>
                 <p className="mt-0.5 text-[11px] text-slate-500">
-                  Total: {totalSelectedPcs} pcs · {formatInr(totalSelectedLanded)} (incl. GST)
+                  Total: {totalSelectedPcs} pcs · {formatInr(totalSelectedLanded)}
                 </p>
               </div>
 

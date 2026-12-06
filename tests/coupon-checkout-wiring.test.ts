@@ -50,7 +50,7 @@ describe('order creation revalidates and records the coupon server-side', () => 
     expect(checkoutActions()).toContain('loadActiveCouponForRetailer');
     expect(checkoutActions()).toContain('couponCode: activeCoupon.coupon?.code ?? null');
     const source = createOrder();
-    expect(source).toMatch(/quoteOrderForRetailer\([\s\S]*?couponCode,\s*\}\)/);
+    expect(source).toMatch(/quoteOrderForRetailer\([\s\S]*?couponCode,\s*useCoins,\s*\}\)/);
     expect(source).toContain('p_coupon_id: quote.coupon?.id ?? null');
     expect(source).toContain('p_coupon_discount: quote.coupon?.discount ?? 0');
   });

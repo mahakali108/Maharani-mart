@@ -199,7 +199,7 @@ export default async function OrderDetailPage({
             <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0" />
             <div>
               <p className="font-bold">Order placed successfully</p>
-              <p className="mt-0.5 text-xs">Your order is awaiting confirmation. Pricing, GST and coins were validated server-side.</p>
+              <p className="mt-0.5 text-xs">Your order is awaiting confirmation. Item pricing and Coins were validated server-side. This confirmation is not a tax invoice.</p>
             </div>
           </div>
           {/*
@@ -236,7 +236,7 @@ export default async function OrderDetailPage({
           </div>
           <div className="flex items-center justify-between gap-3 sm:justify-end">
             <span className={`rounded-full px-3 py-1.5 text-[10px] font-bold ring-1 ring-inset ${meta.style}`}>{meta.label}</span>
-            <Link href={`/retailer/orders/${order.id}/invoice`} className="flex h-10 items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-[10px] font-bold text-slate-700 transition hover:border-primary-200 hover:text-primary-600"><FileText className="h-4 w-4" /> Invoice</Link>
+            <span aria-disabled="true" className="flex h-10 items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-4 text-[10px] font-semibold text-slate-400"><FileText className="h-4 w-4" /> Tax invoice unavailable</span>
           </div>
         </div>
         <div className="grid grid-cols-1 divide-y divide-slate-100 sm:grid-cols-3 sm:divide-y-0 border-t border-slate-100 bg-slate-50/70">
@@ -326,8 +326,7 @@ export default async function OrderDetailPage({
                     <ul className="mt-1 space-y-0.5">
                       {line.rows.map((row) => (
                         <li key={row.id} className="text-[9px] text-slate-400">
-                          {formatRowQuantity(row)} × ₹{row.unit_price.toFixed(2)} = ₹{row.line_total.toFixed(2)} · GST{' '}
-                          {row.gst_percent}% included
+                          {formatRowQuantity(row)} × ₹{row.unit_price.toFixed(2)} = ₹{row.line_total.toFixed(2)}
                         </li>
                       ))}
                     </ul>
@@ -343,11 +342,10 @@ export default async function OrderDetailPage({
           <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
             <div className="flex items-center gap-2 border-b border-slate-100 bg-slate-50 px-4 py-3.5"><ReceiptText className="h-4 w-4 text-primary-600" /><h2 className="text-sm font-bold text-slate-900">Payment summary</h2></div>
             <div className="space-y-3 p-4">
-              <div className="flex justify-between text-xs text-slate-600"><span>Subtotal</span><span className="font-semibold text-slate-800">₹{order.subtotal.toFixed(2)}</span></div>
-              <div className="flex justify-between text-xs text-slate-600"><span>GST</span><span className="font-semibold text-slate-800">₹{order.gst_total.toFixed(2)}</span></div>
+              <div className="flex justify-between text-xs text-slate-600"><span>Items total</span><span className="font-semibold text-slate-800">₹{(order.subtotal + order.gst_total).toFixed(2)}</span></div>
               {order.discount_total > 0 ? <div className="flex justify-between text-xs text-mint-700"><span>Discount</span><span className="font-bold">−₹{order.discount_total.toFixed(2)}</span></div> : null}
               <div className="flex items-end justify-between border-t border-dashed border-slate-200 pt-4"><span className="text-sm font-bold text-slate-900">Total</span><span className="text-xl font-bold tracking-tight text-slate-950">₹{order.grand_total.toFixed(2)}</span></div>
-              <div className="flex items-center justify-center gap-1.5 pt-1 text-[9px] text-slate-400"><ShieldCheck className="h-3.5 w-3.5 text-mint-600" /> Tax and totals recorded securely</div>
+              <div className="flex items-center justify-center gap-1.5 pt-1 text-[9px] text-slate-400"><ShieldCheck className="h-3.5 w-3.5 text-mint-600" /> Order total recorded</div>
             </div>
           </section>
 
@@ -380,7 +378,7 @@ export default async function OrderDetailPage({
           {/*
             Settlement for this order, from real data only. `orders` has no
             payment_method column and no credit-terms model, so this reports the
-            order's own recorded GST-inclusive total and the account's CURRENT
+            order's recorded total and the account's CURRENT
             coin position (clearly labelled as current, not as at order time).
           */}
           <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
@@ -390,7 +388,7 @@ export default async function OrderDetailPage({
             </div>
             <div className="space-y-2 p-4 text-xs">
               <div className="flex items-center justify-between gap-3">
-                <span className="text-slate-600">Order total (incl. GST)</span>
+                <span className="text-slate-600">Order total</span>
                 <span className="font-bold text-slate-900">{formatInr(order.grand_total)}</span>
               </div>
               <div className="flex items-center justify-between gap-3">

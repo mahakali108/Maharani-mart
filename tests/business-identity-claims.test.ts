@@ -135,8 +135,8 @@ describe('no unverified seller-of-record / invoice-issuer / GST claims', () => {
     const seed = read('content/site-pages.seed.json');
     // The reader must be told who sells, or told where to find out. The owner has
     // now named the entity, so the stronger form applies: it is stated outright.
-    expect(seed).toMatch(/AJAY GENERAL proprietorship/);
-    expect(seed).toMatch(/printed on the invoice/);
+    expect(seed).toMatch(/AJAY GENERAL \(AJAY KUMAR\) is the seller and intended invoice issuer/);
+    expect(seed).toMatch(/GST registration details and invoice particulars must be verified against on-file records before statutory invoice issuance/);
   });
 
   it('never re-introduces the marketplace framing it replaced', () => {
@@ -158,11 +158,9 @@ describe('brand and business identities stay separate', () => {
     // Assert that fact is STATED (not merely deferred) and that it is attributed
     // to the proprietorship rather than to the brand.
     const seed = read('content/site-pages.seed.json');
-    const claims = [...seed.matchAll(/The seller[^"]{0,40}? is the AJAY GENERAL proprietorship[^"]*?registered for that business\./g)];
-    expect(claims.length, 'the approved seller-identity sentence must be present').toBeGreaterThan(0);
-    // It never claims a GST NUMBER or address: the registered values are printed
-    // on the invoice and have not been supplied yet.
-    for (const claim of claims) expect(claim[0]).toMatch(/printed on the invoice/);
+    expect(seed).toMatch(/AJAY GENERAL \(AJAY KUMAR\) is the seller and intended invoice issuer/);
+    expect(seed).toMatch(/Maha Bazar by Maharani is the separate customer-facing platform identity/);
+    expect(seed).toMatch(/GST registration details and invoice particulars must be verified against on-file records before statutory invoice issuance/);
   });
 
   it('treats Maharani as a brand, never as an incorporated legal entity', () => {
@@ -182,7 +180,8 @@ describe('brand and business identities stay separate', () => {
     // and not as a separate company or legal entity.
     const ajayMentions = [...seed.matchAll(/AJAY GENERAL/g)].length;
     expect(ajayMentions).toBeGreaterThan(0);
-    expect(seed).not.toMatch(/AJAY GENERAL is (a|the) (seller|company|legal entity)/i);
+    expect(seed).toMatch(/AJAY GENERAL \(AJAY KUMAR\) is the seller/);
+    expect(seed).toMatch(/Maha Bazar is not the seller, stockist, product owner or invoice issuer/);
     expect(seed).not.toMatch(/registered trade name AJAY GENERAL/i);
     // Maa Kali Enterprises must not be introduced as a seller/issuer anywhere.
     for (const { path, source } of customerFacingSources()) {
@@ -228,34 +227,19 @@ describe('brand and business identities stay separate', () => {
       expect(gstinPattern.exec(source)?.[0], `${path} contains a GSTIN`).toBeUndefined();
     }
 
-    // The ONLY contact details permitted are the owner-provided ones.
+    // The seed records that contact details are on file, but does not publish
+    // phone/email values before their authority, monitoring and approval are reviewed.
     const seed = read('content/site-pages.seed.json');
-    const allowedPhones = ['8987023959'];
-    const phones = [...seed.matchAll(/\b[6-9]\d{9}\b/g)].map((m) => m[0]);
-    for (const phone of new Set(phones)) {
-      expect(allowedPhones, `unexpected phone number ${phone}`).toContain(phone);
-    }
-    const emails = [...seed.matchAll(/[\w.+-]+@[\w-]+\.[\w.]+/g)].map((m) => m[0]);
-    for (const email of new Set(emails)) {
-      expect(['maakalienterprisesb2b@gmail.com'], `unexpected email ${email}`).toContain(email);
-    }
+    expect(seed).toContain('Support phone/email: owner confirms details are on file');
+    expect(seed).not.toMatch(/\b[6-9]\d{9}\b/);
+    expect(seed).not.toMatch(/[\w.+-]+@[\w-]+\.[\w.]+/);
   });
 
-  it('names no grievance officer until the owner supplies the person', () => {
+  it('records on-file grievance details without claiming appointment review', () => {
     const seed = read('content/site-pages.seed.json');
-    // A grievance officer is a statutory appointment. Naming a person who was
-    // never formally appointed would publish a false statutory fact, so the
-    // block must say the officer is still to be supplied - and must not be
-    // silently empty, because a missing grievance officer is a compliance gap
-    // the owner has to see.
-    expect(seed).not.toMatch(/Grievance [Oo]fficer:\s*[A-Z]/);
-    const placeholders = [
-      ...seed.matchAll(/Grievance officer:\s*([^\n"]+)/g),
-    ].map((m) => m[1]!.trim());
-    expect(placeholders.length).toBeGreaterThan(0);
-    for (const placeholder of placeholders) {
-      expect(placeholder).toBe('to be supplied by the owner before publication');
-    }
+    expect(seed).toContain('Grievance officer/contact: owner confirms details are on file');
+    expect(seed).toContain('verify identity, authority and monitored contact before publication');
+    expect(seed).not.toContain('Grievance Officer: AJAY KUMAR');
   });
 });
 
@@ -284,12 +268,11 @@ describe('statutory disclosures are preserved', () => {
   it('publishes the approved identity facts and withholds the unverified statutory ones', () => {
     const seed = read('content/site-pages.seed.json');
     for (const approved of [
-      'Legal seller and invoice issuer: AJAY GENERAL (proprietorship)',
+      'Legal seller and invoice issuer: AJAY GENERAL (AJAY KUMAR)',
       'Brand and trading style: MAHARANI TRADERS',
-      'Customer-facing app: Maha Bazar by Maharani',
+      'Platform identity: Maha Bazar by Maharani (separate from AJAY GENERAL; platform operator legal identity not stated)',
       'AJAY GENERAL is the legal seller and invoice issuer',
-      '8987023959',
-      'maakalienterprisesb2b@gmail.com',
+      'GST registration: active per owner declaration of 5 December 2026; current status not independently verified',
     ]) {
       expect(seed, approved).toContain(approved);
     }
@@ -297,18 +280,17 @@ describe('statutory disclosures are preserved', () => {
     // must never be silently dropped either: each one has an explicit
     // owner-supplied placeholder in the same block.
     for (const unverified of [
-      'AJAY KUMAR',
       'Plot No. 231, Ander Bazar, Belaganj, Gaya, Bihar – 804403',
-      'Registered trade name: AJAY GENERAL',
+      'Registered trade name AJAY GENERAL',
       'Grievance Officer: AJAY KUMAR, Proprietor',
     ]) {
       expect(seed, unverified).not.toContain(unverified);
     }
     for (const placeholder of [
-      'Proprietor name: to be supplied by the owner before publication',
-      'Registered trade name and registration status: to be supplied by the owner before publication',
-      'Grievance officer: to be supplied by the owner before publication',
-      'Registered address: to be supplied by the owner before publication',
+      'Proprietor: AJAY KUMAR (owner-confirmed; verify on-file registration evidence before publication)',
+      'GST registration: active per owner declaration of 5 December 2026; current status not independently verified',
+      'Grievance officer/contact: owner confirms details are on file; verify identity, authority and monitored contact before publication',
+      'Registered address: owner confirms evidence is on file; verify against current registration records before publication',
     ]) {
       expect(seed, placeholder).toContain(placeholder);
     }
@@ -316,6 +298,7 @@ describe('statutory disclosures are preserved', () => {
 
   it('leaves uncertain text marked for professional review instead of strengthening it', () => {
     const seed = read('content/site-pages.seed.json');
-    expect(seed).toMatch(/has not been independently verified|have not been independently verified/);
+    expect(seed).toMatch(/not independently verified/);
+    expect(seed).toMatch(/not been independently validated/);
   });
 });

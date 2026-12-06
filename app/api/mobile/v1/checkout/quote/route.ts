@@ -17,6 +17,7 @@ const quoteSchema = z.object({
   // Older clients may omit this field; they receive a clear saved-address
   // requirement rather than guessing coverage from shop profile text.
   addressId: z.string().uuid().nullable().default(null),
+  useCoins: z.boolean().default(false),
 }).strict();
 
 /** POST /api/mobile/v1/checkout/quote — authoritative review snapshot, no write. */
@@ -37,7 +38,7 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   try {
-    return jsonOk(await quoteMobileCheckout(auth.session, parsed.data.lines, parsed.data.addressId ?? null), { requestId });
+    return jsonOk(await quoteMobileCheckout(auth.session, parsed.data.lines, parsed.data.addressId ?? null, parsed.data.useCoins), { requestId });
   } catch (cause) {
     if (cause instanceof Error && cause.name === 'MobileCommerceError') {
       return mobileCommerceErrorResponse(cause, requestId);

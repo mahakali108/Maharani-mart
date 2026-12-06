@@ -198,7 +198,7 @@ export function VariantSwitcher({
         <p className="text-[9px] font-bold uppercase tracking-wider text-slate-600">
           Choose size
           <span className="ml-1.5 font-medium normal-case tracking-normal text-slate-600">
-            — prices include GST
+            — tax treatment pending verification
           </span>
         </p>
         <p className="text-[10px] font-semibold text-slate-600">

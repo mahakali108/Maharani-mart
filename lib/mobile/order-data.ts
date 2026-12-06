@@ -29,6 +29,7 @@ export interface MobileOrderRow {
   shipping_address: unknown;
   request_completed_at?: string | null;
   coins_balance_after_paise?: number | null;
+  coins_used_paise?: number | null;
   order_items: MobileOrderItemRow[] | null;
 }
 

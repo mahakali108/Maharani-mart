@@ -220,7 +220,7 @@ export function BusinessSettingsManager({
               >
                 <option value="unverified">Unverified</option>
                 <option value="pending_verification">Pending Verification</option>
-                <option value="verified">Verified (Official Certificate on File)</option>
+                <option value="verified" disabled>Verified (evidence review workflow not yet available)</option>
                 <option value="rejected">Rejected</option>
               </select>
             </div>
@@ -428,25 +428,17 @@ export function BusinessSettingsManager({
               <div>
                 <p className="text-xs font-semibold text-slate-900">Platform-Funded Discounts Permitted</p>
                 <p className="text-[11px] text-slate-500">
-                  Maharani Traders absorbs membership discount cost without deducting from 3rd-party seller offer payout.
+                  The platform may fund a transparent promotion; no third-party seller funding or settlement is supported.
                 </p>
               </div>
             </label>
 
-            <label className="flex items-start gap-3 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={marketplace.sellerFundedDiscountsAllowed}
-                onChange={(e) => setMarketplace({ ...marketplace, sellerFundedDiscountsAllowed: e.target.checked })}
-                className="mt-0.5 h-4 w-4 rounded border-slate-300 text-primary-600 focus:ring-primary-500"
-              />
-              <div>
-                <p className="text-xs font-semibold text-slate-900">Seller-Funded Discounts Permitted</p>
-                <p className="text-[11px] text-slate-500">
-                  Requires contractual seller participation agreement before deducting discount from seller settlement.
-                </p>
-              </div>
-            </label>
+            <div className="rounded-lg border border-slate-200 bg-white px-3 py-2">
+              <p className="text-xs font-semibold text-slate-900">Seller-funded discounts and seller settlement</p>
+              <p className="mt-1 text-[11px] text-slate-500">
+                Not applicable in the single-seller model and cannot be enabled here. Historical seller records are retained.
+              </p>
+            </div>
           </div>
 
           <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-3">

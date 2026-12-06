@@ -30,6 +30,7 @@ export function CheckoutForm({
   coverage,
 }: CheckoutFormProps) {
   const [notes, setNotes] = useState('');
+  const [useCoins, setUseCoins] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
   // Selected saved-address id (null = no approved delivery address selected).
@@ -44,7 +45,7 @@ export function CheckoutForm({
     if (disabled || deliveryBlocker) return;
     setError(null);
     startTransition(async () => {
-      const result = await placeOrderAction(notes, selectedAddressId ?? undefined);
+      const result = await placeOrderAction(notes, selectedAddressId ?? undefined, useCoins);
       if (result && 'error' in result) setError(result.error ?? 'Failed to place order.');
     });
   }
@@ -76,6 +77,19 @@ export function CheckoutForm({
           />
         </div>
 
+        <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-slate-200 bg-white p-3 text-xs">
+          <input
+            type="checkbox"
+            checked={useCoins}
+            onChange={(event) => setUseCoins(event.target.checked)}
+            className="mt-0.5 h-4 w-4 accent-emerald-600"
+          />
+          <span>
+            <span className="block font-semibold text-slate-900">Use available Coins for this order (optional)</span>
+            <span className="mt-0.5 block text-slate-500">Off by default. Your order will still be placed if the optional Coins service is unavailable.</span>
+          </span>
+        </label>
+
         {itemCount || subtotal !== undefined ? (
           <div className="rounded-xl bg-slate-50 p-3 text-[10px] text-slate-500 space-y-1">
             {itemCount ? (
@@ -88,14 +102,8 @@ export function CheckoutForm({
             ) : null}
             {subtotal !== undefined ? (
               <div className="flex justify-between">
-                <span>Subtotal (excl. GST)</span>
-                <span className="font-semibold text-slate-700">₹{subtotal.toFixed(2)}</span>
-              </div>
-            ) : null}
-            {gstTotal !== undefined ? (
-              <div className="flex justify-between">
-                <span>GST component</span>
-                <span className="font-semibold text-slate-700">₹{gstTotal.toFixed(2)}</span>
+                <span>Items total</span>
+                <span className="font-semibold text-slate-700">₹{(subtotal + (gstTotal ?? 0)).toFixed(2)}</span>
               </div>
             ) : null}
             {couponDiscount > 0 ? (
@@ -136,7 +144,7 @@ export function CheckoutForm({
         <p className="flex items-start justify-center gap-1.5 text-center text-[9px] leading-4 text-slate-400">
           <LockKeyhole className="mt-0.5 h-3 w-3 shrink-0 text-mint-600" aria-hidden="true" />
           <span>
-            By placing this order, prices, MOQ, GST, coins, delivery coverage and availability will be securely rechecked on the server.
+            By placing this order, prices, MOQ, order totals, Coins, delivery coverage and availability will be securely rechecked on the server. Tax treatment is not verified, and this order confirmation is not a tax invoice.
           </span>
         </p>
       </div>

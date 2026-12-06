@@ -178,8 +178,8 @@ const serverQuote = {
   gstTotalPaise: 2857,
   discountTotalPaise: 0,
   grandTotalPaise: 60000,
-  coinsBalancePaise: 15000,
-  coinsUsedPaise: 15000,
+  coinsBalancePaise: 0,
+  coinsUsedPaise: 0,
   balanceAfterCoinsPaise: 0,
   couponCode: null,
   address: { id: ADDRESS, label: 'Saved shop', line: 'Shop Road, Gaya, Bihar, 823001', district: 'Gaya', state: 'Bihar', pincode: '823001', receiverName: 'Shop Owner', phone: '9876543210', isDefault: true },
@@ -224,8 +224,8 @@ beforeEach(() => {
       status: 'pending',
       placedAt: '2026-10-03T10:00:00.000Z',
       grandTotal: 600,
-      coinsUsed: 150,
-      payableOnDelivery: 450,
+      coinsUsed: 0,
+      payableOnDelivery: 600,
       coinsBalanceAfterPaise: 0,
       idempotentReplay: false,
     },
@@ -327,6 +327,7 @@ describe('mobile cart and quote endpoints', () => {
       expect.objectContaining({ userId: RETAILER }),
       [{ packId: PACK, quantity: 6 }],
       ADDRESS,
+      false,
     );
 
     const forged = await quoteCheckout(apiRequest('/api/mobile/v1/checkout/quote', {
@@ -349,6 +350,20 @@ describe('mobile order submit, retry and actual history', () => {
     addressId: ADDRESS,
     notes: 'Ring the bell',
   };
+
+  it('accepts explicit optional Coins redemption and binds the choice to the idempotency fingerprint', async () => {
+    const response = await submitOrder(apiRequest('/api/mobile/v1/orders', {
+      method: 'POST',
+      idempotencyKey: REQUEST_KEY,
+      body: { ...body, useCoins: true },
+    }));
+    expect(response.status).toBe(201);
+    const args = mocks.createOrder.mock.calls[0]![0] as Record<string, unknown>;
+    expect(args).toMatchObject({
+      useCoins: true,
+      requestContext: `saved-address:${ADDRESS}|coins:opt-in`,
+    });
+  });
 
   it('requires a stable idempotency key and rejects body totals', async () => {
     const noKey = await submitOrder(apiRequest('/api/mobile/v1/orders', { method: 'POST', body }));
@@ -380,7 +395,7 @@ describe('mobile order submit, retry and actual history', () => {
         status: 'pending',
         placedAt: '2026-10-03T10:00:00.000Z',
         grandTotalPaise: 60000,
-        coinsUsedPaise: 15000,
+        coinsUsedPaise: 0,
         balanceAfterCoinsPaise: 0,
         idempotentReplay: false,
       },
@@ -393,7 +408,7 @@ describe('mobile order submit, retry and actual history', () => {
       lines: body.lines,
       notes: body.notes,
       requestKey: REQUEST_KEY,
-      requestContext: `saved-address:${ADDRESS}`,
+      requestContext: `saved-address:${ADDRESS}|coins:off`,
       shippingAddress: { line: 'Shop Road, Gaya, Bihar, 823001', district: 'Gaya', state: 'Bihar', pincode: '823001' },
       couponCode: 'SPRING',
       clearCartAfterOrder: true,

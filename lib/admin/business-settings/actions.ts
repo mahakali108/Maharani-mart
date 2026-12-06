@@ -51,6 +51,12 @@ export async function updateBusinessProfileAction(
     if (!parsed.success) {
       return { success: false, error: parsed.error.issues[0]?.message ?? 'Invalid business profile payload.' };
     }
+    if (parsed.data.verificationStatus === 'verified') {
+      return {
+        success: false,
+        error: 'Business verification cannot be marked complete until verified registration evidence is uploaded and reviewed through an auditable workflow. The ordering gate remains closed.',
+      };
+    }
 
     const supabase = (await createClient());
     const { data: before } = await supabase
@@ -172,6 +178,13 @@ export async function updateMarketplaceComplianceAction(
       return { success: false, error: parsed.error.issues[0]?.message ?? 'Invalid marketplace compliance payload.' };
     }
 
+    // Third-party seller funding/settlement no longer exists (0110/0118).
+    // Refuse stale or forged settings that attempt to revive seller-funded
+    // discounts. Platform-funded promotion controls remain separate.
+    if (parsed.data.sellerFundedDiscountsAllowed) {
+      return { success: false, error: 'Seller-funded discounts are not available in the single-seller business model.' };
+    }
+
     // RETIRED (migration 0083): membership, and therefore the membership
     // checkout discount, no longer exists. A CA reference can never switch it
     // back on; a legacy payload asking for `true` is refused outright and the
@@ -193,6 +206,7 @@ export async function updateMarketplaceComplianceAction(
 
     const valueToSave: MarketplaceComplianceConfig = {
       ...parsed.data,
+      sellerFundedDiscountsAllowed: false,
       membershipDiscountCheckoutActive: false,
       updatedAt: new Date().toISOString(),
       updatedBy: user.id,
