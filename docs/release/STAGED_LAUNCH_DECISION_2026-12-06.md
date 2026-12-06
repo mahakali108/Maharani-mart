@@ -1,6 +1,6 @@
 # Launch decision record — staged ordering from 6 December 2026
 
-**PR:** #152 follow-up branch `arena/5c51aa4d-maharani-mart`
+**PR:** #152 was already merged, so this work tracked in **PR #153** (branch `arena/5c51aa4d-maharani-mart`). Kept open and unmerged.
 **Owner authorization:** 6 December 2026 — start eligible customer ordering now; complete remaining India compliance work within 15 days.
 **Companion register:** [`docs/compliance/INDIA_COMPLIANCE_15_DAY_PLAN_2026-12-06.md`](INDIA_COMPLIANCE_15_DAY_PLAN_2026-12-06.md)
 
@@ -77,7 +77,10 @@ Run on this branch, 6 December 2026:
 | --- | --- |
 | `npm run typecheck` | **passed** |
 | `npm run lint` | **passed** (0 errors, 0 warnings) |
-| Full `vitest run` | see the PR comment for the exact count recorded for this head — run to completion, not sampled |
+| Full `vitest run` | **4078 passed across 286 files, 0 failed** (local, 6 Dec 2026) |
+| `npm run build` | passed |
+| GitHub Actions "Web checks (typecheck, lint, tests, build)" | **pass**, run [47643627925](https://github.com/mahakali108/Maharani-mart/actions/runs/47643627925) |
+| Vercel preview build for this head | **pass** |
 | `tests/zero-coin-ordering.test.ts` | 13 passed |
 | `tests/category-classification-gate.test.ts` | 13 passed |
 | `tests/order-launch-readiness.test.ts` | 4 passed |
