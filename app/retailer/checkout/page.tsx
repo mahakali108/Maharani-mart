@@ -30,8 +30,7 @@ import { checkDeliveryTerms, deliveryOrderBlocker } from '@/lib/config/delivery-
 import type { SavedAddress } from '@/components/retailer/address-form';
 import { calcSavings, formatInr } from '@/lib/retailer/format';
 import { buildCanonicalProductName } from '@/lib/retailer/product-name';
-import { getRetailerWalletSummary } from '@/lib/retailer/wallet';
-import { coinBalancePaise, computeCoinPayment } from '@/lib/coins/math';
+
 import { loadCartCouponLines } from '@/lib/coupons/cart-lines';
 import { loadActiveCouponForRetailer, validateCouponForOrder } from '@/lib/coupons/validate';
 
@@ -86,7 +85,7 @@ export default async function CheckoutPage() {
   const user = await requireUser();
   const supabase = (await createClient());
 
-  const [{ data: cartData }, { data: retailer }, { data: profile }, walletSummary, { data: addressRows }] = await Promise.all([
+  const [{ data: cartData }, { data: retailer }, { data: profile }, { data: addressRows }] = await Promise.all([
     supabase
       .from('cart_items')
       .select(
@@ -100,7 +99,6 @@ export default async function CheckoutPage() {
       .eq('id', user.id)
       .maybeSingle<RetailerAccountRow>(),
     supabase.from('profiles').select('full_name, phone').eq('id', user.id).maybeSingle<CheckoutProfileRow>(),
-    getRetailerWalletSummary(supabase, user.id),
     supabase
       .from('retailer_addresses')
       .select('id, label, receiver_name, phone, line1, line2, landmark, city, district, state, pincode, is_default')
@@ -223,16 +221,8 @@ export default async function CheckoutPage() {
   }));
   const addressCoverage: Record<string, AddressCoverage> = Object.fromEntries(coverageEntries);
 
-  // 🪙 Coins, computed once from the SAME authoritative wallet position the
-  // order service re-reads before it debits. The browser never contributes an
-  // amount; this is display only and can only confirm what the server charges.
-  const coinsAvailablePaise = coinBalancePaise(walletSummary.creditLimitPaise, walletSummary.outstandingPaise);
-  const coinPayment = computeCoinPayment({
-    orderTotalPaise: Math.round(grandTotal * 100),
-    balancePaise: coinsAvailablePaise,
-  });
-  const coinsUsedRupees = coinPayment.usedPaise / 100;
-  const payableOnDeliveryRupees = coinPayment.remainingPaise / 100;
+  // Coins are opt-in at checkout and are not read or deducted for the default
+  // path. The checkbox controls redemption; the server still verifies any use.
 
   /**
    * The `checkout_strip` slot: the last chance to tell a shopkeeper something
@@ -383,20 +373,12 @@ export default async function CheckoutPage() {
           </section>
 
           {retailer ? (
-            /* 🪙 Coins — the only balance a retailer has. No credit limit, no
-               outstanding, no terms: order total, coins available, coins used,
-               remaining payable. All four are server-computed. */
-            <CoinsCheckoutSummary orderTotalPaise={Math.round(grandTotal * 100)} balancePaise={coinsAvailablePaise} />
+            /* Coins are optional; the default order path never depends on the wallet. */
+            <CoinsCheckoutSummary orderTotalPaise={Math.round(grandTotal * 100)} />
           ) : null}
 
           {/* 3. PAYMENT */}
-          {/*
-            Settlement comes from coins only. There is no credit checkout, no
-            Net-15/Net-30 selection and no pay-later option — the browser cannot
-            choose a payment method that changes what is billed, because coins
-            are calculated and deducted server-side and everything else is
-            payable on delivery.
-          */}
+          {/* Coins redemption is optional; otherwise the full order total remains due on delivery. */}
           <section
             aria-label="Payment"
             className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"
@@ -409,11 +391,11 @@ export default async function CheckoutPage() {
             <div className="space-y-2 p-4 text-xs sm:p-5">
               <div className="flex items-center justify-between gap-3">
                 <span className="text-slate-600">Method</span>
-                <span className="font-bold text-slate-900">🪙 Coins + cash on delivery</span>
+                <span className="font-bold text-slate-900">Cash on delivery; optional Coins redemption</span>
               </div>
               <div className="flex items-center justify-between gap-3">
-                <span className="text-slate-600">Payable on delivery</span>
-                <span className="font-bold text-slate-900">{formatInr(payableOnDeliveryRupees)}</span>
+                <span className="text-slate-600">Order total before any optional Coins</span>
+                <span className="font-bold text-slate-900">{formatInr(grandTotal)}</span>
               </div>
               {/* Direct-payment disclosure. Rendered from code, not from managed
                   content, so it cannot be edited into a different payment claim. */}
@@ -426,8 +408,8 @@ export default async function CheckoutPage() {
                 </p>
               ))}
               <p className="pt-1 text-[10px] leading-4 text-slate-500">
-                Coins are applied automatically and deducted on the server. Tax treatment has not been verified;
-                this order summary is not a tax invoice or proof of GST registration.
+                 Coins are only redeemed when explicitly selected in the checkout form. Tax treatment has not been verified;
+                 this order summary is not a tax invoice or proof of GST registration.
               </p>
             </div>
           </section>
@@ -471,13 +453,9 @@ export default async function CheckoutPage() {
                 <span className="text-sm font-bold text-slate-900">Order total</span>
                 <span className="text-2xl font-bold tracking-tight text-slate-950">{formatInr(grandTotal)}</span>
               </div>
-              <div className="flex items-center justify-between text-xs text-slate-600">
-                <span>🪙 Coins used</span>
-                <span className="font-semibold text-mint-700">−{formatInr(coinsUsedRupees)}</span>
-              </div>
               <div className="flex items-center justify-between text-sm font-bold text-slate-900">
-                <span>Remaining payable</span>
-                <span>{formatInr(payableOnDeliveryRupees)}</span>
+                <span>Amount due</span>
+                <span>{formatInr(grandTotal)}</span>
               </div>
               <div className="flex items-center justify-center gap-1.5 text-[9px] text-slate-400">
                 <ShieldCheck className="h-3.5 w-3.5 text-mint-600" aria-hidden="true" />

@@ -580,7 +580,8 @@ export function assertCartIntentMatches(
 export async function quoteMobileCheckout(
   session: MobileSession,
   requested: CartIntentLine[],
-  addressId: string | null
+  addressId: string | null,
+  useCoins = false
 ): Promise<MobileCheckoutQuote> {
   const supabase = callerClient(session);
   const [cartRows, address, activeCoupon] = await Promise.all([
@@ -597,6 +598,7 @@ export async function quoteMobileCheckout(
     lines,
     supabase,
     couponCode: activeCoupon.coupon?.code ?? null,
+    useCoins,
   });
   if ('error' in result) {
     const min = /minimum order quantity .*? is (\d+) pcs/i.exec(result.error)?.[1];

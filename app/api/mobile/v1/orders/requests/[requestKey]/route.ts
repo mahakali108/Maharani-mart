@@ -7,7 +7,7 @@ import { createClient } from '@/lib/supabase/server';
 
 export const dynamic = 'force-dynamic';
 
-const ORDER_SELECT = 'id, order_number, status, subtotal, gst_total, discount_total, grand_total, placed_at, updated_at, notes, shipping_address, request_completed_at, coins_balance_after_paise, order_items(id, product_id, pack_id, quantity, quantity_unit, quantity_pieces, units_per_case, unit_price, gst_percent, line_total, products(name), product_packs(pack_name))';
+const ORDER_SELECT = 'id, order_number, status, subtotal, gst_total, discount_total, grand_total, placed_at, updated_at, notes, shipping_address, request_completed_at, coins_balance_after_paise, coins_used_paise, order_items(id, product_id, pack_id, quantity, quantity_unit, quantity_pieces, units_per_case, unit_price, gst_percent, line_total, products(name), product_packs(pack_name))';
 
 /**
  * GET /api/mobile/v1/orders/requests/{requestKey} — recover an uncertain submit
@@ -45,7 +45,10 @@ export async function GET(
         requestId,
       });
     }
-    const coinMovement = await getOrderCoinMovement(supabase, data.id, auth.session.userId);
+    const coinsUsedPaise = data.coins_used_paise == null
+      ? (await getOrderCoinMovement(supabase, data.id, auth.session.userId)).spentPaise
+      : Number(data.coins_used_paise);
+    if (!Number.isSafeInteger(coinsUsedPaise) || coinsUsedPaise < 0) throw new Error('Order Coins snapshot is invalid.');
     const coinsBalanceAfterPaise = data.coins_balance_after_paise == null
       ? null
       : Number(data.coins_balance_after_paise);
@@ -54,7 +57,7 @@ export async function GET(
     }
     return jsonOk({
       ...serializeMobileOrder(data),
-      coinsUsedPaise: coinMovement.spentPaise,
+      coinsUsedPaise,
       balanceAfterCoinsPaise: coinsBalanceAfterPaise,
     }, { requestId });
   } catch (cause) {

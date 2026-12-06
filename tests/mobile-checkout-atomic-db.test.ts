@@ -288,7 +288,7 @@ describe('0056 atomic mobile checkout database contract', () => {
     const first = (await callAtomic(input)).rows[0]!.result;
     expect(first).toMatchObject({
       status: 'pending', grandTotalPaise: 20000, coinsUsedPaise: 0,
-      coinsBalanceAfterPaise: 0, replayed: false,
+      coinsBalanceAfterPaise: null, replayed: false,
     });
     expect(first.id).toBeTruthy();
     expect(first.orderNumber).toMatch(/^MK-/);
@@ -329,7 +329,7 @@ describe('0056 atomic mobile checkout database contract', () => {
     expect(replay).toMatchObject({
       id: first.id,
       orderNumber: first.orderNumber,
-      coinsBalanceAfterPaise: 0,
+      coinsBalanceAfterPaise: null,
       replayed: true,
     });
     expect(await orderCount(input.p_request_key)).toBe(1);
@@ -392,7 +392,33 @@ describe('0056 atomic mobile checkout database contract', () => {
     expect(await cartQuantity()).toBeNull();
   });
 
-  it('snapshots the real wallet balance after Coins and returns that same value on idempotent replay', async () => {
+  it('places a funded retailer order without reading or spending Coins when redemption is not opted in', async () => {
+    const coinRetailer = await createRetailer(db, { areaId, creditLimitRupees: 500 });
+    await setCartFor(coinRetailer.id, 2);
+    const input = orderInput(2, { p_retailer_id: coinRetailer.id, p_expected_coins_used_paise: 0 });
+
+    const result = (await callAtomic(input)).rows[0]!.result;
+    expect(result).toMatchObject({ coinsUsedPaise: 0, coinsBalanceAfterPaise: null, replayed: false });
+    const { rows } = await db.query<{ count: string }>(
+      `select count(*)::text as count from retailer_wallet_ledger where retailer_id = $1 and reference_type = 'order' and reference_id = $2`,
+      [coinRetailer.id, result.id]
+    );
+    expect(Number(rows[0]!.count)).toBe(0);
+    const replay = (await callAtomic(input)).rows[0]!.result;
+    expect(replay).toMatchObject({ id: result.id, coinsUsedPaise: 0, replayed: true });
+  });
+
+  it('rejects an opted-in Coins amount above the live available balance without creating an order', async () => {
+    const coinRetailer = await createRetailer(db, { areaId, creditLimitRupees: 50 });
+    await setCartFor(coinRetailer.id, 2);
+    const input = orderInput(2, { p_retailer_id: coinRetailer.id, p_expected_coins_used_paise: 20000 });
+
+    expect(await atomicError(input)).toMatch(/COIN_BALANCE_CHANGED/);
+    expect(await orderCount(input.p_request_key)).toBe(0);
+    expect(await packStock()).toBe(10);
+  });
+
+  it('snapshots the real wallet balance after opted-in Coins and returns that same value on idempotent replay', async () => {
     const coinRetailer = await createRetailer(db, { areaId, creditLimitRupees: 500 });
     await setCartFor(coinRetailer.id, 2);
     const input = orderInput(2, {
@@ -402,10 +428,11 @@ describe('0056 atomic mobile checkout database contract', () => {
 
     const first = (await callAtomic(input)).rows[0]!.result;
     expect(first).toMatchObject({ coinsUsedPaise: 20000, coinsBalanceAfterPaise: 30000, replayed: false });
-    const { rows } = await db.query<{ coins_balance_after_paise: string | number }>(
-      `select coins_balance_after_paise from orders where id = $1`, [first.id]
+    const { rows } = await db.query<{ coins_balance_after_paise: string | number; coins_used_paise: string | number }>(
+      `select coins_balance_after_paise, coins_used_paise from orders where id = $1`, [first.id]
     );
     expect(Number(rows[0]!.coins_balance_after_paise)).toBe(30000);
+    expect(Number(rows[0]!.coins_used_paise)).toBe(20000);
 
     const replay = (await callAtomic(input)).rows[0]!.result;
     expect(replay).toMatchObject({

@@ -121,7 +121,7 @@ describe('one cart, one order', () => {
     expect(args.notes).toBe('Please deliver in the morning');
     expect(args.clearCartAfterOrder).toBe(true);
     expect(Object.keys(args).sort()).toEqual([
-      'clearCartAfterOrder', 'collectedBy', 'couponCode', 'lines', 'notes', 'retailerId', 'shippingAddress',
+      'clearCartAfterOrder', 'collectedBy', 'couponCode', 'lines', 'notes', 'retailerId', 'shippingAddress', 'useCoins',
     ]);
   });
 

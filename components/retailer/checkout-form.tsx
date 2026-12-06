@@ -30,6 +30,7 @@ export function CheckoutForm({
   coverage,
 }: CheckoutFormProps) {
   const [notes, setNotes] = useState('');
+  const [useCoins, setUseCoins] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
   // Selected saved-address id (null = no approved delivery address selected).
@@ -44,7 +45,7 @@ export function CheckoutForm({
     if (disabled || deliveryBlocker) return;
     setError(null);
     startTransition(async () => {
-      const result = await placeOrderAction(notes, selectedAddressId ?? undefined);
+      const result = await placeOrderAction(notes, selectedAddressId ?? undefined, useCoins);
       if (result && 'error' in result) setError(result.error ?? 'Failed to place order.');
     });
   }
@@ -75,6 +76,19 @@ export function CheckoutForm({
             className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs text-slate-900 outline-none placeholder:text-slate-400 focus:border-primary-300 focus:ring-2 focus:ring-primary-100"
           />
         </div>
+
+        <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-slate-200 bg-white p-3 text-xs">
+          <input
+            type="checkbox"
+            checked={useCoins}
+            onChange={(event) => setUseCoins(event.target.checked)}
+            className="mt-0.5 h-4 w-4 accent-emerald-600"
+          />
+          <span>
+            <span className="block font-semibold text-slate-900">Use available Coins for this order (optional)</span>
+            <span className="mt-0.5 block text-slate-500">Off by default. Your order will still be placed if the optional Coins service is unavailable.</span>
+          </span>
+        </label>
 
         {itemCount || subtotal !== undefined ? (
           <div className="rounded-xl bg-slate-50 p-3 text-[10px] text-slate-500 space-y-1">

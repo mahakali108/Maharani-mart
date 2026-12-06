@@ -992,6 +992,11 @@ private fun CheckoutContent(
             }
           }
         }
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+          Checkbox(checked = state.useCoins, onCheckedChange = viewModel::setUseCoins, enabled = !state.quoteLoading && !state.orderSubmitting)
+          Text("Use available Coins for this order (optional)", style = MaterialTheme.typography.bodyMedium)
+        }
+        Text("Off by default. Ordering remains available without Coins.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         QuoteTotals(quote)
       }
     }
@@ -1081,9 +1086,11 @@ fun QuoteTotals(quote: com.maharanitraders.feature.orders.CheckoutQuote) {
       MoneyRow("Coupon discount", quote.discountTotalPaise, negative = true)
       HorizontalDivider()
       MoneyRow("Grand total", quote.grandTotalPaise, emphasized = true)
-      MoneyRow("Coins available", quote.coinsBalancePaise)
-      MoneyRow("Coins applied", quote.coinsUsedPaise, emphasized = quote.coinsUsedPaise > 0)
-      MoneyRow("Coins balance after applying", quote.balanceAfterCoinsPaise, emphasized = true)
+      if (quote.coinsUsedPaise > 0) {
+        MoneyRow("Coins applied", quote.coinsUsedPaise, emphasized = true)
+      } else {
+        Text("Coins are not applied unless you opt in above.", style = MaterialTheme.typography.bodySmall)
+      }
       quote.couponCode?.let { Text("Coupon verified: $it", style = MaterialTheme.typography.labelMedium) }
   }
 }

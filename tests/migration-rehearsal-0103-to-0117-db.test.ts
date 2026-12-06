@@ -56,6 +56,7 @@ const LAUNCH_CHAIN = [
   '0122_gaya_delivery_pins.sql',
   '0123_require_business_identity_evidence.sql',
   '0124_correct_tax_policy_draft.sql',
+  '0125_optional_coins_redemption.sql',
 ];
 
 /** Objects the production page and the two PRs depend on. */

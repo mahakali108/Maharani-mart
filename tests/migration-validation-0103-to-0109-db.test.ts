@@ -50,6 +50,7 @@ const REQUIRED_ROLLBACKS = [
   '0122_gaya_delivery_pins.down.sql',
   '0123_require_business_identity_evidence.down.sql',
   '0124_correct_tax_policy_draft.down.sql',
+  '0125_optional_coins_redemption.down.sql',
 ] as const;
 
 const PHASE3_TABLES = [
@@ -209,10 +210,11 @@ describe('Migration Validation — Production Baseline (0103) -> Upgrade (0104�
     // 0119 (the revised document versions that model introduced).
     // 0120 closes the money->Coins channels; 0121 records seller-reported
     // payment without a platform balance. 0122 configures Gaya delivery PINs,
-    // 0123 requires evidence before business identity verification, and 0124
-    // corrects the GST/TCS policy draft without publishing it.
+    // 0123 requires evidence before business identity verification, 0124
+    // corrects the GST/TCS policy draft without publishing it, and 0125 makes
+    // Coins redemption opt-in without making the wallet a checkout dependency.
     // Bumping this pin deliberately asserts the highest migration number.
-    expect(maxNum).toBe(124);
+    expect(maxNum).toBe(125);
 
     // Verify rollback scripts exist for schema/data migrations in 0104–0109
     // (0107 is a pure column-privilege security lockdown and intentionally omits a rollback)

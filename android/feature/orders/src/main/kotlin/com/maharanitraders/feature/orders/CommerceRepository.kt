@@ -44,12 +44,13 @@ interface CommerceRepository {
   suspend fun setDefaultAddress(addressId: String): AppResult<List<DeliveryAddress>>
   suspend fun applyCoupon(code: String): AppResult<CouponApplication>
   suspend fun removeCoupon(): AppResult<Unit>
-  suspend fun quote(lines: List<CartLineIntent>, addressId: String?): AppResult<CheckoutQuote>
+  suspend fun quote(lines: List<CartLineIntent>, addressId: String?, useCoins: Boolean = false): AppResult<CheckoutQuote>
   suspend fun placeOrder(
     requestKey: String,
     lines: List<CartLineIntent>,
     addressId: String?,
     notes: String,
+    useCoins: Boolean = false,
   ): AppResult<OrderConfirmation>
   suspend fun recoverOrder(requestKey: String): AppResult<RetailerOrder>
   suspend fun orderHistory(cursor: String?): AppResult<OrderHistoryPage>
@@ -124,11 +125,13 @@ class NetworkCommerceRepository @Inject constructor(
   override suspend fun quote(
     lines: List<CartLineIntent>,
     addressId: String?,
+    useCoins: Boolean,
   ): AppResult<CheckoutQuote> = executor.executeEnvelope {
     api.checkoutQuote(
       com.maharanitraders.core.network.dto.CheckoutQuoteRequestDto(
         lines = lines.map { CheckoutLineIntentDto(packId = it.packId, quantity = it.quantity) },
         addressId = addressId,
+        useCoins = useCoins,
       ),
     )
   }.map(CheckoutQuoteDto::toDomain)
@@ -138,6 +141,7 @@ class NetworkCommerceRepository @Inject constructor(
     lines: List<CartLineIntent>,
     addressId: String?,
     notes: String,
+    useCoins: Boolean,
   ): AppResult<OrderConfirmation> = executor.executeEnvelope {
     api.placeOrder(
       requestKey = requestKey,
@@ -145,6 +149,7 @@ class NetworkCommerceRepository @Inject constructor(
         lines = lines.map { CheckoutLineIntentDto(packId = it.packId, quantity = it.quantity) },
         addressId = addressId,
         notes = notes,
+        useCoins = useCoins,
       ),
     )
   }.map { response ->

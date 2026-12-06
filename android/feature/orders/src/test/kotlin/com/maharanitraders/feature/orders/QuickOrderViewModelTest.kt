@@ -347,13 +347,14 @@ internal class FakeCartWriter : CommerceRepository {
   override suspend fun applyCoupon(code: String): AppResult<CouponApplication> =
     throw UnsupportedOperationException()
   override suspend fun removeCoupon(): AppResult<Unit> = throw UnsupportedOperationException()
-  override suspend fun quote(lines: List<CartLineIntent>, addressId: String?): AppResult<CheckoutQuote> =
+  override suspend fun quote(lines: List<CartLineIntent>, addressId: String?, useCoins: Boolean): AppResult<CheckoutQuote> =
     throw UnsupportedOperationException()
   override suspend fun placeOrder(
     requestKey: String,
     lines: List<CartLineIntent>,
     addressId: String?,
     notes: String,
+    useCoins: Boolean,
   ): AppResult<OrderConfirmation> = throw UnsupportedOperationException()
   override suspend fun recoverOrder(requestKey: String): AppResult<RetailerOrder> =
     throw UnsupportedOperationException()

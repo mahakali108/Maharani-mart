@@ -149,6 +149,7 @@ data class MobileAddressDto(
 data class CheckoutQuoteRequestDto(
   val lines: List<CheckoutLineIntentDto>,
   val addressId: String? = null,
+  val useCoins: Boolean = false,
 )
 
 @Serializable
@@ -196,6 +197,7 @@ data class PlaceOrderRequestDto(
   val lines: List<CheckoutLineIntentDto>,
   val addressId: String? = null,
   val notes: String = "",
+  val useCoins: Boolean = false,
 )
 
 @Serializable

@@ -554,7 +554,7 @@ describe('delivery address and settlement use real rows only', () => {
     // No credit wording at all in the current checkout: coins + cash on delivery.
     expect(checkout).not.toMatch(/Business credit account|Credit limit|Available credit|Outstanding/);
     expect(checkout).toContain('CoinsCheckoutSummary');
-    expect(checkout).toContain('Payable on delivery');
+    expect(checkout).toContain('Order total before any optional Coins');
   });
 });
 
