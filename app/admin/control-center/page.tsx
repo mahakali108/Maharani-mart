@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { ClipboardCheck, IndianRupee, Scale, Settings, ShieldCheck } from 'lucide-react';
+import { ClipboardCheck, IndianRupee, Tags, Settings, ShieldCheck } from 'lucide-react';
 import { requireSuperAdminPage } from '@/lib/admin/control-center/guard';
 import { getControlCenterOverview, getFeatures, getAllUsers, getSuperAdminAuditLogs, getPlatformSettings } from '@/lib/admin/control-center/actions';
 import {
@@ -8,7 +8,6 @@ import {
   getAuthoritativeMarketplaceCompliance,
 } from '@/lib/admin/business-settings/server';
 import { createClient } from '@/lib/supabase/server';
-import { COMPLIANCE_CHECKLIST } from '@/lib/compliance/checklist';
 import { ControlCenterClient } from './client';
 import { serverRequestTimeMs } from '@/lib/datetime/request-time';
 
@@ -56,7 +55,15 @@ export default async function ControlCenterPage({
   const overdueApplications = pendingApplications.filter(
     (row) => (requestTimeMs - new Date(row.submitted_at).getTime()) / 3_600_000 > (row.review_target_hours ?? reviewTarget)
   );
-  const ownerInputsOutstanding = COMPLIANCE_CHECKLIST.filter((item) => item.status === 'owner_input_required').length;
+  // Catalogue classification is what actually decides whether a product can be
+  // created and published, so that is the operating number shown here now. The
+  // retired “compliance readiness” card counted owner inputs on a dashboard and
+  // implied every order was blocked until it was empty; that dashboard no longer
+  // gates ordering (6 December 2026 owner authorization).
+  const { count: unclassifiedCategoryCount } = await supabase
+    .from('categories' as never)
+    .select('id', { count: 'exact', head: true })
+    .eq('compliance_scope', 'unapproved');
 
   return (
     <div className="space-y-6">
@@ -101,15 +108,18 @@ export default async function ControlCenterPage({
             <p className="mt-1 text-xs text-ink-500">General / Silver / Gold · gold ≤ silver ≤ general</p>
           </div>
         </Link>
-        <Link href="/admin/compliance" className="block focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-600">
+        <Link href="/admin/catalog/categories" className="block focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-600">
           <div className="h-full rounded-2xl border border-ink-200 bg-white p-4 transition hover:border-primary-300">
             <p className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-ink-500">
-              <Scale className="h-3.5 w-3.5" /> Compliance readiness
+              <Tags className="h-3.5 w-3.5" /> Category classification
             </p>
-            <p className="mt-1 text-2xl font-semibold text-ink-950">
-              {ownerInputsOutstanding} <span className="text-sm font-normal text-ink-500">owner inputs</span>
+            <p className={`mt-1 text-2xl font-semibold ${unclassifiedCategoryCount ? 'text-warning-800' : 'text-ink-950'}`}>
+              {unclassifiedCategoryCount ?? 0}{' '}
+              <span className="text-sm font-normal text-ink-500">not classified</span>
             </p>
-            <p className="mt-1 text-xs text-ink-500">Readiness view — not a legal opinion</p>
+            <p className="mt-1 text-xs text-ink-500">
+              Unclassified categories cannot hold products · classify in the category edit screen
+            </p>
           </div>
         </Link>
       </div>

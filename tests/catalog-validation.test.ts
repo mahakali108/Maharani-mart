@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   GST_RATE_LABEL,
+  LEGACY_GST_RATES,
   derivedPiecePrice,
   eanChecksumValid,
   firstError,
@@ -27,9 +28,21 @@ const validDraft = {
 
 describe('GST rate validation', () => {
   it('accepts only the published statutory slabs', () => {
-    for (const rate of [0, 0.25, 3, 5, 12, 18, 28]) {
+    // GST 2.0 (56th GST Council, effective 22 September 2025): nil, 5%, 18%,
+    // the 40% special rate, plus the surviving 3% and 0.25% niche rates.
+    for (const rate of [0, 0.25, 3, 5, 18, 40]) {
       expect(parseGstRate(String(rate))).toBe(rate);
     }
+  });
+
+  it('no longer offers the abolished 12% and 28% slabs for new or edited products', () => {
+    // They are not current slabs. Two reasons this matters: an operator could
+    // otherwise record a rate a GST return rejects, and the form implied those
+    // rates were still available. Already-stored historical values are not
+    // rewritten — only new input is constrained.
+    expect(parseGstRate('12')).toBeNull();
+    expect(parseGstRate('28')).toBeNull();
+    expect(LEGACY_GST_RATES).toEqual([12, 28]);
   });
 
   it('rejects plausible-looking but non-statutory rates', () => {

@@ -852,17 +852,20 @@ describe('0056 caller-owned cart mutation', () => {
 /**
  * CHECKOUT IS PACK-ONLY AT THE DATABASE (migration 0110, block 11).
  *
- * The retired marketplace leaves `seller_offer_id` columns behind for historical
- * rows, and the RPC body keeps those branches so old rows still replay. What must
- * be impossible is a NEW order carrying a third-party line. The application
- * choosing not to send the field is not a boundary — this refuses it in Postgres.
+ * `create_order_atomic` (v1) is the OWN-STOCK writer. It prices every line from
+ * `product_packs` and deducts `product_packs` stock; it has no per-offer price,
+ * seller MOQ, seller stock or price floor. Multi-seller lines belong to
+ * `create_order_atomic_v2` (0065 / 0126).
+ *
+ * So a seller line must be REFUSED here rather than mispriced. The check runs
+ * before any offer lookup, so a caller is told which writer to use instead of
+ * being told an offer is missing. The application choosing not to send the field
+ * is not a boundary — this refuses it in Postgres.
  */
-describe('create_order_atomic refuses any retired seller-offer line', () => {
+describe('create_order_atomic refuses a seller line it cannot price correctly', () => {
   it('rejects an order whose line carries a seller_offer_id, even a valid one', async () => {
-    // Any seller-offer id is enough: the point is that the retirement guard runs
-    // BEFORE the offer is looked up, so the caller is told the marketplace is gone
-    // rather than being told an offer is missing. Using an id that cannot exist
-    // makes that ordering explicit.
+    // Any seller-offer id is enough: the routing guard runs BEFORE the offer is
+    // looked up. Using an id that cannot exist makes that ordering explicit.
     const offerId = randomUUID();
 
     await setCart(2);
@@ -872,7 +875,7 @@ describe('create_order_atomic refuses any retired seller-offer line', () => {
       p_order_items: [{ ...input.p_order_items[0]!, seller_offer_id: offerId } as never],
     });
 
-    expect(error).toMatch(/SELLER_OFFERS_RETIRED/);
+    expect(error).toMatch(/SELLER_LINE_REQUIRES_SPLIT_WRITER/);
 
     // Nothing was written for THIS request: no order carries its request key, and
     // the cart was not cleared. (Earlier tests in this file leave orders behind,

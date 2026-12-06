@@ -32,14 +32,33 @@
  *
  * GST rates in India are set by the GST Council, not chosen by a seller, so
  * accepting an arbitrary 0–100 value produced invoices with rates no tax
- * filing recognises. These are the published slabs (0.25% and 3% cover rough
- * precious stones / metals and are included for completeness).
+ * filing recognises.
+ *
+ * Published GST slabs after the GST 2.0 rationalisation (56th GST Council,
+ * effective 22 September 2025): nil, the 5% merit rate, the 18% standard rate,
+ * the 40% special rate for notified sin/luxury goods, plus the surviving niche
+ * rates of 3% (precious metals) and 0.25% (rough stones).
+ *
+ * WHY 12% AND 28% ARE GONE
+ *   Slabs are a statutory list, not a free number. The old list still offered
+ *   12% and 28%, which no longer exist for new supplies — an operator could
+ *   record a rate a GST return would reject, and the form implied those rates
+ *   were current. They are removed deliberately. A HISTORICAL product that was
+ *   saved at 12% or 28% is untouched: this only constrains new/edited values,
+ *   and an existing stored rate keeps displaying and pricing as before.
+ *
+ * NOTHING HERE MAPS AN ITEM TO A RATE. Choosing 5% vs 18% vs 40% for a product
+ * requires its HSN classification and a CA-confirmed position; this allowlist
+ * only refuses values that are not slabs at all.
  */
-export const VALID_GST_RATES = [0, 0.25, 3, 5, 12, 18, 28] as const;
+export const VALID_GST_RATES = [0, 0.25, 3, 5, 18, 40] as const;
+
+/** Legacy slabs retained for reading/validating already-stored records only. */
+export const LEGACY_GST_RATES = [12, 28] as const;
 
 export type GstRate = (typeof VALID_GST_RATES)[number];
 
-/** Slab list as a display string for error messages ("0, 0.25, 3, 5, 12, 18 or 28"). */
+/** Slab list as a display string for error messages ("0, 0.25, 3, 5, 18, 40"). */
 export const GST_RATE_LABEL = VALID_GST_RATES.join(', ');
 
 export function isValidGstRate(value: number): value is GstRate {

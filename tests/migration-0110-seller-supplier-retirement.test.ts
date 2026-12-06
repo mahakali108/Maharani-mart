@@ -88,7 +88,12 @@ describe('migration 0110 — seller/supplier capability retirement', () => {
   });
 
   it('applies cleanly and leaves no seller/supplier RPC executable by an API role', async () => {
-    const db = await createMigratedDb();
+    // Run the chain up to 0110 only. 0126 deliberately RESTORES these grants
+    // because the owner reversed the single-seller model, so this assertion is a
+    // statement about what 0110 did on the database where it ran — not a claim
+    // about today's posture. The live posture is asserted in
+    // tests/multi-seller-marketplace-db.test.ts.
+    const db = await createMigratedDb({ lastMigration: '0110_retire_seller_supplier_marketplace.sql' });
     const { rows } = await db.query<{ proname: string; anon: boolean; authn: boolean }>(
       `select p.proname,
               has_function_privilege('anon', p.oid, 'EXECUTE') as anon,

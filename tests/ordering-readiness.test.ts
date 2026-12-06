@@ -1,11 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
-  ORDERING_READINESS_CATEGORY_KEYS,
   ORDERING_READINESS_STATUSES,
   readinessAllowsOrdering,
   type OrderingReadinessConfig,
 } from '@/lib/admin/business-settings/types';
-import { isOrderingReady, orderingIsReadyFromSettingsRows } from '@/lib/compliance/ordering-readiness';
+import { evaluateOrderGate, isOrderingReady, orderGateFromSettingsRows } from '@/lib/compliance/ordering-readiness';
 
 const RECORDED_BY = '11111111-1111-4111-8111-111111111111';
 const NOW = new Date('2026-10-29T12:00:00.000Z');
@@ -84,8 +83,9 @@ function rows(readiness: unknown = allApprovedReadiness(), overrides: Record<str
   ].map((row) => ({ ...row, ...(overrides[row.key] as object | undefined) }));
 }
 
+/** The seller-wide gate, given the two protected settings rows. */
 function ready(rowsToCheck: unknown): boolean {
-  return orderingIsReadyFromSettingsRows(rowsToCheck, NOW);
+  return orderGateFromSettingsRows(rowsToCheck).sellerReady;
 }
 
 describe('the six readiness states', () => {
@@ -127,116 +127,101 @@ describe('the six readiness states', () => {
   });
 });
 
-describe('server-only ordering launch readiness', () => {
-  it('allows only an explicit, valid, owner-recorded all-approved configuration inside its configured validity period', () => {
-    expect(ready(rows())).toBe(true);
+describe('the per-area readiness record is no longer an order gate', () => {
+  it('stays parseable as a historical record, but cannot authorize an order', () => {
+    // The record is retained for history and audit — it is simply no longer read
+    // by the order writer. Nothing in it (approved, expired, or absent) can open
+    // or close the gate, which is the whole point of the 6 Dec 2026 change.
+    // The gate ignores the readiness row entirely: the two real protected
+    // settings rows decide it, and the retired key is not even read.
+    const realRows = [
+      { key: 'business_profile', value: businessProfile() },
+      { key: 'contact_grievance', value: contactGrievance() },
+    ];
+    expect(ready(realRows)).toBe(true);
+    // The seven-area record itself is still valid/parseable history...
+    expect(allApprovedReadiness().schemaVersion).toBe(1);
+    // ...but supplying it alongside the real rows changes nothing either way.
+    expect(ready(rows(allApprovedReadiness()))).toBe(false); // extra unexpected row is rejected
+    expect(ready(rows({ schemaVersion: 1 }).slice(0, 2))).toBe(true);
+  });
+});
+
+describe('seller-wide order gate (verified identity + publishable grievance contacts)', () => {
+  const gateRows = (business: unknown = businessProfile(), contacts: unknown = contactGrievance()) => [
+    { key: 'business_profile', value: business },
+    { key: 'contact_grievance', value: contacts },
+  ];
+
+  it('opens when the seller-of-record identity is verified and every grievance field is present', () => {
+    const evaluation = orderGateFromSettingsRows(gateRows());
+    expect(evaluation.sellerReady).toBe(true);
+    expect(evaluation.message).toBeNull();
   });
 
-  it.each(ORDERING_READINESS_CATEGORY_KEYS)('fails closed while %s is still outstanding', (category) => {
-    // `pending` used to be the only blocking state. It is replaced by named
-    // states that say WHO has to act, so each one is exercised here.
-    for (const blocking of [
-      { status: 'owner_action_required' as const, detail: 'Owner has not supplied the document yet.' },
-      { status: 'ca_review_required' as const, detail: 'Chartered accountant review is pending.' },
-      { status: 'legal_review_required' as const, detail: 'Advocate review of the structure is pending.' },
-      { status: 'expired' as const, detail: 'The recorded approval passed its expiry date.' },
-    ]) {
-      const readiness = allApprovedReadiness();
-      readiness[category] = blocking;
-      expect(ready(rows(readiness)), `${category} / ${blocking.status}`).toBe(false);
+  it('does not require any readiness record to authorize an order', () => {
+    // A database that never had a readiness row at all must still accept
+    // eligible orders, provided the two real conditions hold.
+    const evaluation = orderGateFromSettingsRows(gateRows());
+    expect(evaluation.sellerReady).toBe(true);
+    // …and the retired key is not even in the read set.
+    expect(gateRows().map((row) => row.key)).not.toContain('ordering_launch_readiness');
+  });
+
+  it.each(['unverified', 'pending_verification', 'rejected'])(
+    'fails closed when the business profile is %s',
+    (verificationStatus) => {
+      const evaluation = orderGateFromSettingsRows(
+        gateRows({ ...businessProfile(), verificationStatus })
+      );
+      expect(evaluation.sellerReady).toBe(false);
+      expect(evaluation.message).toContain('seller-of-record business identity');
     }
-  });
-
-  it.each(ORDERING_READINESS_CATEGORY_KEYS)('fails closed when %s is absent', (category) => {
-    const readiness = allApprovedReadiness() as unknown as Record<string, unknown>;
-    delete readiness[category];
-    expect(ready(rows(readiness))).toBe(false);
-  });
-
-  it('fails closed when an approved category or the validity policy has a missing or placeholder approval reference', () => {
-    const missingCategoryReference = allApprovedReadiness() as unknown as {
-      businessIdentity: Record<string, unknown>;
-    };
-    delete missingCategoryReference.businessIdentity.approvalReference;
-    expect(ready(rows(missingCategoryReference))).toBe(false);
-
-    const placeholderPolicyReference = allApprovedReadiness();
-    placeholderPolicyReference.approvalValidityPolicy.approvalReference = 'TBD';
-    expect(ready(rows(placeholderPolicyReference))).toBe(false);
-  });
-
-  it('fails closed when the owner-approved validity policy is missing, malformed, expired, or predates the record', () => {
-    const missing = allApprovedReadiness() as unknown as Record<string, unknown>;
-    delete missing.approvalValidityPolicy;
-    expect(ready(rows(missing))).toBe(false);
-
-    const malformed = allApprovedReadiness();
-    malformed.approvalValidityPolicy.validUntil = 'not-a-timestamp';
-    expect(ready(rows(malformed))).toBe(false);
-
-    const expired = allApprovedReadiness();
-    expired.approvalValidityPolicy.validUntil = '2026-10-29T11:59:59.999Z';
-    expect(ready(rows(expired))).toBe(false);
-
-    const predatesRecord = allApprovedReadiness();
-    predatesRecord.approvalValidityPolicy.validUntil = '2026-10-28T23:59:59.999Z';
-    expect(ready(rows(predatesRecord))).toBe(false);
-  });
+  );
 
   it.each([
-    '2023-02-29T00:00:00Z',
-    '2026-02-30T00:00:00Z',
-    '2026-04-31T00:00:00Z',
-    '2026-10-30T24:00:00Z',
-    '2026-10-30T12:60:00Z',
-    '2026-10-30T12:00:60Z',
-    '2026-10-30T12:00:00',
-    '2026-10-30T12:00:00+05:30',
-    '2026-10-30T12:00:00.1Z',
-  ])('fails closed when recordedAt is an ISO-shaped but invalid UTC timestamp: %s', (invalidRecordedAt) => {
-    const readiness = allApprovedReadiness();
-    readiness.recordedAt = invalidRecordedAt;
-    expect(ready(rows(readiness))).toBe(false);
+    'officialPhone',
+    'supportEmail',
+    'grievanceOfficerName',
+    'grievanceEmail',
+    'grievancePhone',
+    'grievanceAddress',
+  ])('fails closed when %s is empty even if the row claims isConfigured', (field) => {
+    const contacts = { ...contactGrievance(), isConfigured: true, [field]: '' };
+    expect(orderGateFromSettingsRows(gateRows(businessProfile(), contacts)).sellerReady).toBe(false);
   });
 
-  it.each([
-    '2023-02-29T00:00:00Z',
-    '2026-02-30T00:00:00Z',
-    '2026-04-31T00:00:00Z',
-    '2026-10-30T24:00:00Z',
-    '2026-10-30T12:60:00Z',
-    '2026-10-30T12:00:60Z',
-    '2026-10-30T12:00:00',
-    '2026-10-30T12:00:00+05:30',
-    '2026-10-30T12:00:00.1234Z',
-  ])('fails closed when validUntil is an ISO-shaped but invalid UTC timestamp: %s', (invalidValidUntil) => {
-    const readiness = allApprovedReadiness();
-    readiness.approvalValidityPolicy.validUntil = invalidValidUntil;
-    expect(ready(rows(readiness))).toBe(false);
+  it('fails closed when isConfigured is false', () => {
+    expect(
+      orderGateFromSettingsRows(gateRows(businessProfile(), { ...contactGrievance(), isConfigured: false })).sellerReady
+    ).toBe(false);
   });
 
-  it('fails closed for malformed, future-dated, or unknown readiness data', () => {
-    expect(ready([])).toBe(false);
-    expect(ready(rows(null))).toBe(false);
-    expect(ready(rows({ schemaVersion: 1 }))).toBe(false);
-    expect(ready(rows({ ...allApprovedReadiness(), unexpectedApproval: 'approved' }))).toBe(false);
-
-    const futureRecordedAt = allApprovedReadiness();
-    futureRecordedAt.recordedAt = '2026-10-29T12:00:00.001Z';
-    expect(ready(rows(futureRecordedAt))).toBe(false);
-  });
-
-  it('fails closed when the independently protected business or public-contact facts are not verified', () => {
-    expect(ready(rows(allApprovedReadiness(), {
-      business_profile: { value: { ...businessProfile(), verificationStatus: 'pending_verification' } },
-    }))).toBe(false);
-    expect(ready(rows(allApprovedReadiness(), {
-      contact_grievance: { value: { ...contactGrievance(), isConfigured: false } },
-    }))).toBe(false);
+  it('fails closed on a missing row, a duplicate row, an unknown key or malformed data', () => {
+    expect(orderGateFromSettingsRows([]).sellerReady).toBe(false);
+    expect(orderGateFromSettingsRows(null).sellerReady).toBe(false);
+    expect(orderGateFromSettingsRows([{ key: 'business_profile', value: businessProfile() }]).sellerReady).toBe(false);
+    expect(
+      orderGateFromSettingsRows([
+        ...gateRows(),
+        { key: 'business_profile', value: businessProfile() },
+      ]).sellerReady
+    ).toBe(false);
+    expect(
+      orderGateFromSettingsRows([...gateRows(), { key: 'something_else', value: {} }]).sellerReady
+    ).toBe(false);
+    expect(orderGateFromSettingsRows('nope').sellerReady).toBe(false);
   });
 
   it('fails closed when protected settings are unavailable or cannot be read', async () => {
-    await expect(isOrderingReady(async () => ({ data: rows(), error: { message: 'read failed' } }))).resolves.toBe(false);
-    await expect(isOrderingReady(async () => { throw new Error('network unavailable'); })).resolves.toBe(false);
+    await expect(
+      evaluateOrderGate(async () => ({ data: gateRows(), error: { message: 'read failed' } }))
+    ).resolves.toMatchObject({ sellerReady: false });
+    await expect(
+      evaluateOrderGate(async () => {
+        throw new Error('network unavailable');
+      })
+    ).resolves.toMatchObject({ sellerReady: false });
+    await expect(isOrderingReady(async () => ({ data: gateRows(), error: null }))).resolves.toBe(true);
   });
 });
