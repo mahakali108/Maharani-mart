@@ -87,8 +87,11 @@ export async function getAcceptanceStatus(audience: AcceptanceAudience): Promise
 export async function acceptLegalDocumentsAction(formData: FormData): Promise<void> {
   await requireUser();
   const audience = formData.get('audience');
-  // Only retailer acceptance exists. There is no seller onboarding to accept
-  // terms for: the single seller is the business itself (migrations 0110/0118).
+  // Only retailer acceptance is handled here. This form takes the audience from
+  // the request, so it must never be able to record a seller's acceptance: the
+  // Seller Agreement is accepted by the seller's own signed-in user through the
+  // workspace (`record_legal_acceptance`, 0095/0098) and is checked at trade
+  // time by `seller_agreement_is_current()`.
   if (audience !== 'retailer') return;
   if (formData.get('confirm') !== 'on') return;
   const supabase = await createClient();

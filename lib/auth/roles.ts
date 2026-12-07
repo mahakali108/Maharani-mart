@@ -4,35 +4,46 @@
  * middleware.ts and any server component that needs to redirect a
  * user should import from here rather than hardcoding strings.
  *
- * PLATFORM MODEL (permanent): Maharani Traders is a centrally-run wholesale
- * business. The only customer-facing role is `retailer`; the platform is run
- * by `super_admin`/`admin`. The supporting operational roles `staff` and
- * `salesman` are untouched internal functions and are NOT marketplace roles.
+ * PLATFORM MODEL: Maha Bazar by Maharani is a MULTI-SELLER MARKETPLACE.
+ * `retailer` is the customer role; `seller` is an independently verified
+ * marketplace seller with its own identity, products, stock and applicable
+ * invoice configuration. `super_admin`/`admin` run the platform, and `staff` /
+ * `salesman` remain untouched internal operational roles.
  *
- * `seller` was RETIRED. It is deliberately absent from `UserRole` below, so no
- * code can route a user to a seller workspace. The role value still exists in
- * the PostgreSQL enum (`user_role`, added by migration 0062 and not removable
- * without rewriting applied DDL) and may still be present on historical
- * `profiles` rows, so every entry point must REFUSE it explicitly — see
- * `isRetiredRole()`. A refusal is intentionally different from "unknown role":
- * a retired seller must be signed out, not quietly redirected to a page that
- * would 404-loop.
+ * HISTORY THAT MUST NOT BE RE-BROKEN
+ *   A now-reversed single-seller phase retired `seller` and would refuse it at
+ *   every entry point (migration 0110, plus `RETIRED_ROLES` below). The owner reversed
+ *   that model on 6 December 2026 and migration 0126 restored the marketplace.
+ *   `seller` is therefore a SUPPORTED role again, with its own `/seller` route
+ *   group. Supporting it is not the same as inheriting anything: a seller's
+ *   verification, tax approval, stock and orders are its own, enforced in the
+ *   database by `seller_members`-scoped RLS and by the per-seller compliance
+ *   triggers. Nothing in this file confers another seller's data on anyone.
+ *
+ *   A seller account still cannot be self-registered: it is created only by a
+ *   Super Admin invitation and consumed only by a one-use nonce (0126).
  */
 
-export type UserRole = 'super_admin' | 'admin' | 'staff' | 'salesman' | 'retailer';
+export type UserRole = 'super_admin' | 'admin' | 'staff' | 'salesman' | 'retailer' | 'seller';
 
 /**
  * Role values that still exist in the database enum but are no longer part of
  * the platform. Kept as a separate, explicit list so a future reader cannot
  * mistake them for a typo or a live role.
  *
- *  - `seller`    — retired by the seller/supplier removal (see docs/repair).
+ * CURRENTLY EMPTY, AND WHY THAT IS DELIBERATE
+ *   `seller` was the only entry here. It was retired by migration 0110 and is
+ *   SUPPORTED again since migration 0126 restored the multi-seller marketplace.
+ *   The list and `isRetiredRole()` are kept because the refusal machinery is
+ *   still wired into sign-in, middleware and `requireUser()`: a future role
+ *   retirement should reuse it rather than delete it. An empty list means no
+ *   role is refused on sight, which is the correct, honest state today.
  *
  * `supplier` was never a `profiles.role` value: supplier applications were
  * anonymous submissions into their own tables and never created an account, so
- * there is no supplier role to refuse here.
+ * there is no supplier role to refuse.
  */
-export const RETIRED_ROLES = ['seller'] as const;
+export const RETIRED_ROLES = [] as const;
 export type RetiredRole = (typeof RETIRED_ROLES)[number];
 
 /** True when a database `profiles.role` is a retired, no-longer-supported value. */
@@ -47,7 +58,8 @@ export function isSupportedRole(role: string | null | undefined): role is UserRo
     role === 'admin' ||
     role === 'staff' ||
     role === 'salesman' ||
-    role === 'retailer'
+    role === 'retailer' ||
+    role === 'seller'
   );
 }
 
@@ -57,6 +69,7 @@ export const ROLE_HOME: Record<UserRole, string> = {
   staff: '/staff/dashboard',
   salesman: '/salesman/dashboard',
   retailer: '/retailer/home',
+  seller: '/seller/dashboard',
 };
 
 /**
@@ -68,23 +81,31 @@ export const ROLE_ROUTE_PREFIXES: { prefix: string; roles: UserRole[] }[] = [
   { prefix: '/staff', roles: ['staff', 'admin', 'super_admin'] },
   { prefix: '/salesman', roles: ['salesman', 'admin', 'super_admin'] },
   { prefix: '/retailer', roles: ['retailer'] },
+  // A seller's own workspace. Scoped by seller_members in RLS, so this prefix
+  // admits a seller to the WORKSPACE, never to another seller's data.
+  { prefix: '/seller', roles: ['seller'] },
 ];
 
 /**
- * Path prefixes that only ever belonged to the retired seller workspace.
- * They must never resolve to a live page. Kept explicit so tests can assert
- * that no `/seller/*` route exists and that a visit cannot render a workspace.
+ * Path prefixes that must NEVER resolve to a live page.
+ *
+ * `/seller` was here while the single-seller model was in force; migration 0126
+ * restored the marketplace and the workspace, so it is now a supported route.
+ * What remains: the public self-registration funnels (a seller account comes
+ * only from a Super Admin invitation) and the supplier/offer consoles that have
+ * no page. Listing them means a stale bookmark answers cleanly instead of
+ * erroring, and a test can assert they stay gone.
  */
 export const RETIRED_ROUTE_PREFIXES = [
-  // The seller workspace and both discontinued registration funnels.
-  '/seller',
+  // Public self-registration funnels stay closed. A seller account is created
+  // only by a Super Admin invitation, never by a signup page.
   '/register-seller',
   '/register-supplier',
   // Marketplace administration that no longer has a page. These are listed so a
   // stale bookmark, an old email link or a remembered URL answers with a clean
   // "not available" instead of a stack trace, and so a test can assert that the
   // routes stay gone.
-  '/admin/sellers',
+  // Seller administration is live again (0126); the supplier programme is not.
   '/admin/suppliers',
   '/admin/offers',
   '/admin/marketplace-launch',
@@ -112,4 +133,5 @@ export const ROLE_LABELS: Record<UserRole, string> = {
   staff: 'Staff',
   salesman: 'Salesman',
   retailer: 'Retailer',
+  seller: 'Seller',
 };

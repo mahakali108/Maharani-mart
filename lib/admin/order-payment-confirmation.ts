@@ -3,13 +3,14 @@
 /**
  * Recording that the SELLER received an order's payment.
  *
- * The single-seller model says the customer pays Ajay General directly and Maha
- * Bazar collects nothing. That leaves a real operational need — reconciliation of
+ * The customer pays the seller of the goods directly and Maha Bazar collects
+ * nothing. That leaves a real operational need — reconciliation of
  * cash-on-delivery — which this action serves WITHOUT creating a platform
- * receivable, a wallet, or a Coins credit.
+ * receivable, a wallet, or a Coins credit. The confirmation names the seller
+ * whose money it was, so one seller's receipt is never booked against another.
  *
  * The distinction this file must never blur:
- *   * WHO received the money: the seller, Ajay General.
+ *   * WHO received the money: the seller of those goods, by its own name.
  *   * WHO recorded it: an administrator, on the seller's word.
  *   * WHAT it is: an attestation. It moves no balance, credits no Coins, settles
  *     nothing, and cannot be edited or deleted afterwards.

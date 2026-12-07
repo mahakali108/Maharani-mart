@@ -25,7 +25,7 @@
           "body": [
             "By using the website, creating an account, placing an order or purchasing products, you agree to these terms and the applicable website policies. If you do not agree, please do not use the website.",
             "Maha Bazar by Maharani is the separate customer-facing platform identity and website/app name. AJAY GENERAL (AJAY KUMAR) is the seller and intended invoice issuer and trades under the MAHARANI TRADERS brand. Maha Bazar is not the seller, stockist, product owner or invoice issuer. AJAY GENERAL is the legal seller and invoice issuer. Maharani Traders is a trading style, not a separate incorporated company or legal entity. Maa Kali Enterprises is a separate business identity. These policies cover own-stock cosmetics, personal-care products and non-food FMCG. Food products are excluded.",
-            "AJAY GENERAL (AJAY KUMAR) sells goods held in its own stock; Maha Bazar by Maharani is the separate customer-facing platform identity, not the seller, stockist or product owner. There is no third-party seller programme or offer. The third-party seller programme that earlier versions of these terms mentioned has been discontinued, and any order placed before that change is unaffected. AJAY GENERAL (AJAY KUMAR) is the seller and intended invoice issuer, trading under the MAHARANI TRADERS brand. GST registration details and invoice particulars must be verified against on-file records before statutory invoice issuance. Applicable rights are not excluded."
+            "Each product on this website is sold by the independent seller named against it. A seller sells goods held in its own stock and is the intended invoice issuer for its own lines; being listed here does not make one seller responsible for another seller's goods. Maha Bazar by Maharani is the separate customer-facing platform identity, not the seller, stockist or product owner. Seller accounts are invitation-only: a seller does not register itself, and the platform reviews a seller's own business identity and each product's compliance before either can trade. Each seller's GST registration details and invoice particulars must be verified against that seller's own on-file records before statutory invoice issuance. Applicable rights are not excluded."
           ],
           "bullets": []
         },
@@ -305,7 +305,7 @@
         {
           "heading": "How we resolve it",
           "body": [
-            "After checking the complaint we will offer the remedy that fits the problem: replacement, collection of the goods with a refund, or a price adjustment. AJAY GENERAL (AJAY KUMAR) is the seller; Maha Bazar by Maharani is the separate platform identity. The complaint is handled through the seller/platform support process; see the Marketplace Disclaimer.",
+            "After checking the complaint we will offer the remedy that fits the problem: replacement, collection of the goods with a refund, or a price adjustment. Every product here is sold by an independent seller named on the order, so the complaint is handled with the seller of the goods that caused it and followed up to a conclusion; see the Marketplace Disclaimer.",
             "Please keep the product, its packaging and the invoice until the complaint is closed. Do not use or resell a product you believe is unsafe or not genuine.",
             "Opened or used cosmetics and personal-care products are not accepted back for a change of mind, for hygiene reasons. This does not apply where the product is defective, damaged, wrong, expired or not genuine."
           ],
@@ -326,8 +326,8 @@
       "short_label": "Seller agreement",
       "eyebrow": "Legal policies",
       "title": "Seller Agreement",
-      "intro": "This page records why a seller agreement is not published on this website. It is shown for transparency, not as terms you can accept.",
-      "meta_description": "Why there is no seller agreement on this website: there is exactly one seller and no seller programme to register for.",
+      "intro": "This page explains the agreement a seller accepts before selling here, and why it is not a signup you can complete. It is shown for transparency, not as terms the public can accept.",
+      "meta_description": "What a seller on this platform agrees to, and why a seller account is invitation-only with no public signup.",
       "version": "1.1",
       "effective_date": "2026-12-03",
       "sort_order": 60,
@@ -343,17 +343,19 @@
       "is_system": true,
       "sections": [
         {
-          "heading": "There is no seller programme to agree to",
+          "heading": "There is no public seller programme",
           "body": [
-            "AJAY GENERAL (AJAY KUMAR) is the seller and owns/sells the goods. Maha Bazar by Maharani is the separate customer-facing platform identity, not the seller, stockist or product owner.",
-            "Because no other seller can register, be invited, be onboarded or list goods here, there is no seller agreement offered to the public and none can be entered into through this website."
+            "Maha Bazar by Maharani is a marketplace, and each seller on it is an independent, separately verified business. That does not mean anyone can sign up: seller accounts are created only by invitation from the platform.",
+            "Because a seller cannot register itself, there is no seller application and no seller agreement offered to the public through this website."
           ],
           "bullets": []
         },
         {
-          "heading": "What replaced it",
+          "heading": "What a seller accepts before trading",
           "body": [
-            "The duties that used to be written as a seller agreement now sit with the one seller, and are described where they apply: the Marketplace Disclaimer explains who sells and who operates the platform, the Product Authenticity and Safety Policy explains what the seller promises about the goods, and the Grievance Redressal Policy explains how a complaint is handled."
+            "An invited seller’s owner must accept the current Seller Agreement before any of its offers can be published, and the platform will not publish an offer otherwise.",
+            "The seller must also complete its own evidence review covering business identity, registered address, contact details, product-source evidence and settlement arrangements. A seller that has not completed that review cannot list or sell anything, and the platform’s systems refuse its offers and its order lines.",
+            "The duties a seller carries are described where they apply: the Marketplace Disclaimer explains who sells and who operates the platform, the Product Authenticity and Safety Policy explains what a seller promises about its goods, and the Grievance Redressal Policy explains how a complaint is handled."
           ],
           "bullets": []
         },
@@ -448,8 +450,8 @@
       "short_label": "Marketplace",
       "eyebrow": "Legal policies",
       "title": "Marketplace Disclaimer",
-      "intro": "Maha Bazar by Maharani is the separate customer-facing platform identity for a single-seller store. AJAY GENERAL (AJAY KUMAR) is the seller; this page explains their distinct roles.",
-      "meta_description": "Who operates this website and who sells the goods, and why there is exactly one seller.",
+      "intro": "Maha Bazar by Maharani is a marketplace. Several independent sellers trade here, each responsible for its own goods. This page explains who sells, who operates the platform, and who you pay.",
+      "meta_description": "Who operates this website, who sells each product, and who you pay.",
       "version": "1.1",
       "effective_date": "2026-12-03",
       "sort_order": 80,
@@ -465,10 +467,20 @@
       "is_system": true,
       "sections": [
         {
-          "heading": "One seller, not a marketplace",
+          "heading": "Several independent sellers, one platform",
           "body": [
-            "AJAY GENERAL (AJAY KUMAR) is the seller and intended invoice issuer, trading under the brand MAHARANI TRADERS. Maha Bazar by Maharani is the separate customer-facing platform identity, not the seller, stockist or product owner.",
-            "This website does not host, invite or display offers from any other seller. There is no seller registration, no seller onboarding and no third-party listing on this platform, so you are never choosing between sellers when you order."
+            "Each product on this website is sold by the seller named against it. A seller is an independent business. It is not a branch, agent or employee of Maha Bazar by Maharani, and being listed here does not make it or its business associated with the platform beyond the listing itself.",
+            "Maha Bazar by Maharani is the separate customer-facing platform identity. It is not the seller, stockist or product owner of the goods.",
+            "An order can contain goods from more than one seller. Where it does, each part of the order is that seller’s own sale, and the seller named against each line is responsible for that line."
+          ],
+          "bullets": []
+        },
+        {
+          "heading": "How a seller is allowed to trade here",
+          "body": [
+            "A seller may list and sell only after the platform has reviewed that seller’s own business identity, address, contact details, product-source evidence and settlement arrangements, and approved them.",
+            "Every product must separately hold its own approved compliance review before it can be sold. One seller’s approval never covers another seller’s goods, and one product’s approval never covers another product.",
+            "A seller cannot register itself. Seller accounts are created only by invitation from the platform, and a seller cannot approve itself or another seller."
           ],
           "bullets": []
         },
@@ -476,15 +488,15 @@
           "heading": "What the platform does, and what the seller does",
           "body": [
             "Maha Bazar by Maharani provides the website, the catalogue, the shopping interface and the order-request facility. It does not purchase or own product inventory and does not independently sell products.",
-            "AJAY GENERAL (AJAY KUMAR) owns and sells the goods, and is responsible for stock, product accuracy, accepting or rejecting an order, packing, delivery, fulfilment, refunds and the seller obligations that apply to the goods it sells."
+            "The seller of the goods is responsible for its own stock, product accuracy, accepting or rejecting an order, packing, delivery, fulfilment, refunds and the seller obligations that apply to the goods it sells."
           ],
           "bullets": []
         },
         {
           "heading": "Paying for an order",
           "body": [
-            "Payment is made directly to AJAY GENERAL (AJAY KUMAR), not to Maha Bazar. No payment gateway operates on this website and Maha Bazar does not collect, hold or settle buyer payments.",
-            "Any amount remaining after any Coins you have are applied is collected on delivery of the goods."
+            "Payment is made directly to the seller of the goods, not to Maha Bazar. No payment gateway operates on this website and Maha Bazar does not collect, hold or settle buyer payments.",
+            "Any amount remaining after any Coins you have are applied is collected on delivery of the goods by the seller supplying them."
           ],
           "bullets": []
         },
@@ -594,7 +606,7 @@
           "heading": "Tax and policy scope",
           "body": [
             "OWNER_DECLARATION_ALL_COMPLIANCE_DOCUMENTS_AVAILABLE (5 December 2026): the owner declares GST registration is active and GST certificate/numbering/product-tax/CA/legal records are on file. The current GST portal status, document contents and tax treatment have not been independently validated. This declaration does not enable tax-invoice issuance; documents and applicable decisions must be reviewed through the controlled approval process.",
-            "AJAY GENERAL (AJAY KUMAR) is the single seller and sells goods from its own stock. Maha Bazar by Maharani is the separate customer-facing platform identity, not the seller, stockist or product owner; the third-party seller programme is discontinued. The third-party marketplace and seller programme described in earlier versions of this page has been discontinued. AJAY GENERAL (AJAY KUMAR) is the seller and intended invoice issuer, trading under the MAHARANI TRADERS brand. GST registration details and invoice particulars must be verified against on-file records before statutory invoice issuance. Applicable rights are not excluded.",
+            "Maha Bazar by Maharani is a marketplace. Each seller on it is an independent, separately verified business that sells goods from its own stock, and the seller named on an order is the seller and intended invoice issuer for that order. Maha Bazar by Maharani is the separate customer-facing platform identity, not the seller, stockist or product owner. Seller accounts are invitation-only; there is no public seller registration. Each seller's GST registration details and invoice particulars must be verified against that seller's own on-file records before statutory invoice issuance. Applicable rights are not excluded.",
             "Food is excluded from the stated current product scope. If online payment gateways, wider delivery areas, food products or other services are introduced later, the relevant policies and disclosures must be reviewed and updated before launch."
           ],
           "bullets": []
@@ -640,7 +652,7 @@
           "heading": "Tax treatment is pending confirmation",
           "body": [
             "The platform does not assert a GST registration status or a GST rate for any product. HSN declarations alone do not establish the applicable rate, and a product name is never used to infer one. Product tax fields are not evidence of a CA-confirmed tax determination.",
-            "The owner declares that AJAY GENERAL issuer particulars and product-wise HSN/GST and CA/legal documents are on file. Until authorized reviewers inspect those records and record approval through the controlled process, the platform does not issue a GST tax invoice. Existing order amounts remain order records and must not be treated as evidence that a stated GST amount was correctly charged or reported."
+            "The owner declares that the seller issuer particulars and product-wise HSN/GST and CA/legal documents are on file. Until authorized reviewers inspect those records and record approval through the controlled process, the platform does not issue a GST tax invoice. Existing order amounts remain order records and must not be treated as evidence that a stated GST amount was correctly charged or reported."
           ],
           "bullets": []
         },
@@ -648,7 +660,7 @@
           "heading": "Order records and tax invoices are different documents",
           "body": [
             "An order confirmation records an order request. A seller payment confirmation records the seller’s own attestation that it received payment directly. Neither document is a tax invoice, a platform payment receipt, proof of GST registration, or an e-invoice acknowledgement.",
-            "The seller and intended invoice issuer is AJAY GENERAL (AJAY KUMAR). Maha Bazar by Maharani is the separate platform identity and is not the seller, stockist or product owner. AJAY GENERAL’s registered address, GSTIN, invoice series and all mandatory particulars must be checked against the owner-held records before statutory invoice issuance is enabled.",
+            "The seller of each line is the intended invoice issuer for that line, and it is named on the order. Maha Bazar by Maharani is the separate platform identity and is not the seller, stockist or product owner. Each seller’s registered address, GSTIN, invoice series and all mandatory particulars must be checked against that seller’s own records before statutory invoice issuance is enabled — one seller’s verified particulars are never used for another seller’s supply.",
             "The platform has no GSTN or e-invoice/IRP integration. It does not generate an IRN, e-invoice QR code, or acknowledgement."
           ],
           "bullets": []

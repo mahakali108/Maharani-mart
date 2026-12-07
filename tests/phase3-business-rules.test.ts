@@ -253,24 +253,44 @@ describe('Phase 3 — Server Action authorization & validation boundaries', () =
 });
 
 describe('Phase 3 — Page guard & no-fake-stats contract verification', () => {
-  it('guards every surviving Super Admin page cleanly, and the retired seller pages no longer exist', () => {
+  it('guards every surviving Super Admin page cleanly, and the retired pages no longer exist', () => {
     expect(readFileSync('app/admin/pricing/wholesale/page.tsx', 'utf8')).toContain('requireSuperAdminPage()');
     expect(readFileSync('app/admin/memberships/page.tsx', 'utf8')).toContain('requireSuperAdminPage()');
     expect(readFileSync('app/admin/pricing/page.tsx', 'utf8')).toContain("requirePagePermission('pricing.manage')");
     expect(readFileSync('app/admin/banners/page.tsx', 'utf8')).toContain("requirePagePermission('banners.manage')");
-    // Seller portal, seller ad campaigns, seller offers and marketplace launch
-    // were removed with the marketplace: there is no page left to guard.
+    // STILL RETIRED: both public self-registration funnels, the supplier
+    // programme and the offer/campaign consoles. 0126 restored the marketplace
+    // but NOT public registration — a seller account exists only by invitation.
     for (const retired of [
-      'app/seller',
       'app/register-seller',
       'app/register-supplier',
-      'app/admin/sellers',
       'app/admin/offers',
       'app/admin/banners/campaigns',
       'app/admin/marketplace-launch',
     ]) {
       expect(existsSync(retired), `${retired} must not exist`).toBe(false);
     }
+
+    // LIVE AGAIN (0126): the seller workspace and seller administration. They are
+    // not left unguarded — each one must carry its own access check, so a page
+    // cannot become reachable merely by existing.
+    expect(existsSync('app/seller/dashboard/page.tsx')).toBe(true);
+    expect(existsSync('app/admin/sellers/page.tsx')).toBe(true);
+    for (const page of [
+      'app/seller/dashboard/page.tsx',
+      'app/seller/offers/page.tsx',
+      'app/seller/orders/page.tsx',
+      'app/seller/profile/page.tsx',
+    ]) {
+      // Every seller page resolves its own seller context, which redirects a
+      // non-seller and admits only the caller's own seller row.
+      expect(readFileSync(page, 'utf8'), page).toContain('getSellerContext');
+    }
+    const sellerLayout = readFileSync('app/seller/layout.tsx', 'utf8');
+    expect(sellerLayout).toContain('getSellerContext');
+    expect(readFileSync('app/admin/sellers/page.tsx', 'utf8')).toContain(
+      "requirePagePermission('sellers.manage')",
+    );
   });
 
   it('keeps live payment collection disabled in Phase 3 modules', () => {

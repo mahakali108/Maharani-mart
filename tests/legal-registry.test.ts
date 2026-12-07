@@ -44,15 +44,17 @@ describe('legal document registry', () => {
     expect(REQUIRED_ACCEPTANCE.retailer).toEqual(['terms', 'privacy', 'retailer-terms']);
   });
 
-  it('keeps the retired seller agreement readable as a public explanation', () => {
-    // The document still exists (old links and acceptance records point at it),
-    // but it now explains why there is no seller programme rather than offering
-    // one, and it is written for everyone rather than for sellers.
+  it('keeps the seller agreement readable as a public explanation', () => {
+    // The document key still exists (old links and historic acceptance records
+    // point at it), it explains the agreement a SELLER accepts rather than
+    // offering a signup, and it stays written for everyone rather than for
+    // sellers. Migration 0126 restored the marketplace, so the page must no
+    // longer pretend there is no seller arrangement at all.
     const doc = legalDocumentByKey('seller-agreement');
     expect(doc).toBeDefined();
     expect(doc!.audience).toBe('everyone');
-    expect(doc!.summary).toMatch(/no seller (agreement|programme)/i);
-    expect(POLICY_CONTENT['seller-agreement']!.intro).toMatch(/not published/i);
+    expect(doc!.summary).toMatch(/invitation-only|no public (seller )?(agreement|signup|programme)/i);
+    expect(POLICY_CONTENT['seller-agreement']!.intro).toMatch(/not (published|a signup)/i);
   });
 
   it('still contains no invented GSTIN or absolute claim in the starter wording', () => {
@@ -61,13 +63,14 @@ describe('legal document registry', () => {
     expect(all).not.toMatch(/100% (secure|safe|genuine|compliant)|fully compliant|guaranteed? delivery|bank-grade/i);
   });
 
-  it('keeps the no-food rule and states there is no seller programme', () => {
+  it('keeps the no-food rule and states that seller accounts are invitation-only', () => {
     expect(JSON.stringify(POLICY_CONTENT['prohibited-products'])).toMatch(/Food and drink of any kind/);
-    // The old wording said selling was "by invitation only". That still implies a
-    // seller programme exists, which it does not: the single-seller model allows
-    // no seller registration at all. The wording must say so plainly.
+    // 0126 restored the marketplace, so a seller DOES exist and is invited — but
+    // a stranger still cannot register, and the public page must say both.
     const agreement = JSON.stringify(POLICY_CONTENT['seller-agreement']);
-    expect(agreement).toMatch(/no other seller can register/i);
-    expect(agreement).not.toMatch(/invitation issued by the Super Admin/);
+    expect(agreement).toMatch(/cannot register itself|no public seller programme/i);
+    expect(agreement).toMatch(/invitation/i);
+    // The retired single-seller claim must not come back.
+    expect(agreement).not.toMatch(/single-seller store/i);
   });
 });

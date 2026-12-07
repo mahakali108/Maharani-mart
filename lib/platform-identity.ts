@@ -100,39 +100,57 @@ export const PLATFORM_IDENTITY: PlatformIdentity = {
   roleDisclosures: [
     'Maha Bazar by Maharani provides the website, the catalogue, the shopping interface and the order-request facility.',
     'Maha Bazar by Maharani does not purchase or own product inventory and does not independently sell products.',
-    'Maha Bazar by Maharani does not collect buyer payments. Payment is made directly to the seller, Ajay General.',
+    'Maha Bazar by Maharani does not collect buyer payments. Payment is made directly to the seller of the goods, who is named on the order.',
     'Maha Bazar by Maharani does not charge the seller commission, listing fees or selling fees.',
-    'There is exactly one seller on this platform: Ajay General (proprietorship), trading as Maharani Traders.',
+    'More than one independent seller trades on this platform. Each seller is named on the goods it supplies, verifies its own identity and evidence separately, and is responsible for its own goods, fulfilment and tax obligations.',
+    'A seller is not an agent, branch or employee of Maha Bazar by Maharani, and being listed here does not make one seller responsible for another seller’s goods.',
   ],
 };
 
 /**
- * The single seller this platform allows.
+ * THE MARKETPLACE MODEL.
  *
- * This is a *statement of the business model*, not a second source of truth for
- * the seller's legal name: `brand.ts` owns the name, and
- * `tests/single-seller-model.test.ts` asserts the two agree. Database-side
- * enforcement lives in migration `0118_single_seller_enforcement.sql`.
+ * REPLACES `SINGLE_SELLER_POLICY`, which described a single-seller store and was
+ * enforced in the database by migration 0118. The owner reversed that model on
+ * 6 December 2026; migration 0126 restored the multi-seller marketplace and
+ * dropped 0118's cardinality rule. Nothing here should be read as restoring a
+ * *public* seller programme — see `notOffered`.
+ *
+ * This is a *statement of the business model*, not a source of truth for any
+ * seller's legal name. There is no longer a single seller name to hold: the
+ * seller of record comes from the order snapshot, per line.
  */
-export const SINGLE_SELLER_POLICY = {
-  /** The business name of the only seller permitted. */
-  sellerBusinessName: 'Ajay General',
-  /** Why the restriction exists. */
+export const MARKETPLACE_SELLER_POLICY = {
+  /** How many sellers may trade at once. Enforced by the absence of a cardinality rule. */
+  multipleSellers: true,
+  /** Why the marketplace exists in this shape. */
   reason:
-    'Maha Bazar by Maharani operates a single-seller store. Additional seller accounts, self-registration, onboarding and marketplace applications are disabled.',
-  /** Capabilities this platform deliberately does not have. */
+    'Maha Bazar by Maharani operates as a multi-seller marketplace. Each seller is an independent business, verified separately, with its own identity, products, stock and tax position.',
+  /**
+   * What a seller MUST have before its goods can be sold. These are enforced in
+   * the database (0086/0087 triggers plus the 0126 per-seller check inside
+   * `create_order_atomic_v2`), so this list describes the machine, not a hope.
+   */
+  sellerRequirements: [
+    'its own approved and unexpired compliance review',
+    'its own accepted Seller Agreement',
+    'business identity, address and contact evidence',
+    'product-source evidence for the goods it lists',
+    'an approved product compliance review for each product it sells',
+    'a moderated offer above the platform price floor for each pack',
+  ],
+  /** Capabilities this platform deliberately does not have, even as a marketplace. */
   notOffered: [
-    'public seller registration',
-    'seller self-onboarding or marketplace applications',
+    'public seller registration or self-onboarding — a seller account exists only by invitation',
     'seller subscriptions or seller plans',
     'seller commission, listing fees or selling fees',
-    'marketplace seller discovery or seller selection',
+    'transferring one seller’s verification, tax approval or stock to another seller',
   ],
 } as const;
 
 /** Text published while the operator is unnamed. Honest, and not a placeholder. */
 export const PLATFORM_OPERATOR_PENDING_TEXT =
-  'The legal operator of this platform has not yet been published. The business is completing the consent and legal arrangements required before an operator can be named publicly, so no individual is presented here as the operator in the meantime. This affects the identity of the platform operator only: every product on this website is sold by Ajay General, which is named, and which remains solely responsible for the goods and their fulfilment.';
+  'The legal operator of this platform has not yet been published. The business is completing the consent and legal arrangements required before an operator can be named publicly, so no individual is presented here as the operator in the meantime. This affects the identity of the platform operator only: each product on this website is sold by the seller named against it, and that seller remains solely responsible for its own goods and their fulfilment.';
 
 /**
  * Questions this module refuses to answer itself.

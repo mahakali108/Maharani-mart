@@ -178,11 +178,12 @@ export async function updateMarketplaceComplianceAction(
       return { success: false, error: parsed.error.issues[0]?.message ?? 'Invalid marketplace compliance payload.' };
     }
 
-    // Third-party seller funding/settlement no longer exists (0110/0118).
+    // Third-party seller funding/settlement is not part of this release —
+    // 0110/0118 removed it and 0126 restored sellers WITHOUT restoring it.
     // Refuse stale or forged settings that attempt to revive seller-funded
     // discounts. Platform-funded promotion controls remain separate.
     if (parsed.data.sellerFundedDiscountsAllowed) {
-      return { success: false, error: 'Seller-funded discounts are not available in the single-seller business model.' };
+      return { success: false, error: 'Seller-funded discounts are not supported: promotions are platform-funded.' };
     }
 
     // RETIRED (migration 0083): membership, and therefore the membership

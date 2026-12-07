@@ -53,9 +53,17 @@ New regression suite `tests/zero-coin-ordering.test.ts` (13 cases) covers: zero 
 
 ## 4. Which sellers are eligible
 
-- **Ajay General (AJAY KUMAR), proprietorship trading as Maharani Traders** — the only seller. Its production `business_profile` was verified read-only on 6 Dec 2026 as `verificationStatus: verified` with GSTIN and PAN present.
-- No third-party seller can be created: 0110 removed the onboarding paths, 0118 permits at most one active seller.
-- Eligibility is *per database*, not per claim: a seller becomes orderable when its own `business_profile` is verified and its grievance contacts are complete. Nothing inherits approval from another seller.
+> **Superseded in part on 6 December 2026.** The owner reversed the single-seller
+> restriction. Migration `0126_restore_multi_seller_marketplace.sql` reverses
+> 0110 and 0118: several sellers may trade, each one only through its own
+> verified record. The paragraph below records what was true before that
+> reversal, and the eligibility rule it ends with is still the rule — it now
+> applies per seller rather than to the one seller.
+
+- **Ajay General (AJAY KUMAR), proprietorship trading as Maharani Traders** — historically the only seller. Its production `business_profile` was verified read-only on 6 Dec 2026 as `verificationStatus: verified` with GSTIN and PAN present.
+- ~~No third-party seller can be created: 0110 removed the onboarding paths, 0118 permits at most one active seller.~~ **Reversed by 0126.** A seller account is created only by a Super Admin invitation bound to a one-use nonce — there is still no public seller sign-up route — and `sellers.manage` is asset-record management, not verification: a seller row can be set `active` only when its own `seller_compliance_reviews` row is approved and unexpired.
+- Eligibility is *per database*, not per claim: a seller becomes orderable when its own `business_profile` is verified and its grievance contacts are complete, and each of its products when `product_is_sale_eligible()` holds for that product. Nothing inherits approval from another seller, and nothing transfers one seller's verification, tax approval or stock to another.
+- The marketplace remains closed until the owner and CA launch gate (owner reference + CA reference, both non-placeholder) is recorded; 0126 leaves that gate closed.
 
 ## 5. What still blocks specific transactions
 

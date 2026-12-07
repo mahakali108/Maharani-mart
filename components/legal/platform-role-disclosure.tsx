@@ -2,7 +2,7 @@ import { InfoCard } from '@/components/legal/public-info-shell';
 import {
   PLATFORM_IDENTITY,
   PLATFORM_OPERATOR_PENDING_TEXT,
-  SINGLE_SELLER_POLICY,
+  MARKETPLACE_SELLER_POLICY,
   type PlatformOperator,
 } from '@/lib/platform-identity';
 
@@ -47,8 +47,12 @@ export function PlatformRoleDisclosure() {
           ))}
         </ul>
         <p className="mt-3">
-          <strong>Only seller: {SINGLE_SELLER_POLICY.sellerBusinessName}.</strong>{' '}
-          {SINGLE_SELLER_POLICY.reason}
+          <strong>Who sells the goods.</strong> {MARKETPLACE_SELLER_POLICY.reason}
+        </p>
+        <p className="mt-2 text-sm">
+          Every seller must hold its own approved and unexpired compliance review before its goods can be sold,
+          and each product must hold its own approved review. One seller&apos;s verification never covers another
+          seller&apos;s goods. A seller account cannot be self-registered: it exists only by invitation.
         </p>
       </InfoCard>
 

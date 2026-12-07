@@ -436,7 +436,7 @@ export function BusinessSettingsManager({
             <div className="rounded-lg border border-slate-200 bg-white px-3 py-2">
               <p className="text-xs font-semibold text-slate-900">Seller-funded discounts and seller settlement</p>
               <p className="mt-1 text-[11px] text-slate-500">
-                Not applicable in the single-seller model and cannot be enabled here. Historical seller records are retained.
+                Not supported: the platform funds any promotion, and no seller-funded discount or seller settlement is enabled in this release. Historical seller records are retained.
               </p>
             </div>
           </div>

@@ -112,7 +112,7 @@ export async function setCreditLimitAction(
 }
 
 /**
- * REMOVED in the single-seller model: recording a payment against the shop.
+ * REMOVED and not restored by 0126: recording a payment against the shop.
  *
  * This action inserted a `PAYMENT_CREDIT` into `retailer_wallet_ledger`, which
  * reduces `outstanding`, which in turn RESTORES spendable Coins
@@ -249,10 +249,10 @@ export async function reverseTransactionAction(
 }
 
 /**
- * REMOVED in the single-seller model: net-15/net-30 settlement terms.
+ * REMOVED and not restored by 0126: net-15/net-30 settlement terms.
  *
  * Payment terms describe when the platform is owed money. Maha Bazar is never
- * owed money — the customer pays Ajay General — so there is no due date to
+ * owed money — the customer pays the seller of the goods — so there is no due date to
  * compute and no receivable to schedule. Migration 0120 makes
  * `retailer_credit_accounts.payment_terms_days` unwritable so this cannot be
  * reintroduced through a data path either.

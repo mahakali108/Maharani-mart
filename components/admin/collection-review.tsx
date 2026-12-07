@@ -5,7 +5,7 @@
  *
  * The VERIFY button is gone. Verification used to write a PAYMENT_CREDIT, which
  * restored spendable Coins — i.e. the platform took a customer's money and paid
- * for their next discount, which the single-seller model forbids. Migration 0120
+ * for their next discount. No gateway collects platform money, so migration 0120
  * refuses the write outright; this component simply stops offering it.
  *
  * Rejection stays because a pending row that already exists must be clearable
