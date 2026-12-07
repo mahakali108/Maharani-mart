@@ -20,6 +20,17 @@ type SupabaseClient = Awaited<ReturnType<typeof createClient>>;
 export interface RequestedOrderLine {
   packId: string;
   quantity: number;
+  /**
+   * The seller offer this line is buying, when it is not platform stock.
+   *
+   * ACCEPTED AND REFUSED, NOT SILENTLY IGNORED. Until per-seller checkout is
+   * built, a line carrying an offer cannot be priced: `quoteOrderForRetailer`
+   * prices platform packs only, so dropping this field would bill the retailer
+   * at the Maharani price and record the sale as Maharani's. Refusing keeps
+   * that impossible. The RPC agrees — a line with `seller_offer_id` is refused
+   * by `SELLER_LINE_REQUIRES_SPLIT_WRITER` in `create_order_atomic` (0126 §5).
+   */
+  sellerOfferId?: string | null;
 }
 
 export interface CreatedOrder {
@@ -335,6 +346,16 @@ export async function createOrderForRetailer({
   // which products this order actually contains (see below). That split is the
   // point of the 6 December 2026 owner authorization: an unclassified product
   // restricts that product, not the entire marketplace.
+  // A seller line cannot be quoted or written by this path yet. Refuse it
+  // BEFORE any gate, quote or replay lookup, so no payload can reach the RPC
+  // with an offer id that the writer would then ignore.
+  if (lines.some((line) => line.sellerOfferId)) {
+    return {
+      error: 'Marketplace seller checkout is not open yet. Remove the seller-offer item from the order and try again.',
+      code: 'product_not_eligible',
+    };
+  }
+
   const gate = await evaluateOrderGate();
   if (!gate.sellerReady) {
     return { error: gate.message ?? ORDERING_NOT_ENABLED_MESSAGE, code: 'ordering_not_enabled' };
