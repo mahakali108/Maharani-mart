@@ -1,6 +1,13 @@
 # Seller Marketplace — historical design and forward fixes (0062–0073)
 
-Status: **historical design record, updated for this PR**. Migrations 0062–0069 are unchanged. Main now includes `0070_seller_invite_only.sql` and `0071_gaya_default_district.sql`; their application to any target database is **not verified**. This PR adds forward-only `0072_super_admin_seller_invitations.sql` and `0073_configured_delivery_pins.sql`; neither was run against a remote database. An authorised branch push created a Vercel **preview**, not a production deployment. Before any rollout follow [UPGRADE_REVIEW.md](UPGRADE_REVIEW.md).
+Status: **historical design record; the marketplace is live again as of migration
+0126 (6 December 2026)**. The 0110/0118 retirement that interrupted this design is
+itself reversed by `0126_restore_multi_seller_marketplace.sql`, which restores the
+nonce-bound invite path, the seller write policies and the `seller` role. The
+design notes below still describe the original tables accurately; read §1 with
+that reversal in mind — one order may still mix lines, but each seller's
+verification, tax approval and stock are strictly its own, and the marketplace
+launch gate (owner + CA reference) is still closed. Migrations 0062–0069 are unchanged. Main now includes `0070_seller_invite_only.sql` and `0071_gaya_default_district.sql`; their application to any target database is **not verified**. This PR adds forward-only `0072_super_admin_seller_invitations.sql` and `0073_configured_delivery_pins.sql`; neither was run against a remote database. An authorised branch push created a Vercel **preview**, not a production deployment. Before any rollout follow [UPGRADE_REVIEW.md](UPGRADE_REVIEW.md).
 
 This record carries forward the Phase 1.2/1.3 review findings, the approved
 design, what Stage 2 built, and every decision that remains open (those stay

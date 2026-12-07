@@ -592,6 +592,83 @@ export async function updateCategoryAction(
   redirect('/admin/catalog/categories');
 }
 
+/**
+ * Super Admin classification of a catalogue category (migration 0086).
+ *
+ * WHY THIS EXISTS
+ *   0086 made `categories.compliance_scope` the authority for whether a
+ *   category may contain saleable products, and its trigger allows ONLY a
+ *   Super Admin to set it to `cosmetics` or `fmcg` with a reason. The repository
+ *   shipped no UI for that write, so in practice every category stayed
+ *   `unapproved` and every product creation failed with “the selected category
+ *   could not be verified for compliance”. The gate was correct; the
+ *   configuration path was missing.
+ *
+ * SAFETY
+ *   * Still requires `master_data.manage`; 0086 additionally requires a real
+ *     `super_admin` profile, so a non-Super-Admin call is refused by the
+ *     database even if this check were bypassed.
+ *   * `food_blocked` is a permitted decision (food is out of scope) but it can
+ *     never hold products; `unapproved` reverts a classification deliberately.
+ *   * A reason of at least 3 characters is required for cosmetics/fmcg, which
+ *     the trigger also enforces — the duplicate check is for a readable error.
+ *   * It never writes a GST rate, HSN code or approval reference, and it does
+ *     not touch product reviews.
+ */
+export async function setCategoryComplianceScopeAction(
+  categoryId: string,
+  _prevState: MasterDataFormState,
+  formData: FormData
+): Promise<MasterDataFormState> {
+  await requirePermission('master_data.manage');
+  if (!z.string().uuid().safeParse(categoryId).success) {
+    return { error: 'Invalid category.' };
+  }
+
+  const scope = optionalField(formData, 'complianceScope').trim();
+  const reason = optionalField(formData, 'complianceScopeReason').trim();
+  const allowed = ['cosmetics', 'fmcg', 'food_blocked', 'unapproved'] as const;
+  if (!allowed.includes(scope as (typeof allowed)[number])) {
+    return { error: 'Choose a compliance scope: Cosmetics, FMCG (non-food), Food (not sold), or Not classified.' };
+  }
+  if (scope === 'cosmetics' || scope === 'fmcg') {
+    if (reason.length < 3) {
+      return {
+        error: `Record a reason for classifying this category as ${scope === 'cosmetics' ? 'Cosmetics' : 'FMCG'} (categories.compliance_scope_reason is required).`,
+      };
+    }
+    if (reason.length > 1000) {
+      return { error: 'The classification reason must be 1000 characters or fewer.' };
+    }
+  }
+
+  const supabase = (await createClient());
+  const payload: Record<string, unknown> = {
+    compliance_scope: scope,
+    compliance_scope_reason: scope === 'unapproved' ? null : reason || null,
+  };
+  const { error } = await supabase
+    .from('categories')
+    .update(payload as unknown as never)
+    .eq('id', categoryId);
+  if (error) {
+    // The 0086 trigger raises a meaningful message for a non-Super-Admin
+    // caller, a missing reason, or a food word inside a cosmetics/FMCG name.
+    return { error: `The classification was not saved: ${error.message}` };
+  }
+
+  revalidateTaxonomyConsumers();
+  revalidatePath('/admin/products/new');
+  return {
+    success:
+      scope === 'cosmetics' || scope === 'fmcg'
+        ? `Category classified as ${scope === 'cosmetics' ? 'Cosmetics' : 'FMCG'}. Products can now be created in it, and each product still needs its own approved compliance review before publishing.`
+        : scope === 'food_blocked'
+          ? 'Category marked as food. It will not accept saleable products on this platform.'
+          : 'Category returned to “not classified”. Products in it cannot be published until it is classified.',
+  };
+}
+
 export async function deleteCategoryAction(categoryId: string) {
   await requirePermission('master_data.manage');
   const supabase = (await createClient());

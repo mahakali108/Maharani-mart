@@ -45,7 +45,7 @@ export interface CreditAccount {
   opening_outstanding_paise: number;
   allow_overdue: boolean;
   overdue_limit_paise: number;
-  /** Legacy Net-N payment terms in days; always null in the single-seller model (retired by 0120). */
+  /** Legacy Net-N payment terms in days; always null — no platform receivable exists (retired by 0120). */
   payment_terms_days: number | null;
   created_at: string;
   updated_at: string;

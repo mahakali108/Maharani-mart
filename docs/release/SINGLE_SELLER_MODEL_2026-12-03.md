@@ -1,5 +1,16 @@
 # Single-seller business model — implementation record (3 December 2026)
 
+> **HISTORICAL — SUPERSEDED ON 6 DECEMBER 2026.** The owner reversed this model.
+> Migration `0126_restore_multi_seller_marketplace.sql` drops
+> `uq_sellers_single_active` and the `trg_enforce_single_active_seller` trigger,
+> restores the nonce-bound multi-seller signup path, restores the seller write
+> policies and `order_items_seller_select`, and makes `seller` a supported,
+> routable role again (workspace `/seller/*`, administration `/admin/sellers`).
+> Read this document as a record of a phase that has ENDED, not as current
+> behaviour: `marketplace_seller_status()` now reports `singleActiveSellerEnforced
+> = false`, and `RETIRED_ROLES` is empty. What the reversal deliberately did NOT
+> revive is listed in `docs/release/STAGED_LAUNCH_DECISION_2026-12-06.md` §4.
+
 Branch `arena/c496ab3f-maharani-mart`.
 
 This document records what the codebase now enforces, what it deliberately does

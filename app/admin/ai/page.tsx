@@ -21,7 +21,7 @@ export default async function AdminAIPage() {
     { label: 'Inventory Risk', prompt: 'Abhi ka complete inventory risk report do — stock-out, overstock, dead-stock aur expiry risk.' },
     { label: 'Retailer Approvals', prompt: 'Retailer approval queue dikhao — kitne pending hain, kitne overdue hain, aur sabse purane applications kaunse hain?' },
     { label: 'Category Prices', prompt: 'General, Silver aur Gold retailer category prices compare karo aur koi ordering violation batао.' },
-    { label: 'Compliance Gaps', prompt: 'Compliance configuration readiness dikhao — kaunsi owner inputs missing hain aur kya CA review pending hai?' },
+    { label: 'Catalogue Classifications', prompt: 'Kaunsi categories abhi tak Cosmetics ya FMCG classify nahi hui hain? Unclassified categories aur unke product counts dikhao, taaki Super Admin unhe classify kar sake.' },
     { label: 'Supabase Usage', prompt: 'Explain my Supabase and database usage: what is measured, what is not available, and how do I verify it?' },
     { label: 'AI Cost', prompt: 'Show my AI usage and estimated cost for the last 30 days, with error rate and configured model.' },
     { label: 'Database Overview', prompt: 'Show the database overview: key tables, exact row counts, and which records are protected from deletion.' },

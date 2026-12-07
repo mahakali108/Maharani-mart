@@ -13,6 +13,12 @@ import { computeCoinPayment, coinBalancePaise, type CoinPayment } from '@/lib/co
 export interface RequestedQuoteLine {
   packId: string;
   /**
+   * Present only when the caller is trying to quote a seller offer. This quote
+   * prices platform packs from `product_packs`, so an offer id is refused
+   * rather than priced at the platform's price — see the rejection below.
+   */
+  sellerOfferId?: string | null;
+  /**
    * Total PIECES the retailer wants (0026 onward — before this migration the
    * same field counted whole packs/cases). A line may therefore be a partial
    * case (6 pcs), exactly one case (40 pcs) or a case count plus a remainder
@@ -202,9 +208,14 @@ export async function quoteOrderForRetailer({
   useCoins?: boolean;
 }): Promise<QuoteOrderResult> {
   const supabase = providedSupabase ?? await createClient();
-  // Every line is a centrally-owned Maharani pack line. Third-party seller
-  // offers were removed from the platform, so there is no second pricing
-  // source and no split-order identity to normalise.
+  // This quote prices platform packs only. A seller-offer line must be refused
+  // here, loudly: the pack is real, so ignoring the offer id would return a
+  // perfectly plausible quote for the WRONG seller's goods at the platform's
+  // price. That is a pricing error, not a missing feature.
+  if (lines.some((line) => line.sellerOfferId)) {
+    return { error: 'Marketplace seller pricing is not available in this quote. Remove the seller-offer item and try again.' };
+  }
+
   const normalizedResult = normalizeQuoteLines(lines);
   if ('error' in normalizedResult) return normalizedResult;
   const normalized = normalizedResult.lines;

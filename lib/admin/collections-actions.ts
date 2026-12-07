@@ -10,8 +10,9 @@
  *   `funding_paise - outstanding_paise`, and a credit reduces `outstanding`,
  *   verifying a collection RESTORED spendable Coins. The platform therefore
  *   received a customer's money and paid for the customer's next discount.
- *   The single-seller model says the customer pays Ajay General directly and
- *   Maha Bazar collects nothing, so that path had to go.
+ *   The customer pays the seller of the goods directly and Maha Bazar collects
+ *   nothing, so that path had to go. Restoring the marketplace (0126) does not
+ *   restore it: a per-seller collection ledger is still platform money.
  *
  * What remains:
  *   * `rejectCollectionAction` — a rejection credits nothing and adds nothing.
@@ -65,7 +66,7 @@ function revalidateCollectionPaths(retailerId: string) {
 }
 
 /**
- * REMOVED in the single-seller model: verifying a collection.
+ * REMOVED and not restored by 0126: verifying a collection.
  *
  * Verification wrote a `PAYMENT_CREDIT` (idempotency key `collection:<id>`), which
  * reduced the shop's `outstanding` and therefore RESTORED spendable Coins. That

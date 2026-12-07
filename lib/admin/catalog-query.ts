@@ -90,8 +90,8 @@ export const ADMIN_PAGE_SIZE = 25;
  * (`CATALOG_MAX_ROWS`). The UI says so when the cap binds instead of silently
  * truncating.
  *
- * A single-seller catalog is orders of magnitude below this; the cap exists so a
- * runaway table cannot be pulled into memory along with its packs.
+ * A marketplace of a few sellers is orders of magnitude below this; the cap
+ * exists so a runaway table cannot be pulled into memory along with its packs.
  */
 export const ADMIN_DERIVED_LOOKUP_LIMIT = 1000;
 

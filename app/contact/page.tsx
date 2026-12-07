@@ -8,8 +8,9 @@ import { ManagedPublicPage, managedMetadata } from '@/components/legal/managed-p
  *
  * The platform-role disclosure is rendered by `ManagedPublicPage` for this slug
  * because it is a structural fact of the business model rather than editable
- * copy: it states who operates the platform, who the single seller is, and that
- * the platform collects no payment. It is the natural place for a reader to
+ * copy: it states who operates the platform, that each product is sold by the
+ * independent seller named against it, and that the platform collects no
+ * payment. It is the natural place for a reader to
  * check "who am I actually dealing with?".
  */
 export const dynamic = 'force-dynamic';

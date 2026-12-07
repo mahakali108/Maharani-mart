@@ -6,7 +6,8 @@ const mocks = vi.hoisted(() => ({
   debit: vi.fn(),
   coinMovement: vi.fn(),
   resolveWarehouse: vi.fn(),
-  isOrderingReady: vi.fn(),
+  evaluateOrderGate: vi.fn(),
+  findIneligibleOrderProducts: vi.fn(),
 }));
 
 vi.mock('@/lib/supabase/server', () => ({
@@ -17,8 +18,12 @@ vi.mock('@/lib/orders/quote-order', () => ({ quoteOrderForRetailer: mocks.quote 
 vi.mock('@/lib/coins/server', () => ({ debitCoinsForOrder: mocks.debit, getOrderCoinMovement: mocks.coinMovement }));
 vi.mock('@/lib/warehouse/resolver', () => ({ resolveActiveWarehouse: mocks.resolveWarehouse }));
 vi.mock('@/lib/compliance/ordering-readiness', () => ({
-  isOrderingReady: mocks.isOrderingReady,
-  ORDERING_NOT_ENABLED_MESSAGE: 'Ordering is not enabled because mandatory business compliance configuration is incomplete.',
+  evaluateOrderGate: mocks.evaluateOrderGate,
+  findIneligibleOrderProducts: mocks.findIneligibleOrderProducts,
+  ORDERING_NOT_ENABLED_MESSAGE:
+    'Ordering is not enabled yet: the seller-of-record business identity and grievance contacts must be recorded and verified in Business settings.',
+  PRODUCT_NOT_ELIGIBLE_MESSAGE:
+    'One or more items in this order cannot be sold yet because the product review or its category classification is incomplete. Remove the item, or ask the Super Admin to complete that product’s review.',
 }));
 
 import { createOrderForRetailer } from '@/lib/orders/create-order';
@@ -84,7 +89,8 @@ beforeEach(() => {
   mocks.debit.mockReset();
   mocks.coinMovement.mockReset();
   mocks.resolveWarehouse.mockReset();
-  mocks.isOrderingReady.mockResolvedValue(true);
+  mocks.evaluateOrderGate.mockResolvedValue({ sellerReady: true, message: null });
+  mocks.findIneligibleOrderProducts.mockResolvedValue({ ok: true });
 });
 
 describe('salesman request-key replay', () => {

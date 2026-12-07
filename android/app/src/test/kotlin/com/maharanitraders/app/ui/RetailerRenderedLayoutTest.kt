@@ -173,9 +173,24 @@ class RetailerRenderedLayoutTest {
   }
   private fun quoteChecks(width: Int) {
     val address = DeliveryAddress("address", "Test shop", "Test road", null, null, true)
+    // A quote where the retailer DID opt in to Coins: every row must be present.
     render(width) { QuoteTotals(CheckoutQuote(emptyList(), 87500, 4375, 1000, 90875, 5000, 500, 4500, null, address)) }
     for(label in listOf("Subtotal", "Recorded tax field amount · unverified", "Coupon discount", "Grand total", "Coins available", "Coins applied", "Coins balance after applying"))
       compose.onNodeWithText(label).assertIsDisplayed()
+  }
+  /**
+   * ZERO-COIN CHECKOUT (requirement: a zero balance must not block an order).
+   * The available balance is still shown so the retailer can see what they have,
+   * but nothing implies Coins were used, and the opt-out sentence is displayed.
+   */
+  @Test fun zeroCoinQuoteStillRenders() {
+    val address = DeliveryAddress("address", "Test shop", "Test road", null, null, true)
+    render(360) { QuoteTotals(CheckoutQuote(emptyList(), 87500, 4375, 1000, 90875, 0, 0, 0, null, address)) }
+    compose.onNodeWithText("Coins available").assertIsDisplayed()
+    compose.onNodeWithText("Grand total").assertIsDisplayed()
+    compose.onNodeWithText("Coins are not applied unless you opt in above.").assertIsDisplayed()
+    compose.onNodeWithText("Coins applied").assertDoesNotExist()
+    compose.onNodeWithText("Coins balance after applying").assertDoesNotExist()
   }
   @Test fun serverTotals360() = quoteChecks(360)
   @Test fun serverTotals393() = quoteChecks(393)

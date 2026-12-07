@@ -17,6 +17,19 @@
  * Scope limit, stated rather than hidden: PGlite is a single-connection Postgres
  * with a stubbed platform surface. It proves DDL, triggers and index behaviour.
  * It does not prove how PostgREST or the hosted project behave.
+ *
+ * CURRENT STATUS OF THE MODEL — READ THIS BEFORE CHANGING THE SUITE
+ *   0118 enforced a SINGLE-SELLER store. The owner reversed that business model
+ *   on 6 December 2026, and migration 0126 dropped 0118's index, trigger and
+ *   status projection. So this suite now runs the migration chain only up to
+ *   0118 (`lastMigration`), which is the only state in which 0118's contract is
+ *   true. That is deliberate and it keeps the file honest in both directions:
+ *
+ *     * it proves 0118 did exactly what it claimed, on the database where it ran;
+ *     * it does NOT claim that rule is in force today.
+ *
+ *   The live model is asserted in tests/multi-seller-marketplace-db.test.ts,
+ *   including that every object below is now GONE.
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -63,7 +76,9 @@ async function withPreconditionTriggersDisabled<T>(fn: () => Promise<T>): Promis
 }
 
 beforeAll(async () => {
-  db = await createMigratedDb();
+  // Up to 0118 only: 0126 removes this migration's rule, so a full-chain
+  // database would (correctly) fail every assertion below.
+  db = await createMigratedDb({ lastMigration: '0118_single_seller_enforcement.sql' });
   // Build the historical state 0118 has to coexist with: one active seller and
   // one suspended one. Inserted with the precondition triggers disabled; 0118's
   // own guards are left ENABLED, so this also proves the first active row is

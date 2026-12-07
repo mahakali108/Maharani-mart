@@ -213,8 +213,11 @@ describe('Migration Validation — Production Baseline (0103) -> Upgrade (0104�
     // 0123 requires evidence before business identity verification, 0124
     // corrects the GST/TCS policy draft without publishing it, and 0125 makes
     // Coins redemption opt-in without making the wallet a checkout dependency.
+    // 0126 restores the MULTI-SELLER marketplace: it reverses 0110's capability
+    // revocation and 0118's single-seller cardinality rule, and makes Coins
+    // optional on the split checkout path as well.
     // Bumping this pin deliberately asserts the highest migration number.
-    expect(maxNum).toBe(125);
+    expect(maxNum).toBe(126);
 
     // Verify rollback scripts exist for schema/data migrations in 0104–0109
     // (0107 is a pure column-privilege security lockdown and intentionally omits a rollback)

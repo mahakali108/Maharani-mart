@@ -45,6 +45,6 @@ describe('0123 business-profile evidence guard', () => {
     expect(invoiceGuard).toContain('CA-approved HSN-wise tax');
     expect(invoiceGuard).toContain("reason: 'tax_configuration_pending'");
     expect(tcsSql).not.toMatch(/tcsDeductionPercent|tcs_percent|tcs_amount/i);
-    expect(tcsWrite).toContain('Seller-funded discounts are not available');
+    expect(tcsWrite).toContain('Seller-funded discounts are not supported');
   });
 });

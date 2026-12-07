@@ -1,7 +1,7 @@
 'use server';
 
 /**
- * DISABLED in the single-seller model: recording a field collection.
+ * DISABLED and not restored by 0126: recording a field collection.
  *
  * A salesman recorded money "collected" from a shop; an admin then verified it
  * and the shop's coin balance rose. Two things were wrong with that:

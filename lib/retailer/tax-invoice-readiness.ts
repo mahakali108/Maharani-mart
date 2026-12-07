@@ -9,11 +9,17 @@
  * readable; this guard does not relabel an order confirmation or payment
  * attestation as an invoice.
  *
- * Historical third-party lines are separately blocked because their seller of
- * record must never be replaced by AJAY GENERAL on a historical document.
+ * Any order carrying a seller line is blocked outright. Since migration 0126
+ * restored the marketplace this is not only a historical case: a current order
+ * can mix lines, and there is no per-seller invoice configuration, so the
+ * document cannot name an issuer for those goods without naming the wrong
+ * business. One seller's verified particulars may never be printed on another
+ * seller's supply.
+ *
  * Re-enable issuance only after an audited Super Admin workflow supplies and
- * verifies every required owner input and CA/legal evidence. A non-empty env
- * var or a syntactically plausible GSTIN is never sufficient.
+ * verifies every required owner input and CA/legal evidence PER SELLER. A
+ * non-empty env var, a syntactically plausible GSTIN, or one seller's approved
+ * configuration is never sufficient for another seller's orders.
  */
 
 export type EnvLike = Readonly<Record<string, string | undefined>>;
@@ -42,7 +48,7 @@ export function getTaxInvoiceReadiness({
     return {
       ready: false,
       reason: 'marketplace_issuer_model_pending',
-      message: 'This historical order contains goods supplied by a third-party seller. AJAY GENERAL cannot be named as their seller or invoice issuer. The order record remains available; request document guidance from the business.',
+      message: 'This order contains goods supplied by a marketplace seller. The platform cannot name itself or another business as their seller or invoice issuer, and per-seller invoice configuration has not been approved. The order record remains available; request document guidance from the business.',
     };
   }
 

@@ -57,6 +57,10 @@ const LAUNCH_CHAIN = [
   '0123_require_business_identity_evidence.sql',
   '0124_correct_tax_policy_draft.sql',
   '0125_optional_coins_redemption.sql',
+  // Business-model change (6 Dec 2026): the marketplace is MULTI-SELLER. This
+  // reverses 0110's capability revocation and 0118's cardinality rule, and turns
+  // Coins into an opt-out on the split checkout path too.
+  '0126_restore_multi_seller_marketplace.sql',
 ];
 
 /** Objects the production page and the two PRs depend on. */
@@ -73,7 +77,12 @@ const REQUIRED_AFTER_APPLY: Array<[kind: 'table' | 'function', name: string, why
   ['table', 'system_usage_snapshots', 'PR #148 usage snapshots (0117)'],
   ['function', 'product_is_sale_eligible', 'catalogue visibility + publish gate'],
   ['function', 'super_admin_database_usage', 'PR #148 measured usage RPC'],
-  ['function', 'single_seller_status', 'single-seller enforcement report (0118)'],
+  // 0118's single-seller report is GONE (0126 drops it). Asserting its absence
+  // is part of the multi-seller contract; its replacement is asserted instead.
+  ['function', 'marketplace_seller_status', 'multi-seller posture report (0126)'],
+  ['function', 'create_order_atomic_v2', 'split-order atomic checkout (0065/0126)'],
+  ['table', 'sub_orders', 'per-seller order children (0064)'],
+  ['table', 'seller_compliance_reviews', 'per-seller verification (0086)'],
 ];
 
 /** Every migration file present in the repo must be covered by a known chain entry. */

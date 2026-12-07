@@ -12,6 +12,7 @@ import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { InfiniteScrollStatus, useInfiniteList } from '@/components/ui/infinite-scroll';
 import { cn } from '@/lib/utils/cn';
+import { VALID_GST_RATES } from '@/lib/admin/catalog-validation';
 import type { ResolvedAdminProduct } from '@/lib/admin/catalog-data';
 
 interface Option {
@@ -258,7 +259,7 @@ export function ProductBulkPanel({
 
               {bulkKind === 'gst' ? (
                 <Select name="gstPercent" className="h-9 w-auto" aria-label="GST rate">
-                  {[0, 5, 12, 18, 28].map((rate) => (
+                  {VALID_GST_RATES.map((rate) => (
                     <option key={rate} value={rate}>
                       {rate}%
                     </option>

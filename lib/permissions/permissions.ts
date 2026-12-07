@@ -68,6 +68,24 @@ export type Permission =
   /** Admin-only data-retention status page (/admin/cleanup). Dry-run only. */
   | 'cleanup.view'
   | 'support.manage'
+  /**
+   * SELLER WORKSPACE (multi-seller marketplace, migration 0126).
+   *
+   * `sellers.manage` is the ADMIN capability to create and review a seller
+   * business record and its compliance review. It is NOT the ability to verify
+   * on a seller's behalf — the 0086/0087 review workflow records who approved
+   * what, and a seller may never approve itself.
+   *
+   * The `seller.own.*` permissions belong to the `seller` role only and are
+   * always scoped by `seller_members` in RLS: a seller sees and edits its own
+   * offers, stock, sub-orders and profile, never another seller's.
+   */
+  | 'sellers.manage'
+  | 'seller.own.view'
+  | 'seller.own.offers'
+  | 'seller.own.stock'
+  | 'seller.own.orders'
+  | 'seller.own.profile'
   | 'content.manage'
   /** Super Admin-only Supabase usage & limits dashboard (/admin/system-usage). */
   | 'system_usage.view'
@@ -85,7 +103,7 @@ const ROLE_PERMISSIONS: Record<UserRole, Permission[]> = {
     'team.manage', 'targets.manage', 'commissions.manage', 'notifications.broadcast',
     'reports.view.all', 'banners.manage', 'routes.manage.all',
     'command_center.view', 'dashboard.view', 'cleanup.view', 'support.manage',
-    'content.manage', 'system_usage.view', 'database.manage',
+    'content.manage', 'system_usage.view', 'database.manage', 'sellers.manage',
   ],
   admin: [
     'products.view', 'products.view_cost', 'products.create', 'products.edit', 'products.delete', 'master_data.manage',
@@ -96,6 +114,7 @@ const ROLE_PERMISSIONS: Record<UserRole, Permission[]> = {
     'retailers.view', 'retailers.approve', 'retailers.edit', 'retailers.suspend', 'retailers.assign_salesman', 'retailers.manage_wallet', 'coins.manage',
     'targets.manage', 'commissions.manage', 'notifications.broadcast',
     'reports.view.all', 'banners.manage', 'routes.manage.all', 'dashboard.view', 'cleanup.view', 'support.manage',
+    'sellers.manage',
   ],
   staff: [
     // No 'products.create' / 'pricing.manage': creating a product or pack
@@ -119,6 +138,16 @@ const ROLE_PERMISSIONS: Record<UserRole, Permission[]> = {
     'products.view',
     'orders.view.own', 'orders.create', 'orders.cancel', 'orders.return.request', 'returns.request',
     'reports.view.own',
+  ],
+  /**
+   * A marketplace seller's OWN workspace. Deliberately narrow: nothing here
+   * reaches another seller's rows, the catalogue, pricing, or any customer's
+   * order history. `seller_members` scopes every one of these in RLS, so the
+   * permission alone grants no data.
+   */
+  seller: [
+    'seller.own.view', 'seller.own.offers', 'seller.own.stock',
+    'seller.own.orders', 'seller.own.profile',
   ],
 };
 

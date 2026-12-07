@@ -32,12 +32,12 @@ import {
   Headset,
   Ticket,
   ClipboardCheck,
-  Scale,
   FileText,
   SlidersHorizontal,
   Crown,
   Palette,
   Store,
+  Building2,
   Smartphone,
 } from 'lucide-react';
 
@@ -73,6 +73,10 @@ const NAV_ITEMS: NavItem[] = [
   // customer money, which migration 0120 closed at the database level.
   { label: 'Collections (legacy)', href: '/admin/collections', icon: BadgeIndianRupee },
   { label: 'Retailers', href: '/admin/retailers', icon: Users },
+  // MULTI-SELLER MARKETPLACE (0126): sellers are independent businesses, so
+  // they have their own administration surface rather than sitting under
+  // Retailers. Retailers buy; sellers supply.
+  { label: 'Sellers', href: '/admin/sellers', icon: Building2 },
   { label: 'Staff & Salesmen', href: '/admin/team', icon: UserCog },
   { label: 'Targets', href: '/admin/targets', icon: Target },
   { label: 'Commissions', href: '/admin/commissions', icon: IndianRupee },
@@ -83,7 +87,6 @@ const NAV_ITEMS: NavItem[] = [
   { label: 'Reports', href: '/admin/reports', icon: BarChart3 },
   { label: 'Notifications', href: '/admin/notifications', icon: Bell },
   { label: 'Data Retention', href: '/admin/cleanup', icon: Database, roles: ['admin', 'super_admin'] },
-  { label: 'Compliance', href: '/admin/compliance', icon: Scale, roles: ['super_admin'] },
   { label: 'System Usage', href: '/admin/system-usage', icon: Activity, roles: ['super_admin'] },
   { label: 'Database Management', href: '/admin/database-management', icon: TableProperties, roles: ['super_admin'] },
   { label: 'Audit Log', href: '/admin/audit-logs', icon: ScrollText },

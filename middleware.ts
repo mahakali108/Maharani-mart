@@ -6,8 +6,8 @@ import { homeForRole, isRetiredPath, isRetiredRole, isRoleAllowedForPath, isSupp
 import type { RetailerStatusEnum } from '@/types/database.types';
 
 interface ProfileRoleActiveRow {
-  // Read as a plain string: the stored value may still be the retired
-  // `seller` role, which is no longer part of `UserRole`.
+  // Read as a plain string so an unknown or future role value can be refused
+  // explicitly instead of being trusted by a cast.
   role: string;
   is_active: boolean;
 }
@@ -21,10 +21,13 @@ interface AccessPeriodRow {
   expires_at: string | null;
 }
 
-// `/seller` and the seller/supplier registration routes are intentionally NOT
-// listed: those paths no longer exist, so an unauthenticated visit must 404
-// rather than be bounced to a login page that implies the module still exists.
-const PROTECTED_PREFIXES = ['/admin', '/staff', '/salesman', '/retailer', '/pending-approval'];
+// `/seller` IS protected: the multi-seller marketplace restored in migration
+// 0126 gives an independently verified seller its own workspace, so an
+// unauthenticated visit to it must be bounced to login like every other
+// workspace. The public self-registration funnels (`/register-seller`,
+// `/register-supplier`) remain unprotected on purpose: they do not exist, and a
+// signup URL that bounces to login would imply a seller can self-register.
+const PROTECTED_PREFIXES = ['/admin', '/staff', '/salesman', '/retailer', '/seller', '/pending-approval'];
 
 function isProtectedPath(pathname: string) {
   return PROTECTED_PREFIXES.some((p) => pathname === p || pathname.startsWith(p + '/'));
@@ -153,13 +156,14 @@ export async function middleware(request: NextRequest) {
       }
     }
 
-    // RETIRED ROLE REFUSAL. `seller` is no longer a supported role, but the
-    // value still exists in the PostgreSQL enum and may remain on historical
-    // profiles rows. Such an account must never reach any workspace: its
-    // session is destroyed here and it is returned to /login. This is a hard
-    // refusal, not a redirect into a page, so a stale JWT cannot land anywhere.
-    // The same rule is enforced independently in requireUser() and in
-    // assertSignInAllowed(); migration 0110 revokes the database capabilities.
+    // RETIRED ROLE REFUSAL. `RETIRED_ROLES` is currently empty because 0126
+    // restored the multi-seller marketplace and `seller` is a supported role
+    // again. The machinery stays wired so that retiring a role in future is a
+    // one-line change here rather than a hunt through every entry point. When a
+    // role IS listed, its session is destroyed here and it is returned to
+    // /login: a hard refusal, not a redirect into a page, so a stale JWT cannot
+    // land anywhere. The same rule is enforced in requireUser() and
+    // assertSignInAllowed().
     if (isRetiredRole(profile.role)) {
       await supabase.auth.signOut();
       const redirectUrl = new URL('/login', request.url);

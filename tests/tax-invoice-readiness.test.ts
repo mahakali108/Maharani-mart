@@ -33,11 +33,38 @@ describe('tax-invoice publication guard', () => {
     expect(plausibleButUnverifiedEnvironment.COMPANY_CA_HSN_APPROVAL).toBe('CA-REFERENCE-ONLY');
   });
 
-  it('blocks historical third-party orders without misidentifying AJAY GENERAL as the issuer', () => {
-    expect(getTaxInvoiceReadiness({ hasMarketplaceSellerLine: true })).toMatchObject({
+  it('blocks every order carrying a seller line without naming another business as the issuer', () => {
+    // Migration 0126 restored the marketplace, so this is no longer only a
+    // HISTORICAL case: a current order can contain a seller line. The reason
+    // code stays `marketplace_issuer_model_pending`, and the message must not
+    // name AJAY GENERAL as the seller or issuer of goods it did not supply,
+    // because no per-seller invoice configuration exists yet.
+    const readiness = getTaxInvoiceReadiness({ hasMarketplaceSellerLine: true });
+    expect(readiness).toMatchObject({
       ready: false,
       reason: 'marketplace_issuer_model_pending',
     });
+    if (readiness.ready) throw new Error('expected the guard to refuse');
+    expect(readiness.message).not.toMatch(/AJAY GENERAL is (?:the|its) (?:seller|issuer)/i);
+    // One seller's particulars are never reused for another seller's supply.
+    expect(readiness.message).toMatch(/seller/i);
+  });
+
+  it('refuses a seller offer line at the quote and order writer instead of pricing it as platform stock', () => {
+    // The dangerous failure is silence: the pack exists, so a dropped
+    // sellerOfferId returns a plausible quote at the PLATFORM's price for
+    // ANOTHER seller's goods. Both entry points must refuse explicitly, and the
+    // RPC agrees (SELLER_LINE_REQUIRES_SPLIT_WRITER, 0126 §5).
+    const quote = read('lib/orders/quote-order.ts');
+    expect(quote).toContain('sellerOfferId');
+    expect(quote).toMatch(/lines\.some\(\(line\) => line\.sellerOfferId\)/);
+
+    const create = read('lib/orders/create-order.ts');
+    expect(create).toContain('sellerOfferId');
+    expect(create).toMatch(/lines\.some\(\(line\) => line\.sellerOfferId\)/);
+
+    const migration = read('supabase/migrations/0126_restore_multi_seller_marketplace.sql');
+    expect(migration).toContain('SELLER_LINE_REQUIRES_SPLIT_WRITER');
   });
 
   it('uses the same fail-closed guard for web, downloadable, and mobile invoice paths', () => {

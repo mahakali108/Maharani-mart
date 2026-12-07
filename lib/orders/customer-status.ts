@@ -139,7 +139,7 @@ export const PAYMENT_STATUS_LABELS = {
 export type PaymentStatusKey = keyof typeof PAYMENT_STATUS_LABELS;
 
 export const PLATFORM_COLLECTS_NO_PAYMENT =
-  'Maha Bazar by Maharani does not collect buyer payments. Payment is made directly to the seller, Ajay General.';
+  'Maha Bazar by Maharani does not collect buyer payments. Payment is made directly to the seller who supplies the goods, and that seller is named on the order.';
 
 /**
  * THE DIRECT-PAYMENT DISCLOSURE SHOWN AT CHECKOUT.
@@ -159,12 +159,18 @@ export const PLATFORM_COLLECTS_NO_PAYMENT =
 export const DIRECT_PAYMENT_DISCLOSURE = {
   /** One-line statement for the checkout payment panel. */
   headline: 'You pay the seller directly — not Maha Bazar.',
-  /** The seller this platform has. Kept as a name, not a role description. */
-  sellerName: 'Ajay General',
+  /**
+   * The platform has more than one seller again (migration 0126). Naming a
+   * single seller here would be false, and on a basket containing two sellers'
+   * goods it would be actively misleading about who is owed what. The seller of
+   * record for each line is named on the order, from the order snapshot.
+   */
+  sellerName: null,
   /** What the customer is actually agreeing to when they place the order. */
   body: [
     'This website does not collect payments. There is no payment gateway, no wallet and no stored value: nothing is charged through this website at any point.',
-    'The amount remaining after any Coins are applied is collected on delivery by the seller, Ajay General, or — if your shop has an account with the seller — paid to the seller by cash, UPI, bank transfer or cheque and recorded against your account.',
+    'The amount remaining after any Coins are applied is collected on delivery by the seller who supplies those goods, or — if your shop has an account with that seller — paid to the seller by cash, UPI, bank transfer or cheque and recorded against your account.',
+    'An order can contain goods from more than one seller. Each part is that seller’s own sale, and the seller named against each line on your order is the one you pay and the one responsible for those goods.',
     'Coins are a balance on your account that this website applies to your order. They are never charged, topped up by card, or cashed out.',
   ],
 } as const;

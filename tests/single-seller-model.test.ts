@@ -1,15 +1,23 @@
 /**
- * THE SINGLE-SELLER BUSINESS MODEL — code-level invariants.
+ * THE MARKETPLACE BUSINESS MODEL — code-level invariants.
  *
- * This suite is the mechanical guard for the statements the business model makes.
- * It fails if a later change:
+ * FORMERLY "THE SINGLE-SELLER BUSINESS MODEL". The owner reversed that model on
+ * 6 December 2026 (migration 0126 restored the multi-seller marketplace), so this
+ * suite now guards the MULTI-SELLER statement instead. What survives unchanged is
+ * every invariant that was never about the cardinality of sellers:
  *
- *   * gives the platform a legal-operator claim that no one has consented to,
- *   * conflates the platform with the seller,
- *   * re-introduces seller registration, onboarding or commission language,
- *   * claims an order is paid or accepted when nothing recorded that,
- *   * presents a return request as an order status,
- *   * reintroduces a marketplace in the published policy text.
+ *   * the platform never claims a legal-operator role no one has consented to,
+ *   * the platform is never conflated with a seller, and no seller is presented
+ *     as being "associated" with the platform,
+ *   * no PUBLIC seller programme is advertised (accounts are invitation-only),
+ *   * no commission, listing fee or selling fee exists,
+ *   * no order is called paid or accepted unless something recorded that,
+ *   * a return request is never an order status,
+ *   * no payment gateway is claimed or integrated.
+ *
+ * The single-seller-specific assertions were REPLACED, not deleted, and the new
+ * ones fail if a future change re-introduces a one-seller claim while the
+ * database allows many.
  */
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -21,7 +29,7 @@ import {
   PLATFORM_IDENTITY,
   PLATFORM_OPERATOR_PENDING_TEXT,
   OPERATOR_LEGAL_REVIEW_ITEMS,
-  SINGLE_SELLER_POLICY,
+  MARKETPLACE_SELLER_POLICY,
 } from '@/lib/platform-identity';
 import {
   DIRECT_PAYMENT_DISCLOSURE,
@@ -32,6 +40,7 @@ import {
   describeOrderWithReturn,
 } from '@/lib/orders/customer-status';
 import { ORDER_STATUSES } from '@/lib/orders/state-machine';
+import { RETIRED_ROUTE_PREFIXES } from '@/lib/auth/roles';
 
 const root = process.cwd();
 const read = (p: string) => readFileSync(join(root, p), 'utf8');
@@ -45,12 +54,14 @@ function publishedCopy(): { path: string; text: string }[] {
 }
 
 describe('the platform is not the seller', () => {
-  it('uses the owner-confirmed seller legal name and never the platform name for it', () => {
-    expect(BRAND.legalName).toBe('Ajay General');
+  it('never restates a single seller name as THE seller of the platform', () => {
     expect(BRAND.name).toBe('Maha Bazar by Maharani');
-    expect(BRAND.legalName).not.toBe(BRAND.name);
-    // The platform identity module must not restate a different seller name.
-    expect(SINGLE_SELLER_POLICY.sellerBusinessName).toBe(BRAND.legalName);
+    // The model must state that more than one seller trades, and must not carry a
+    // `sellerBusinessName` field — such a field is exactly what would let a
+    // future page publish one seller as the seller of everything.
+    expect(MARKETPLACE_SELLER_POLICY.multipleSellers).toBe(true);
+    expect('sellerBusinessName' in MARKETPLACE_SELLER_POLICY).toBe(false);
+    expect(PLATFORM_IDENTITY.roleDisclosures.join(' ')).toMatch(/more than one independent seller/i);
   });
 
   it('never presents the platform as owning stock or collecting payment', () => {
@@ -63,12 +74,23 @@ describe('the platform is not the seller', () => {
   });
 
   it('records no commission, listing fee or selling fee anywhere in the model', () => {
-    const joined = [...SINGLE_SELLER_POLICY.notOffered, ...PLATFORM_IDENTITY.roleDisclosures].join(' ');
+    const joined = [...MARKETPLACE_SELLER_POLICY.notOffered, ...PLATFORM_IDENTITY.roleDisclosures].join(' ');
     expect(joined).toMatch(/commission/);
     expect(joined).toMatch(/listing fees/);
     expect(joined).toMatch(/selling fees/);
     // "not offered" must be the framing: the platform has no fee mechanism at all.
-    expect(SINGLE_SELLER_POLICY.notOffered.some((item) => /commission/.test(item))).toBe(true);
+    expect(MARKETPLACE_SELLER_POLICY.notOffered.some((item) => /commission/.test(item))).toBe(true);
+  });
+
+  it('requires each seller to hold its own verification, and forbids inheriting another\'s', () => {
+    const requirements = MARKETPLACE_SELLER_POLICY.sellerRequirements.join(' ');
+    expect(requirements).toMatch(/its own approved and unexpired compliance review/i);
+    expect(requirements).toMatch(/its own accepted Seller Agreement/i);
+    expect(requirements).toMatch(/an approved product compliance review for each product/i);
+    // Migration 0126 enforces this inside the split checkout writer.
+    const migration = read('supabase/migrations/0126_restore_multi_seller_marketplace.sql');
+    expect(migration).toMatch(/not public\.seller_is_trade_eligible\(v_offer_seller\)/);
+    expect(migration).toMatch(/not public\.product_is_sale_eligible\(v_offer_product\)/);
   });
 });
 
@@ -88,8 +110,11 @@ describe('the platform operator is never published without consent', () => {
     expect(PLATFORM_OPERATOR_PENDING_TEXT).toMatch(/has not yet been published/i);
     // It must not name the proposed operator: that is the whole point.
     expect(PLATFORM_OPERATOR_PENDING_TEXT).not.toContain(PLATFORM_IDENTITY.operator.proposedName);
-    // It must still be truthful about who DOES sell.
-    expect(PLATFORM_OPERATOR_PENDING_TEXT).toMatch(/Ajay General/);
+    // It must still be truthful about who DOES sell. In a marketplace with
+    // several sellers, the honest statement points at the named seller on the
+    // order rather than at one business name.
+    expect(PLATFORM_OPERATOR_PENDING_TEXT).toMatch(/seller named against it/i);
+    expect(PLATFORM_OPERATOR_PENDING_TEXT).not.toMatch(/is sold by Ajay General/i);
   });
 
   it('does not let the proposed operator name leak into customer-facing content', () => {
@@ -115,7 +140,7 @@ describe('the platform operator is never published without consent', () => {
 });
 
 describe('no seller programme is offered', () => {
-  it('advertises no seller registration, onboarding or application', () => {
+  it('advertises no PUBLIC seller registration, onboarding or application', () => {
     // An OFFER of a seller programme is the thing to forbid. The retired-programme
     // notices say the opposite ("they do not create any ability to register as a
     // seller"), and those must stay — so each match is checked against the words
@@ -144,25 +169,33 @@ describe('no seller programme is offered', () => {
     }
   });
 
-  it('explains single-seller status on the marketplace disclaimer', () => {
+  it('describes several independent sellers on the marketplace disclaimer', () => {
     const content = POLICY_CONTENT['marketplace-disclaimer'];
     expect(content).toBeDefined();
     const text = JSON.stringify(content);
-    expect(text).toMatch(/single.seller/i);
-    expect(text).toMatch(/AJAY GENERAL \(AJAY KUMAR\) is the seller/);
-    expect(text).toMatch(/Maha Bazar by Maharani is the separate customer-facing platform identity/);
-    // The old copy described two kinds of offer, one of them from a third party.
-    expect(text).not.toMatch(/Seller offer: goods offered by an independent seller/i);
+    // A marketplace disclaimer must not claim a single seller any more.
+    expect(text).not.toMatch(/single.seller/i);
+    expect(text).not.toMatch(/exactly one seller/i);
+    // And it must still keep the platform separate from whoever sells.
+    expect(text).toMatch(/Maha Bazar by Maharani/i);
   });
 
-  it('has no seller sign-up route in the application', () => {
+  it('has a seller WORKSPACE but still no public seller sign-up route', () => {
     const dirs = readdirSync(join(root, 'app'), { withFileTypes: true })
       .filter((entry) => entry.isDirectory())
       .map((entry) => entry.name.toLowerCase());
+    // The workspace is live again (0126). Registration is not: a seller account
+    // exists only by Super Admin invitation.
+    expect(dirs).toContain('seller');
     for (const name of dirs) {
-      expect(['seller', 'sellers', 'sell', 'vendor', 'merchant']).not.toContain(name);
-      expect(name).not.toMatch(/^seller[-_]/);
+      expect(['register-seller', 'sellers', 'sell', 'vendor', 'merchant']).not.toContain(name);
+      expect(name).not.toMatch(/^register[-_]seller/);
     }
+    // The retired-prefix list must still refuse both registration funnels.
+    expect(RETIRED_ROUTE_PREFIXES).toContain('/register-seller');
+    expect(RETIRED_ROUTE_PREFIXES).toContain('/register-supplier');
+    // …and must NOT refuse the seller workspace.
+    expect(RETIRED_ROUTE_PREFIXES).not.toContain('/seller');
   });
 });
 
@@ -209,10 +242,18 @@ describe('payment wording never claims the platform was paid', () => {
 });
 
 describe('the direct-payment arrangement is disclosed where a customer decides', () => {
-  it('names the seller and denies platform collection in one headline', () => {
+  it('denies platform collection in one headline without naming one seller', () => {
     expect(DIRECT_PAYMENT_DISCLOSURE.headline).toMatch(/pay the seller directly/i);
     expect(DIRECT_PAYMENT_DISCLOSURE.headline).toMatch(/not Maha Bazar/i);
-    expect(DIRECT_PAYMENT_DISCLOSURE.sellerName).toBe(BRAND.legalName);
+    // There is no longer a single seller to name, and naming one would be false
+    // on a basket that contains two sellers' goods.
+    expect(DIRECT_PAYMENT_DISCLOSURE.sellerName).toBeNull();
+  });
+
+  it('tells the customer an order can contain several sellers’ goods', () => {
+    const body = DIRECT_PAYMENT_DISCLOSURE.body.join(' ');
+    expect(body).toMatch(/more than one seller/i);
+    expect(body).toMatch(/seller named against each line/i);
   });
 
   it('states there is no gateway, wallet or stored value', () => {
