@@ -21,13 +21,12 @@ interface AccessPeriodRow {
   expires_at: string | null;
 }
 
-// `/seller` IS protected: the multi-seller marketplace restored in migration
-// 0126 gives an independently verified seller its own workspace, so an
-// unauthenticated visit to it must be bounced to login like every other
-// workspace. The public self-registration funnels (`/register-seller`,
-// `/register-supplier`) remain unprotected on purpose: they do not exist, and a
-// signup URL that bounces to login would imply a seller can self-register.
-const PROTECTED_PREFIXES = ['/admin', '/staff', '/salesman', '/retailer', '/seller', '/pending-approval'];
+// The seller workspace (`/seller/*`) belonged to the multi-seller marketplace
+// that migration 0127 reverses. It is a RETIRED path: it is NOT protected
+// here (a protected prefix would redirect a stray visit to /login and imply the
+// workspace exists); it falls through to the retired-path check and then to
+// Next's 404 instead.
+const PROTECTED_PREFIXES = ['/admin', '/staff', '/salesman', '/retailer', '/pending-approval'];
 
 function isProtectedPath(pathname: string) {
   return PROTECTED_PREFIXES.some((p) => pathname === p || pathname.startsWith(p + '/'));

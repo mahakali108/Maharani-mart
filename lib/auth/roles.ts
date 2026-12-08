@@ -4,46 +4,40 @@
  * middleware.ts and any server component that needs to redirect a
  * user should import from here rather than hardcoding strings.
  *
- * PLATFORM MODEL: Maha Bazar by Maharani is a MULTI-SELLER MARKETPLACE.
- * `retailer` is the customer role; `seller` is an independently verified
- * marketplace seller with its own identity, products, stock and applicable
- * invoice configuration. `super_admin`/`admin` run the platform, and `staff` /
- * `salesman` remain untouched internal operational roles.
+ * PLATFORM MODEL: Maha Bazar by Maharani is a SINGLE-SELLER, OWN-INVENTORY
+ * STORE. `retailer` is the customer role. `super_admin`/`admin` run the
+ * platform, and `staff`/`salesman` are internal operational roles.
  *
- * HISTORY THAT MUST NOT BE RE-BROKEN
- *   A now-reversed single-seller phase retired `seller` and would refuse it at
- *   every entry point (migration 0110, plus `RETIRED_ROLES` below). The owner reversed
- *   that model on 6 December 2026 and migration 0126 restored the marketplace.
- *   `seller` is therefore a SUPPORTED role again, with its own `/seller` route
- *   group. Supporting it is not the same as inheriting anything: a seller's
- *   verification, tax approval, stock and orders are its own, enforced in the
- *   database by `seller_members`-scoped RLS and by the per-seller compliance
- *   triggers. Nothing in this file confers another seller's data on anyone.
- *
- *   A seller account still cannot be self-registered: it is created only by a
- *   Super Admin invitation and consumed only by a one-use nonce (0126).
+ * There is NO `seller` role: AJAY GENERAL (proprietorship) is the only legal
+ * seller and invoice issuer, and it sells its own stock — there are no
+ * independent sellers, no seller dashboards, no seller offers and no
+ * marketplace. The `seller` value still exists in the database enum because
+ * historical rows hold it, but it is REFUSED at every entry point (sign-in,
+ * middleware, `requireUser()`), exactly like the earlier single-seller phase
+ * (migrations 0110/0118). Re-creating a seller account is closed by the
+ * signup path and by the absent `sellers` INSERT policy (migration 0127).
  */
 
-export type UserRole = 'super_admin' | 'admin' | 'staff' | 'salesman' | 'retailer' | 'seller';
+export type UserRole = 'super_admin' | 'admin' | 'staff' | 'salesman' | 'retailer';
 
 /**
  * Role values that still exist in the database enum but are no longer part of
  * the platform. Kept as a separate, explicit list so a future reader cannot
  * mistake them for a typo or a live role.
  *
- * CURRENTLY EMPTY, AND WHY THAT IS DELIBERATE
- *   `seller` was the only entry here. It was retired by migration 0110 and is
- *   SUPPORTED again since migration 0126 restored the multi-seller marketplace.
- *   The list and `isRetiredRole()` are kept because the refusal machinery is
- *   still wired into sign-in, middleware and `requireUser()`: a future role
- *   retirement should reuse it rather than delete it. An empty list means no
- *   role is refused on sight, which is the correct, honest state today.
+ * `seller` is the only entry. It was retired by migration 0110, briefly
+ * restored by migration 0126, and is retired AGAIN by migration 0127 because
+ * the owner has confirmed a single-seller, own-inventory model: AJAY GENERAL
+ * is the only legal seller, and no independent seller may list or sell through
+ * the website. `isRetiredRole()` refuses it at sign-in, in middleware and in
+ * `requireUser()`, so a stale JWT can never reach a seller surface.
  *
  * `supplier` was never a `profiles.role` value: supplier applications were
  * anonymous submissions into their own tables and never created an account, so
- * there is no supplier role to refuse.
+ * there is no supplier role to refuse. Supplier records remain separate from
+ * seller identity (migration 0127 keeps that separation).
  */
-export const RETIRED_ROLES = [] as const;
+export const RETIRED_ROLES = ['seller'] as const;
 export type RetiredRole = (typeof RETIRED_ROLES)[number];
 
 /** True when a database `profiles.role` is a retired, no-longer-supported value. */
@@ -58,8 +52,7 @@ export function isSupportedRole(role: string | null | undefined): role is UserRo
     role === 'admin' ||
     role === 'staff' ||
     role === 'salesman' ||
-    role === 'retailer' ||
-    role === 'seller'
+    role === 'retailer'
   );
 }
 
@@ -69,7 +62,6 @@ export const ROLE_HOME: Record<UserRole, string> = {
   staff: '/staff/dashboard',
   salesman: '/salesman/dashboard',
   retailer: '/retailer/home',
-  seller: '/seller/dashboard',
 };
 
 /**
@@ -81,31 +73,29 @@ export const ROLE_ROUTE_PREFIXES: { prefix: string; roles: UserRole[] }[] = [
   { prefix: '/staff', roles: ['staff', 'admin', 'super_admin'] },
   { prefix: '/salesman', roles: ['salesman', 'admin', 'super_admin'] },
   { prefix: '/retailer', roles: ['retailer'] },
-  // A seller's own workspace. Scoped by seller_members in RLS, so this prefix
-  // admits a seller to the WORKSPACE, never to another seller's data.
-  { prefix: '/seller', roles: ['seller'] },
 ];
 
 /**
  * Path prefixes that must NEVER resolve to a live page.
  *
- * `/seller` was here while the single-seller model was in force; migration 0126
- * restored the marketplace and the workspace, so it is now a supported route.
- * What remains: the public self-registration funnels (a seller account comes
- * only from a Super Admin invitation) and the supplier/offer consoles that have
- * no page. Listing them means a stale bookmark answers cleanly instead of
- * erroring, and a test can assert they stay gone.
+ * The seller workspace (`/seller/*`) and seller administration
+ * (`/admin/sellers`) belonged to the multi-seller marketplace that migration
+ * 0126 restored and migration 0127 reverses. They stay listed so a stale
+ * bookmark answers with a clean 404 instead of implying a seller channel
+ * exists, and so a test can assert they stay gone.
+ *
+ * Public self-registration funnels also stay closed: AJAY GENERAL is the only
+ * seller and it is not created by any signup page.
  */
 export const RETIRED_ROUTE_PREFIXES = [
-  // Public self-registration funnels stay closed. A seller account is created
-  // only by a Super Admin invitation, never by a signup page.
+  // Public self-registration funnels stay closed. There is no seller signup:
+  // AJAY GENERAL is the only seller and no independent seller account exists.
   '/register-seller',
   '/register-supplier',
-  // Marketplace administration that no longer has a page. These are listed so a
-  // stale bookmark, an old email link or a remembered URL answers with a clean
-  // "not available" instead of a stack trace, and so a test can assert that the
-  // routes stay gone.
-  // Seller administration is live again (0126); the supplier programme is not.
+  // The multi-seller seller workspace and its admin surface have no page.
+  '/seller',
+  '/admin/sellers',
+  // Marketplace administration that never had a page.
   '/admin/suppliers',
   '/admin/offers',
   '/admin/marketplace-launch',
@@ -133,5 +123,4 @@ export const ROLE_LABELS: Record<UserRole, string> = {
   staff: 'Staff',
   salesman: 'Salesman',
   retailer: 'Retailer',
-  seller: 'Seller',
 };

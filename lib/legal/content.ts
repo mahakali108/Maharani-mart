@@ -54,7 +54,7 @@ export const POLICY_CONTENT: Record<string, PolicyContent> = {
       {
         title: 'How we resolve it',
         paragraphs: [
-          'After checking the complaint we will offer the remedy that fits the problem: replacement, collection of the goods with a refund, or a price adjustment. Every product here is sold by an independent seller named on the order, so the complaint is handled with the seller of the goods that caused it and followed up to a conclusion; see the Marketplace Disclaimer.',
+          'After checking the complaint we will offer the remedy that fits the problem: replacement, collection of the goods with a refund, or a price adjustment. Every order on this website is sold by AJAY GENERAL (proprietorship), which trades under the brand Maharani Traders, so the complaint is handled by us directly and followed up to a conclusion; see the Marketplace Disclaimer.',
           'Please keep the product, its packaging and the invoice until the complaint is closed. Do not use or resell a product you believe is unsafe or not genuine.',
           'Opened or used cosmetics and personal-care products are not accepted back for a change of mind, for hygiene reasons. This does not apply where the product is defective, damaged, wrong, expired or not genuine.',
         ],
@@ -68,21 +68,20 @@ export const POLICY_CONTENT: Record<string, PolicyContent> = {
   },
 
   'seller-agreement': {
-    intro: 'This page explains the agreement a seller accepts before selling here, and why it is not a signup you can complete. It is shown for transparency, not as terms the public can accept.',
+    intro: 'This page explains why there is no seller agreement to accept: Maha Bazar by Maharani is a single-seller store and AJAY GENERAL (proprietorship), trading as Maharani Traders, is the only seller. It is shown for transparency, not as terms the public can accept.',
     sections: [
       {
         title: 'There is no public seller programme',
         paragraphs: [
-          'Maha Bazar by Maharani is a marketplace, and each seller on it is an independent, separately verified business. That does not mean anyone can sign up: seller accounts are created only by invitation from the platform.',
-          'Because a seller cannot register itself, there is no seller application and no seller agreement offered to the public through this website.',
+          'Maha Bazar by Maharani is not a marketplace. AJAY GENERAL (proprietorship) buys, owns and stocks the goods and is the only seller — there are no independent sellers, no seller dashboard, no seller offers and no seller signup of any kind.',
+          'Because there is no seller programme, a seller cannot register itself, there is no seller application, and no seller agreement is offered to the public through this website.',
         ],
       },
       {
-        title: 'What a seller accepts before trading',
+        title: 'No independent seller can list or sell',
         paragraphs: [
-          'An invited seller’s owner must accept the current Seller Agreement before any of its offers can be published, and the platform will not publish an offer otherwise.',
-          'The seller must also complete its own evidence review covering business identity, registered address, contact details, product-source evidence and settlement arrangements. A seller that has not completed that review cannot list or sell anything, and the platform’s systems refuse its offers and its order lines.',
-          'The duties a seller carries are described where they apply: the Marketplace Disclaimer explains who sells and who operates the platform, the Product Authenticity and Safety Policy explains what a seller promises about its goods, and the Grievance Redressal Policy explains how a complaint is handled.',
+          'No independent seller may list products or receive customer orders through this website. Supplier records are kept separate: suppliers sell goods to AJAY GENERAL, they do not sell through the website.',
+          'There are no seller commissions, listing fees or selling fees, and no split-seller checkout: every order is AJAY GENERAL’s own sale.',
         ],
       },
       {
@@ -92,7 +91,7 @@ export const POLICY_CONTENT: Record<string, PolicyContent> = {
         ],
       },
     ],
-    related: ['marketplace-disclaimer', 'product-safety', 'grievance', 'suspension-termination'],
+    related: ['marketplace-disclaimer', 'product-safety', 'grievance'],
   },
 
   'retailer-terms': {
@@ -142,43 +141,35 @@ export const POLICY_CONTENT: Record<string, PolicyContent> = {
   },
 
   'marketplace-disclaimer': {
-    intro: 'Maha Bazar by Maharani is a marketplace. Several independent sellers trade here, each responsible for its own goods. This page explains who sells, who operates the platform, and who you pay.',
+    intro: 'Maha Bazar by Maharani is the customer-facing store of AJAY GENERAL (proprietorship), which trades under the brand Maharani Traders. AJAY GENERAL is the only seller: it buys, owns and stocks the goods and is the seller and invoice issuer for every order. There is no marketplace and no independent seller.',
     sections: [
       {
-        title: 'Several independent sellers, one platform',
+        title: 'The only seller',
         paragraphs: [
-          'Each product on this website is sold by the seller named against it. A seller is an independent business. It is not a branch, agent or employee of Maha Bazar by Maharani, and being listed here does not make it or its business associated with the platform beyond the listing itself.',
-          'Maha Bazar by Maharani is the separate customer-facing platform identity. It is not the seller, stockist or product owner of the goods.',
-          'An order can contain goods from more than one seller. Where it does, each part of the order is that seller’s own sale, and the seller named against each line is responsible for that line.',
+          'AJAY GENERAL (proprietorship) purchases cosmetics and non-food FMCG goods from suppliers, owns and stocks them, and sells them through this website. AJAY GENERAL is the legal seller and invoice issuer for every order.',
+          'Suppliers sell goods TO AJAY GENERAL. They are vendors, not sellers on this website, and supplier records are kept separate from seller identity.',
         ],
       },
       {
-        title: 'How a seller is allowed to trade here',
+        title: 'No independent sellers',
         paragraphs: [
-          'A seller may list and sell only after the platform has reviewed that seller’s own business identity, address, contact details, product-source evidence and settlement arrangements, and approved them.',
-          'Every product must separately hold its own approved compliance review before it can be sold. One seller’s approval never covers another seller’s goods, and one product’s approval never covers another product.',
-          'A seller cannot register itself. Seller accounts are created only by invitation from the platform, and a seller cannot approve itself or another seller.',
-        ],
-      },
-      {
-        title: 'What the platform does, and what the seller does',
-        paragraphs: [
-          'Maha Bazar by Maharani provides the website, the catalogue, the shopping interface and the order-request facility. It does not purchase or own product inventory and does not independently sell products.',
-          'The seller of the goods is responsible for its own stock, product accuracy, accepting or rejecting an order, packing, delivery, fulfilment, refunds and the seller obligations that apply to the goods it sells.',
+          'There is no seller registration, no seller dashboard, no seller offers and no marketplace. No independent seller may list products or receive customer orders through this website.',
+          'There are no seller commissions, listing fees or selling fees, and no split-seller checkout: every order is AJAY GENERAL’s own sale, and AJAY GENERAL issues every invoice.',
         ],
       },
       {
         title: 'Paying for an order',
         paragraphs: [
-          'Payment is made directly to the seller of the goods, not to Maha Bazar. No payment gateway operates on this website and Maha Bazar does not collect, hold or settle buyer payments.',
-          'Any amount remaining after any Coins you have are applied is collected on delivery of the goods by the seller supplying them.',
+          'Payment is made directly to AJAY GENERAL. No payment gateway operates on this website and Maha Bazar by Maharani does not collect, hold or settle buyer payments. Eligible orders may be placed Cash on Delivery.',
+          'Any amount remaining after any Coins you have applied is collected on delivery of the goods.',
         ],
       },
       {
         title: 'What we do not do',
         paragraphs: [
           'We do not manufacture any product sold here. We do not make any health, medical or treatment claim for any product. Always read the label on the pack before using or reselling a product.',
-          'This page does not limit any liability that the law places on a seller, and it does not limit your right to complain to us about any order placed on this website.',
+          'Food products are not sold on this website.',
+          'This page does not limit any liability that the law places on the seller, and it does not limit your right to complain to us about any order placed on this website.',
         ],
       },
     ],

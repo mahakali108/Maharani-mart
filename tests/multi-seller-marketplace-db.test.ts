@@ -44,7 +44,10 @@ let db: Db;
 let superAdminId: string;
 
 beforeAll(async () => {
-  db = await createMigratedDb();
+  // Apply migrations only through 0126 — 0127 reverses 0126, so this suite
+  // tests the multi-seller migration in isolation from the single-seller
+  // reversal that follows it.
+  db = await createMigratedDb({ lastMigration: '0126_restore_multi_seller_marketplace.sql' });
   superAdminId = await createUser(db, 'super_admin');
 }, 300_000);
 
