@@ -11,6 +11,10 @@ deployment promoted.
 > measured on and the time it was measured. Numbers measured on one commit are
 > never presented as results for another. Re-runs after a documentation-only
 > commit are recorded in the PR conversation.
+>
+> This document is itself carried by a later **Markdown-only** commit; the CI run
+> for that commit is linked from the PR and changes no test outcome, because the
+> test, typecheck, lint and build inputs are identical to `93cf1ef`.
 
 ---
 
@@ -18,25 +22,28 @@ deployment promoted.
 
 | Ref | SHA |
 |---|---|
-| PR HEAD (branch tip, local = `origin`) | `8179deec9b14ee9247f48526346f1a3bf0bdb363` |
+| PR HEAD (branch tip, local = `origin`) | `93cf1ef228a94b3fb8940f4f5f06aedfde4b3c5b` |
 | Base `main` | `fff8096e72139963bf02f5e379254ae3d56f2d74` |
 | Merge-base | `fff8096e72139963bf02f5e379254ae3d56f2d74` (branch is a straight fast-forward of `main`) |
-| Ancestry check | `git merge-base --is-ancestor c09ae4f HEAD` → **exit 0** (yes): `c09ae4f5e3b9200f38814cfbd6f9514669c15fd1` *is* an ancestor of `8179dee…` |
-| Commit order | `fff8096` (base) → `c09ae4f` (feature) → `8179dee` (report) |
+| Ancestry check | `git merge-base --is-ancestor c09ae4f HEAD` → **exit 0** (yes): `c09ae4f5e3b9200f38814cfbd6f9514669c15fd1` *is* an ancestor of `93cf1ef…` |
+| Commit order | `fff8096` (base) → `c09ae4f` (feature) → `8179dee` (report) → `93cf1ef` (matrices + reconciliation) |
 
 Working-tree note: the sandbox workspace was restored without `node_modules` and
 without the two local commits, so the tree was verified byte-identical to
 `8179dee` (`git diff --cached --stat 8179dee` empty) before fast-forwarding the
 branch to it. No content was lost or rewritten.
 
-## 2. Local verification — measured on `8179dee`
+## 2. Local verification — measured on `93cf1ef`
 
 | Check | Command | Result | UTC window |
 |---|---|---|---|
-| Full test suite | `npx vitest run` | **291 / 291 files, 4256 / 4256 tests, exit 0** | `17:22:14Z` → `17:33:06Z` |
-| Typecheck | `npx tsc --noEmit` | **exit 0** | `17:22:21Z` → `17:23:07Z` |
-| Lint | `npx eslint .` | **0 problems, exit 0** | `17:23:09Z` → `17:24:23Z` |
-| Production build | `npx next build` | **exit 0**, `/admin/accounts`, `/ca/reports`, `/api/ca/reports/[report]` present | `17:24:25Z` → `17:26:05Z` |
+| Full test suite | `npx vitest run` | **291 / 291 files, 4256 / 4256 tests, exit 0** | `17:37:27Z` → `17:48:18Z` |
+| Typecheck | `npx tsc --noEmit` | **exit 0** | `17:37:33Z` → `17:38:29Z` |
+| Lint | `npx eslint .` | **0 problems, exit 0** | `17:38:31Z` → `17:39:49Z` |
+| Production build | `npx next build` | **exit 0**, `/admin/accounts`, `/ca/reports`, `/api/ca/reports/[report]` present | `17:39:51Z` → `17:41:39Z` |
+
+The identical suite/lint/build also passed on the parent commit `8179dee`
+(`17:22:14Z`–`17:33:06Z`, 291/4256); `93cf1ef` changes Markdown only.
 
 `npm install` was required first because the restored sandbox had no
 `node_modules`; it rewrites `package-lock.json` locally (peer-dependency
@@ -53,14 +60,17 @@ Focused evidence sets (same commit, run in the suite above):
 | `tests/migration-catalog-invariants.test.ts` | 14 |
 | `tests/migration-rehearsal-0103-to-0117-db.test.ts` + `tests/migration-validation-0103-to-0109-db.test.ts` | 5 |
 
-## 3. GitHub Actions for `8179dee`
+## 3. GitHub Actions for `93cf1ef`
 
 | Check | Conclusion | Started | Finished | URL |
 |---|---|---|---|---|
-| **Web checks (typecheck, lint, tests, build)** — workflow “Web CI”, run **#216** | **success** | `2026-12-08T10:14:13Z` (run created `10:14:11Z`) | `2026-12-08T10:19:31Z` (run updated `10:19:32Z`) | https://github.com/mahakali108/Maharani-mart/actions/runs/48037585696 |
-| Commit status `Vercel` | success | `10:14:39Z` | — | https://vercel.com/mahakali108s-projects/maharanitraders/8z7pnLxFdbD4zZWcaCSNDJMHE8Ve |
-| `Vercel Preview Comments` | success | `10:14:39Z` | `10:14:39Z` | — |
-| `Supabase Preview` | **skipped** (no branching on this project) | `10:14:07Z` | `10:14:07Z` | dashboard branches page |
+| **Web checks (typecheck, lint, tests, build)** — workflow “Web CI”, run **#217** | **success** | `2026-12-08T17:37:32Z` (run created `17:37:30Z`) | `2026-12-08T17:43:24Z` | https://github.com/mahakali108/Maharani-mart/actions/runs/48120520713 |
+| Commit status `Vercel` | success | `17:37:58Z` | — | https://vercel.com/mahakali108s-projects/maharanitraders/Ktt9H93eiBXjA2GLNja4Z2bYfWHG |
+| `Vercel Preview Comments` | success | `17:37:58Z` | `17:37:58Z` | — |
+| `Supabase Preview` | **skipped** (no branching on this project) | `17:37:24Z` | `17:37:24Z` | dashboard branches page |
+
+The previous HEAD `8179dee` passed the same job as run **#216**
+(`10:14:11Z`–`10:19:32Z`, https://github.com/mahakali108/Maharani-mart/actions/runs/48037585696).
 
 No Android workflow was triggered for this branch; nothing about Android is
 claimed.
@@ -69,11 +79,15 @@ claimed.
 
 | | Preview | Production |
 |---|---|---|
-| Deployment | `dpl_8z7pnLxFdbD4zZWcaCSNDJMHE8Ve` | `dpl_Hd825JnELgPm3mq6F5oFEXcuraoz` |
-| Commit | **`8179dee` (this PR HEAD)** | **`fff8096` (`main`)** |
+| Deployment | `dpl_Ktt9H93eiBXjA2GLNja4Z2bYfWHG` | `dpl_Hd825JnELgPm3mq6F5oFEXcuraoz` |
+| Commit | **`93cf1ef` (this PR HEAD)** | **`fff8096` (`main`)** |
 | Environment | `preview` (target `null`), PR **#155** | `production`, `PROMOTED` |
-| State | READY (`10:14:38Z`) | READY (`09:11:03Z`), created `09:08:16Z` |
-| URL | `maharanitraders-d3q91emvz-mahakali108s-projects.vercel.app` (+ branch alias `maharanitraders-git-arena-b0a314f0-…`) | production domain |
+| State | READY (`17:37:57.9Z`), build started `17:37:27.2Z` | READY (`09:11:03Z`), created `09:08:16Z` |
+| URL | `maharanitraders-qlpxstkvr-mahakali108s-projects.vercel.app` (+ branch alias `maharanitraders-git-arena-b0a314f0-…`) | production domain |
+
+The previous HEAD `8179dee` had its own preview `dpl_8z7pnLxFdbD4zZWcaCSNDJMHE8Ve`
+(`10:14:08Z` created, `10:14:38Z` ready). Every preview tracks its commit; none
+of them is production.
 
 The latest preview **does** correspond to the current HEAD. Production is
 **not** this branch and was not redeployed by this PR; the most recent
