@@ -163,14 +163,20 @@ self-action, refuses Super Admin targets, and is independently enforced by the
 
 Nothing below has been executed. Each step needs the owner's explicit approval.
 
-1. **Take a Supabase backup / confirm recovery point** (Free plan: daily backups;
-   verify what is retained before changing anything).
+1. **Confirm a recovery point** before changing anything. No backup or PITR
+   evidence is available to an automated inspection of this project, so treat
+   recovery as **unverified** until the owner confirms it in the dashboard
+   (`docs/supabase/REMOTE_MIGRATION_STATUS_2026-12-08.md` §5).
 2. **Apply the pending migrations 0123 → 0127** first. Production's migration
    history stops at 0122 (see
    `docs/supabase/REMOTE_MIGRATION_STATUS_2026-12-08.md`), so 0128/0129 must not
    be applied before them.
 3. **Apply 0128** (`business_admin_and_ca_roles`) and **0129**
-   (`account_invitations_and_ca_reporting`) in a separate change window.
+   (`account_invitations_and_ca_reporting`) in the same uninterrupted sequence.
+   Read the **blocking migration risks** first — 0127's checkout section
+   currently no-ops after 0126, and this database already carries part of 0127
+   out-of-band:
+   `docs/supabase/REMOTE_MIGRATION_STATUS_2026-12-08.md` §4.
 4. **Confirm the existing Super Admin** (Ayush Kumar) is the only `super_admin`
    and can sign in.
 5. **Invite the Business Admin** for Ajay Kumar — only with the real address the
