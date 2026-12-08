@@ -114,7 +114,7 @@ describe('migration 0110 — seller/supplier capability retirement', () => {
   }, 300_000);
 
   it('preserves every historical table, including the 0109 dependency contract', async () => {
-    const db = await createMigratedDb();
+    const db = await createMigratedDb({ lastMigration: '0110_retire_seller_supplier_marketplace.sql' });
     const { rows } = await db.query<{ name: string; oid: string | null }>(
       `select name, to_regclass('public.' || name)::text as oid
          from unnest($1::text[]) as name`,
@@ -133,7 +133,7 @@ describe('migration 0110 — seller/supplier capability retirement', () => {
   }, 300_000);
 
   it('keeps grns.supplier_reference — purchase provenance is historical data', async () => {
-    const db = await createMigratedDb();
+    const db = await createMigratedDb({ lastMigration: '0110_retire_seller_supplier_marketplace.sql' });
     const { rows: col } = await db.query<{ count: string }>(
       `select count(*)::text as count
          from information_schema.columns
@@ -143,7 +143,7 @@ describe('migration 0110 — seller/supplier capability retirement', () => {
   }, 300_000);
 
   it('deactivates every seller-role profile without deleting it', async () => {
-    const db = await createMigratedDb();
+    const db = await createMigratedDb({ lastMigration: '0110_retire_seller_supplier_marketplace.sql' });
     const { rows: active } = await db.query<{ count: string }>(
       `select count(*)::text as count from public.profiles where role::text = 'seller' and is_active = true`,
     );
@@ -173,7 +173,7 @@ describe('migration 0110 — seller/supplier capability retirement', () => {
   });
 
   it('is idempotent: a second application is a clean no-op', async () => {
-    const db = await createMigratedDb();
+    const db = await createMigratedDb({ lastMigration: '0110_retire_seller_supplier_marketplace.sql' });
     await db.exec(readFileSync(join('supabase', 'migrations', MIGRATION), 'utf8'));
     const { rows } = await db.query<{ anon: boolean; authn: boolean }>(
       `select has_function_privilege('anon', p.oid, 'EXECUTE') as anon,
@@ -236,7 +236,7 @@ describe('migration 0110 — seller/supplier capability retirement', () => {
   }, 300_000);
 
   it('has a review-only rollback that restores the revoked grants', async () => {
-    const db = await createMigratedDb();
+    const db = await createMigratedDb({ lastMigration: '0110_retire_seller_supplier_marketplace.sql' });
     const rollbackPath = join('supabase', 'rollbacks', '0110_retire_seller_supplier_marketplace.down.sql');
     const rollbackSrc = readFileSync(rollbackPath, 'utf8');
     expect(rollbackSrc).toContain('NOT applied anywhere');
