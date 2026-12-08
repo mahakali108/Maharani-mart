@@ -32,7 +32,19 @@ export const ASSIGNABLE_ROLES: readonly ManagedRole[] = [
   'staff',
   'salesman',
   'retailer',
-  'seller',
+  // NOT assignable from this dropdown, on purpose:
+  //   * 'seller'              — retired by 0110/0127. The enum label survives
+  //                             (see lib/auth/roles.ts RETIRED_ROLES), but no
+  //                             seller workspace exists, so assigning it would
+  //                             create an account that can sign in and reach
+  //                             nothing. It is not offered.
+  //   * 'business_admin' and 'chartered_accountant' (0128) — invitation-only.
+  //                             They are created through /admin/accounts →
+  //                             create_account_invite(), which binds the role
+  //                             to a one-time, expiring, audited invitation for
+  //                             a specific address. A free-text role dropdown
+  //                             must never be the path to either, exactly like
+  //                             'super_admin' below.
 ] as const;
 
 export function isAssignableRole(value: unknown): value is ManagedRole {

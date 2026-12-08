@@ -11,7 +11,14 @@
  *   npx supabase gen types typescript --project-id <ref> > types/database.types.ts
  */
 
-export type UserRoleEnum = 'super_admin' | 'admin' | 'staff' | 'salesman' | 'retailer';
+export type UserRoleEnum =
+  | 'super_admin'
+  | 'admin'
+  | 'staff'
+  | 'salesman'
+  | 'business_admin'
+  | 'chartered_accountant'
+  | 'retailer';
 export type RetailerStatusEnum = 'pending_approval' | 'active' | 'suspended';
 export type NotificationChannelEnum = 'whatsapp' | 'sms' | 'push' | 'in_app';
 export type NotificationStatusEnum = 'queued' | 'sent' | 'delivered' | 'failed';

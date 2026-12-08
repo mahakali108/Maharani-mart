@@ -9,7 +9,7 @@
       "short_label": "Terms",
       "eyebrow": "Legal policies",
       "title": "Terms and Conditions",
-      "intro": "These terms cover Maharani Traders\u2019 current own-stock wholesale and retail sales.",
+      "intro": "These terms cover Maharani Traders’ current own-stock wholesale and retail sales.",
       "meta_description": "The basic rules for using the website, placing orders and paying.",
       "version": "1.0",
       "effective_date": "2026-11-04",
@@ -297,7 +297,7 @@
           "bullets": [
             "Damaged in transit or leaking.",
             "Wrong product, wrong variant or wrong quantity.",
-            "Expired, or past its \u201cuse before\u201d date when delivered.",
+            "Expired, or past its “use before” date when delivered.",
             "Seal broken, label missing or label does not match the listing.",
             "Suspected counterfeit or not genuine."
           ]
@@ -305,7 +305,7 @@
         {
           "heading": "How we resolve it",
           "body": [
-            "After checking the complaint we will offer the remedy that fits the problem: replacement, collection of the goods with a refund, or a price adjustment. Every product here is sold by an independent seller named on the order, so the complaint is handled with the seller of the goods that caused it and followed up to a conclusion; see the Marketplace Disclaimer.",
+            "After checking the complaint we will offer the remedy that fits the problem: replacement, collection of the goods with a refund, or a price adjustment. Every order on this website is sold by AJAY GENERAL (proprietorship), which trades under the brand Maharani Traders, so the complaint is handled by us directly and followed up to a conclusion; see the Marketplace Disclaimer.",
             "Please keep the product, its packaging and the invoice until the complaint is closed. Do not use or resell a product you believe is unsafe or not genuine.",
             "Opened or used cosmetics and personal-care products are not accepted back for a change of mind, for hygiene reasons. This does not apply where the product is defective, damaged, wrong, expired or not genuine."
           ],
@@ -337,30 +337,32 @@
       "related_slugs": [
         "marketplace-disclaimer",
         "product-safety",
-        "grievance",
-        "suspension-termination"
+        "grievance"
       ],
       "is_system": true,
       "sections": [
         {
           "heading": "There is no public seller programme",
           "body": [
-            "Maha Bazar by Maharani is not a marketplace. AJAY GENERAL (proprietorship) buys, owns and stocks the goods and is the only seller - there are no independent sellers, no seller dashboard, no seller offers and no seller signup of any kind.",
+            "Maha Bazar by Maharani is not a marketplace. AJAY GENERAL (proprietorship) buys, owns and stocks the goods and is the only seller — there are no independent sellers, no seller dashboard, no seller offers and no seller signup of any kind.",
             "Because there is no seller programme, a seller cannot register itself, there is no seller application, and no seller agreement is offered to the public through this website."
-          ]
+          ],
+          "bullets": []
         },
         {
           "heading": "No independent seller can list or sell",
           "body": [
             "No independent seller may list products or receive customer orders through this website. Supplier records are kept separate: suppliers sell goods to AJAY GENERAL, they do not sell through the website.",
-            "There are no seller commissions, listing fees or selling fees, and no split-seller checkout: every order is AJAY GENERAL's own sale."
-          ]
+            "There are no seller commissions, listing fees or selling fees, and no split-seller checkout: every order is AJAY GENERAL’s own sale."
+          ],
+          "bullets": []
         },
         {
           "heading": "Historical seller records",
           "body": [
             "Records of any earlier seller arrangement are retained securely for audit and dispute handling. They do not create any ability to register as a seller, and they are never shown publicly."
-          ]
+          ],
+          "bullets": []
         }
       ],
       "owner_decisions": [],
@@ -420,7 +422,7 @@
           "bullets": [
             "Sell the goods in their original, unopened packs, with the label intact.",
             "Do not sell above the MRP printed on the pack.",
-            "Do not sell goods after the \u201cuse before\u201d or expiry date. Store goods as the label directs.",
+            "Do not sell goods after the “use before” or expiry date. Store goods as the label directs.",
             "If we tell you about a recall or a safety problem with a batch, stop selling it and follow our instructions."
           ]
         },
@@ -467,21 +469,24 @@
           "body": [
             "AJAY GENERAL (proprietorship) purchases cosmetics and non-food FMCG goods from suppliers, owns and stocks them, and sells them through this website. AJAY GENERAL is the legal seller and invoice issuer for every order.",
             "Suppliers sell goods TO AJAY GENERAL. They are vendors, not sellers on this website, and supplier records are kept separate from seller identity."
-          ]
+          ],
+          "bullets": []
         },
         {
           "heading": "No independent sellers",
           "body": [
             "There is no seller registration, no seller dashboard, no seller offers and no marketplace. No independent seller may list products or receive customer orders through this website.",
-            "There are no seller commissions, listing fees or selling fees, and no split-seller checkout: every order is AJAY GENERAL\u2019s own sale, and AJAY GENERAL issues every invoice."
-          ]
+            "There are no seller commissions, listing fees or selling fees, and no split-seller checkout: every order is AJAY GENERAL’s own sale, and AJAY GENERAL issues every invoice."
+          ],
+          "bullets": []
         },
         {
           "heading": "Paying for an order",
           "body": [
             "Payment is made directly to AJAY GENERAL. No payment gateway operates on this website and Maha Bazar by Maharani does not collect, hold or settle buyer payments. Eligible orders may be placed Cash on Delivery.",
             "Any amount remaining after any Coins you have applied is collected on delivery of the goods."
-          ]
+          ],
+          "bullets": []
         },
         {
           "heading": "What we do not do",
@@ -489,11 +494,12 @@
             "We do not manufacture any product sold here. We do not make any health, medical or treatment claim for any product. Always read the label on the pack before using or reselling a product.",
             "Food products are not sold on this website.",
             "This page does not limit any liability that the law places on the seller, and it does not limit your right to complain to us about any order placed on this website."
-          ]
+          ],
+          "bullets": []
         }
       ],
       "owner_decisions": [
-        "Confirm, once the platform operator is published, the exact legal description of the platform\u2019s role that the operator will stand behind. Until then no operator is named anywhere on this website."
+        "Confirm, once the platform operator is published, the exact legal description of the platform’s role that the operator will stand behind. Until then no operator is named anywhere on this website."
       ],
       "internal_notes": "Owner declaration dated 2026-12-05 confirms required records are on file and reports no pending owner issue. This is not document inspection or CA/legal validation. Keep review_status owner_review_pending until an authorized reviewer records evidence review and approval; do not request resubmission."
     },
@@ -642,15 +648,15 @@
         {
           "heading": "Order records and tax invoices are different documents",
           "body": [
-            "An order confirmation records an order request. A seller payment confirmation records the seller\u2019s own attestation that it received payment directly. Neither document is a tax invoice, a platform payment receipt, proof of GST registration, or an e-invoice acknowledgement.",
-            "The seller of each line is the intended invoice issuer for that line, and it is named on the order. Maha Bazar by Maharani is the separate platform identity and is not the seller, stockist or product owner. Each seller\u2019s registered address, GSTIN, invoice series and all mandatory particulars must be checked against that seller\u2019s own records before statutory invoice issuance is enabled \u2014 one seller\u2019s verified particulars are never used for another seller\u2019s supply.",
+            "An order confirmation records an order request. A seller payment confirmation records the seller’s own attestation that it received payment directly. Neither document is a tax invoice, a platform payment receipt, proof of GST registration, or an e-invoice acknowledgement.",
+            "The seller of each line is the intended invoice issuer for that line, and it is named on the order. Maha Bazar by Maharani is the separate platform identity and is not the seller, stockist or product owner. Each seller’s registered address, GSTIN, invoice series and all mandatory particulars must be checked against that seller’s own records before statutory invoice issuance is enabled — one seller’s verified particulars are never used for another seller’s supply.",
             "The platform has no GSTN or e-invoice/IRP integration. It does not generate an IRN, e-invoice QR code, or acknowledgement."
           ],
           "bullets": []
         }
       ],
       "owner_decisions": [
-        "Owner declaration dated 5 December 2026: AJAY GENERAL\u2019s GST registration, registered details and invoice numbering records are on file. Do not request resubmission; inspect the available records and separately record documentary verification.",
+        "Owner declaration dated 5 December 2026: AJAY GENERAL’s GST registration, registered details and invoice numbering records are on file. Do not request resubmission; inspect the available records and separately record documentary verification.",
         "Owner declaration: product-wise HSN/GST records and CA/legal documents are on file. A qualified CA must inspect the written SKU/category schedule and record its conclusion; a database field or reference string is not the opinion.",
         "Owner declaration: TCS-related documents/decision are on file. A qualified CA must inspect the actual written determination and record applicability or non-applicability, rate/effective date and collection/reporting responsibility. This policy makes no TCS conclusion; direct customer payment alone is not determinative.",
         "Legal review of these policy terms before any Super Admin publishes them. The owner reports relevant legal documents are on file; no resubmission request is made."
@@ -713,7 +719,7 @@
       "eyebrow": "Legal policies",
       "title": "Prohibited and Restricted Products Policy",
       "intro": "This website is for cosmetics, personal-care and non-food FMCG goods only. The following may never be listed, whether by us or by a seller.",
-      "meta_description": "What may never be listed here \u2014 including all food products.",
+      "meta_description": "What may never be listed here — including all food products.",
       "version": "1.0",
       "effective_date": "2026-11-14",
       "sort_order": 130,
@@ -735,9 +741,9 @@
             "Food and drink of any kind, including packaged food, snacks, beverages, baby food, edible oils, spices, confectionery, pan masala and health or nutrition supplements.",
             "Medicines and drugs, including anything that needs a prescription, and products that claim to prevent, treat or cure a disease.",
             "Tobacco, nicotine, e-cigarettes, alcohol and intoxicants.",
-            "Counterfeit, replica, smuggled or stolen goods, and goods sold without the brand owner\u2019s authority where that is required.",
+            "Counterfeit, replica, smuggled or stolen goods, and goods sold without the brand owner’s authority where that is required.",
             "Cosmetics that are not made by a licensed manufacturer or not lawfully imported, or that contain an ingredient that is not permitted.",
-            "Expired, recalled, tampered, re-labelled, repacked or tester/\u201cnot for sale\u201d goods.",
+            "Expired, recalled, tampered, re-labelled, repacked or tester/“not for sale” goods.",
             "Goods without the label declarations required by law, or with an altered MRP.",
             "Hazardous, flammable or dangerous goods that cannot be carried safely, and any goods whose sale is prohibited by law."
           ]
@@ -800,7 +806,7 @@
           "body": [
             "We acknowledge the complaint, check it, and where it appears valid we remove or disable the listing while we investigate. AJAY GENERAL (AJAY KUMAR) is the seller of the goods; Maha Bazar by Maharani is the separate platform identity. There is no third-party seller to notify. The complaint route and evidence handling must follow the approved seller/platform process.",
             "If our own records show the goods are genuine and lawfully sold, the listing may be restored and we will tell you why. A listing that cannot be substantiated stays withdrawn.",
-            "We keep a record of each complaint and its outcome. Complaints that are knowingly false may be rejected and may lead to restriction of the complainant\u2019s account."
+            "We keep a record of each complaint and its outcome. Complaints that are knowingly false may be rejected and may lead to restriction of the complainant’s account."
           ],
           "bullets": []
         },
@@ -862,7 +868,7 @@
         {
           "heading": "Closing your own account",
           "body": [
-            "A retailer can ask for account closure from Account \u2192 Security in the app, or by contacting us. Open orders, returns and amounts due are settled first.",
+            "A retailer can ask for account closure from Account → Security in the app, or by contacting us. Open orders, returns and amounts due are settled first.",
             "After closure we delete or anonymise personal data that we no longer need, and keep only what the law requires us to keep, such as invoices and tax and accounting records, for the period the law requires. See the Privacy Policy."
           ],
           "bullets": []
@@ -885,7 +891,7 @@
       ],
       "owner_decisions": [
         "How a remaining Coins balance is paid out when an account is closed.",
-        "Whether disputes with sellers go to arbitration or to court, and the place \u2014 to be drafted by a lawyer."
+        "Whether disputes with sellers go to arbitration or to court, and the place — to be drafted by a lawyer."
       ],
       "internal_notes": "Owner declaration dated 2026-12-05 confirms required records are on file and reports no pending owner issue. This is not document inspection or CA/legal validation. Keep review_status owner_review_pending until an authorized reviewer records evidence review and approval; do not request resubmission."
     },
@@ -971,7 +977,7 @@
           "heading": "Coins",
           "body": [
             "Coins are a promotional discount we may grant on your account. They are not money, not a deposit, not a payment balance and not refundable money. They have no cash value, they cannot be bought, and they are never withdrawn, transferred or cashed out.",
-            "Coins are only ever granted as a promotion or as a correction \u2014 for example a goodwill adjustment, a refund for goods that were short or damaged at delivery, or a cancelled order on which Coins had been used. We never add Coins in exchange for a payment, and no amount of money paid anywhere can be converted into Coins.",
+            "Coins are only ever granted as a promotion or as a correction — for example a goodwill adjustment, a refund for goods that were short or damaged at delivery, or a cancelled order on which Coins had been used. We never add Coins in exchange for a payment, and no amount of money paid anywhere can be converted into Coins.",
             "At checkout the available Coins may be applied to the order automatically, and the amount applied is shown before you confirm. The rest is paid by Cash on Delivery directly to the seller, Ajay General.",
             "Maha Bazar does not collect, hold or settle payments. There is no payment gateway and no wallet on this website, and nothing you pay reaches Maha Bazar. You pay Ajay General directly, on delivery, and Maha Bazar only records that the seller confirmed receiving it.",
             "Every Coins entry appears in your account ledger with the amount, the date and the reason, so a balance can never change without a matching entry you can see. A Coins credit is never funded by money received, and no cash, UPI, bank-transfer or cheque payment can create or increase Coins.",
@@ -982,7 +988,7 @@
         {
           "heading": "Loyalty points",
           "body": [
-            "Loyalty points are added automatically when an order is delivered: 1 point for every full \u20b9100 of the order. If the order is later returned, the points for it are removed.",
+            "Loyalty points are added automatically when an order is delivered: 1 point for every full ₹100 of the order. If the order is later returned, the points for it are removed.",
             "Points are a record of your buying activity. They are not money, they have no cash value, they cannot be transferred, and at present they cannot be redeemed against an order. If a redemption scheme is introduced, its terms will be published here first.",
             "Points are only ever added by the system on a verified delivery, or adjusted by an Admin with a recorded reason."
           ],

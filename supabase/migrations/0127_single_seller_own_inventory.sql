@@ -524,8 +524,12 @@ $policies$;
 -- create_order_atomic_v2 — which this migration also neutralises in section 8.
 do $checkout_pack_only$
 declare
-  v_signature regprocedure :=
-    'public.create_order_atomic(uuid,uuid,uuid,text,text,jsonb,numeric,numeric,numeric,numeric,uuid,text,numeric,bigint,jsonb,boolean)'::regprocedure;
+  -- to_regprocedure(text) is the safe resolver. A direct ::regprocedure cast
+  -- raises "function does not exist" instead of returning null, so the
+  -- existence guard below could never run on a database that lacks the RPC.
+  v_signature regprocedure := to_regprocedure(
+    'public.create_order_atomic(uuid,uuid,uuid,text,text,jsonb,numeric,numeric,numeric,numeric,uuid,text,numeric,bigint,jsonb,boolean)'
+  );
   v_definition text;
   v_guard text := $guard$
   -- ---- PACK-ONLY GUARD (0127) ------------------------------------------------
@@ -569,6 +573,11 @@ $guard$;
   end if;
 $replacement$;
 begin
+  if v_signature is null then
+    raise notice '0127: create_order_atomic is not installed — pack-only guard skipped.';
+    return;
+  end if;
+
   v_definition := pg_get_functiondef(v_signature);
   if position(v_replacement in v_definition) > 0 then
     -- 0126's routing guard is present: replace it with the pack-only guard.
@@ -597,8 +606,11 @@ $checkout_pack_only$;
 -- this is a no-op.
 do $checkout_v2$
 declare
-  v_signature regprocedure :=
-    'public.create_order_atomic_v2(uuid,uuid,uuid,text,text,jsonb,numeric,numeric,numeric,numeric,uuid,text,numeric,bigint,jsonb,boolean)'::regprocedure;
+  -- See the note in section 7: resolve with to_regprocedure(text), never a
+  -- direct regprocedure cast, so "v2 is not installed" is a no-op notice.
+  v_signature regprocedure := to_regprocedure(
+    'public.create_order_atomic_v2(uuid,uuid,uuid,text,text,jsonb,numeric,numeric,numeric,numeric,uuid,text,numeric,bigint,jsonb,boolean)'
+  );
   v_definition text;
   v_guard text := $guard$
   -- ---- PACK-ONLY GUARD (0127 on v2) ------------------------------------------
@@ -613,7 +625,11 @@ declare
   end if;
 $guard$;
 begin
-  if to_regprocedure(v_signature) is null then
+  -- v_signature is already a regprocedure, so to_regprocedure(v_signature)
+  -- would not resolve (there is no to_regprocedure(regprocedure) overload) and
+  -- made this migration fail on PostgreSQL 17. It was resolved from text above,
+  -- so a plain null test is the correct guard.
+  if v_signature is null then
     raise notice '0127: create_order_atomic_v2 not installed — skipped.';
     return;
   end if;

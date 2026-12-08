@@ -23,14 +23,10 @@ const AUTHENTICATED_MAY_CALL = [
   'publish_legal_document_version',     // Super Admin (0098)
   'record_legal_acceptance',            // records the caller's own acceptance of the current version (0095/0098)
   'record_loyalty_points',              // Admin only; refuses ORDER_EARN (0094)
-  // 0110 removed these two because the marketplace was retired. 0126 restored
-  // the MULTI-SELLER marketplace, so both are callable by a signed-in session
-  // again — and both still enforce their own authorization in the body:
-  //   * record_marketplace_launch_approval — SUPER ADMIN only, and refuses to
-  //     enable third-party offers without TWO separate owner/CA references.
-  //   * seller_offer_gate_status — Admin or that seller's own member only.
-  'record_marketplace_launch_approval',
-  'seller_offer_gate_status',
+  // 0110 removed these two because the marketplace was retired; 0126 restored
+  // it and 0127 retired it again (single seller, own inventory), which revokes
+  // EXECUTE from every API role. They are therefore NOT in this list any more,
+  // and the migration-0127 test asserts the revocation explicitly.
   'set_sub_order_status',               // existing RPC; closing states are atomic (0097)
 ];
 const TABLES = ['delivery_completion_requests', 'legal_document_acceptances', 'legal_document_current_versions', 'marketplace_launch_approvals', 'order_item_legacy_stock_returns', 'return_request_events'];

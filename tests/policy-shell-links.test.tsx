@@ -48,21 +48,14 @@ describe('policy links in role-specific shells', () => {
   it('renders all seven links in the retailer footer', () => {
     expectPolicyFooter(renderToStaticMarkup(<RetailerShell fullName="Fixture" role="retailer" footerLinks={MANAGED_LINKS}>Content</RetailerShell>));
   });
-  it('renders the seller workspace shell without a private footer list', async () => {
-    // 0126 restored the multi-seller marketplace, so the seller workspace exists
-    // again. It has its OWN shell (a seller is not an admin, staff, salesman or
-    // retailer), and it carries no footer links at all — which is stricter than
-    // "renders only the managed links", and it means a seller shell can never
-    // keep a private list to drift.
-    const { existsSync, readFileSync } = await import('node:fs');
-    expect(existsSync('app/seller/layout.tsx')).toBe(true);
-    const shell = readFileSync('app/seller/layout.tsx', 'utf8');
-    expect(shell).not.toMatch(/footerLinks|href="\/legal\//);
-    // The seller nav is a fixed, closed set of four surfaces.
-    expect(shell).toMatch(/\/seller\/dashboard/);
-    expect(shell).toMatch(/\/seller\/offers/);
-    expect(shell).toMatch(/\/seller\/orders/);
-    expect(shell).toMatch(/\/seller\/profile/);
+  it('has no seller workspace shell at all, so no seller footer can drift', async () => {
+    // 0126 restored the multi-seller marketplace; 0127 retired it again for the
+    // single-seller model. There is no seller workspace, therefore no seller
+    // shell and no private footer list to drift. Only the four operational
+    // shells above exist.
+    const { existsSync } = await import('node:fs');
+    expect(existsSync('app/seller/layout.tsx')).toBe(false);
+    expect(existsSync('app/seller')).toBe(false);
   });
 
   it('renders exactly the managed links, so no shell keeps a private list', () => {

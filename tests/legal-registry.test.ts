@@ -46,15 +46,17 @@ describe('legal document registry', () => {
 
   it('keeps the seller agreement readable as a public explanation', () => {
     // The document key still exists (old links and historic acceptance records
-    // point at it), it explains the agreement a SELLER accepts rather than
-    // offering a signup, and it stays written for everyone rather than for
-    // sellers. Migration 0126 restored the marketplace, so the page must no
-    // longer pretend there is no seller arrangement at all.
+    // point at it), and it stays written for everyone rather than for sellers.
+    // Migration 0127 returned the business to a SINGLE seller, so the page
+    // explains why there is no seller agreement to accept rather than offering
+    // one.
     const doc = legalDocumentByKey('seller-agreement');
     expect(doc).toBeDefined();
     expect(doc!.audience).toBe('everyone');
     expect(doc!.summary).toMatch(/invitation-only|no public (seller )?(agreement|signup|programme)/i);
-    expect(POLICY_CONTENT['seller-agreement']!.intro).toMatch(/not (published|a signup)/i);
+    expect(POLICY_CONTENT['seller-agreement']!.intro).toMatch(
+      /not (published|a signup|as terms the public can accept)/i,
+    );
   });
 
   it('still contains no invented GSTIN or absolute claim in the starter wording', () => {
@@ -63,14 +65,18 @@ describe('legal document registry', () => {
     expect(all).not.toMatch(/100% (secure|safe|genuine|compliant)|fully compliant|guaranteed? delivery|bank-grade/i);
   });
 
-  it('keeps the no-food rule and states that seller accounts are invitation-only', () => {
+  it('keeps the no-food rule and states that no seller can register itself', () => {
     expect(JSON.stringify(POLICY_CONTENT['prohibited-products'])).toMatch(/Food and drink of any kind/);
-    // 0126 restored the marketplace, so a seller DOES exist and is invited — but
-    // a stranger still cannot register, and the public page must say both.
+    // 0127 retired the marketplace for the single-seller model: AJAY GENERAL is
+    // the only seller, so there is no seller programme and no seller signup of
+    // any kind. The public page must say exactly that.
     const agreement = JSON.stringify(POLICY_CONTENT['seller-agreement']);
-    expect(agreement).toMatch(/cannot register itself|no public seller programme/i);
-    expect(agreement).toMatch(/invitation/i);
-    // The retired single-seller claim must not come back.
-    expect(agreement).not.toMatch(/single-seller store/i);
+    expect(agreement).toMatch(/cannot register itself|no public seller programme|no seller signup/i);
+    expect(agreement).toMatch(/AJAY GENERAL/);
+    // Under 0127 the single-seller statement is the correct posture, not a
+    // retired claim: proving the seller identity is part of the public copy.
+    expect(agreement).toMatch(/single-seller store|only seller/i);
+    // No seller invitation/registration flow is described, because none exists.
+    expect(agreement).not.toMatch(/sellers? can (apply|register|be invited)/i);
   });
 });

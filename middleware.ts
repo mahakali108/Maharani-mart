@@ -26,7 +26,9 @@ interface AccessPeriodRow {
 // here (a protected prefix would redirect a stray visit to /login and imply the
 // workspace exists); it falls through to the retired-path check and then to
 // Next's 404 instead.
-const PROTECTED_PREFIXES = ['/admin', '/staff', '/salesman', '/retailer', '/pending-approval'];
+// `/ca` is the Chartered Accountant's read-only preparation-report surface
+// (migration 0128/0129). It is protected exactly like the operational areas.
+const PROTECTED_PREFIXES = ['/admin', '/staff', '/salesman', '/retailer', '/ca', '/pending-approval'];
 
 function isProtectedPath(pathname: string) {
   return PROTECTED_PREFIXES.some((p) => pathname === p || pathname.startsWith(p + '/'));
@@ -183,6 +185,10 @@ export async function middleware(request: NextRequest) {
       return redirectWithCookies(new URL(homeForRole(role), request.url), response);
     }
 
+    // Role-prefix check, INCLUDING the Business Admin operational allowlist
+    // (`isRoleAllowedForPath`). A Business Admin typing /admin/control-center,
+    // /admin/database-management or /admin/team by hand is redirected here, not
+    // rendered and then refused deeper in the tree.
     if (isProtectedPath(pathname) && pathname !== '/pending-approval' && !isRoleAllowedForPath(role, pathname)) {
       return redirectWithCookies(new URL('/unauthorized', request.url), response);
     }
