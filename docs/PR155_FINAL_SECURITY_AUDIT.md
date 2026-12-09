@@ -115,10 +115,11 @@ refuses price/cost/GST/HSN/SKU changes from a Business Admin session.
 
 ## 6. Residual risk and limitations (stated, not hidden)
 
-* The migration rehearsal runs on **PGlite (PostgreSQL compiled to WASM, PG16 lineage)**. Production
-  is **17.11**. The SQL uses no version-specific feature beyond `to_regprocedure`/`to_regclass`, but
-  the rehearsal is not a PG17 run. The 0126/0127 repair is therefore *rehearsed* on PG16 and
-  *reasoned* for PG17.
+* The **Vitest** suite runs on PGlite 0.2.x (PostgreSQL 16 lineage). The **migration chain**, separately,
+  has been replayed on **PostgreSQL 17.5** (PGlite 0.3.14): 18/18 checks, including the production-shaped
+  partial state, a guard-less body, a missing RPC, the 0129 rollback and a schema-rebuild fingerprint —
+  see `docs/PR155_PG17_REHEARSAL.md`. Production is 17.11, so the rehearsal is one patch level behind
+  production and still a rehearsal, not an application.
 * PGlite is single-connection: no true concurrent transaction test exists in this repo.
 * No production apply has happened, so every claim about "what production will look like after"
   is a prediction, not a measurement. Records are taken from the database as it is **today**.

@@ -103,9 +103,11 @@ re-running **0127 alone** is a byte-identical no-op, which the test asserts.
 | Full 0123→0129 chain | checkout single-seller by construction; application has exactly one writer | pass |
 | Application source | exactly one `rpc('create_order_atomic'…)` writer, no v2 call | pass |
 
-**Honest limit:** PGlite is PostgreSQL compiled to WASM on the PG16 lineage; production is 17.11. The
-SQL uses nothing PG17-specific beyond `to_regprocedure`/`to_regclass`, but this is a rehearsal, not a
-PG17 run.
+**Honest limit, now partly closed:** the Vitest harness is PostgreSQL 16 lineage, but the whole chain has
+additionally been replayed on **PostgreSQL 17.5** with 18/18 checks — clean install (125/125 files),
+production-shaped partial state, guard-less body, missing RPC, idempotency, 0129 rollback isolation and a
+schema-rebuild fingerprint. See `docs/PR155_PG17_REHEARSAL.md`. Production is 17.11: still one patch level
+ahead of the rehearsal, and still a rehearsal.
 
 ---
 

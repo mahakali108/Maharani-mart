@@ -90,23 +90,43 @@ because it decides where pricing authority sits.
 
 ---
 
-## 8. Android and PWA audit
+## 8. PWA and Android audit
 
-| Item | State | Evidence |
-| --- | --- | --- |
-| PWA manifest | present | `app/manifest.ts` |
-| Service worker | present, scope `/`, registered by `components/pwa/ServiceWorkerRegister.tsx`; the SW deliberately does **not** cache authenticated API responses | `public/sw.js` |
-| Icons / splash | present under `public/icons`, `public/apple-touch-icon.png` | colour audit test passes ("keeps red branding out of PWA, Android launcher and splash raster assets") |
-| Installability | routed manifest + HTTPS in production; **not** verified on a real device in this environment | — |
-| Offline behaviour | SW caches the shell only; checkout while offline is not supported by design | `public/sw.js` |
-| Native Android | Kotlin/Compose tree under `android/` — historical, **not** built, signed or released by CI (auto-triggers disabled 2026-10-25) | `.github/workflows/android-apk.yml` (manual dispatch only) |
-| Android CI for this PR | **never ran.** The workflow is `workflow_dispatch` only. No claim of an Android build is made. | workflow file |
-| App distribution board | `app/admin/app-distribution` + migration 0116 record release metadata | present |
+### 8.1 PWA — verified against a real production build (this session)
 
-**Conclusion:** the delivery channel is the **PWA**. Android is source-only and unverified; any
-statement that "the Android app works" would be unsupported.
+`npx next build` was run, then `next start` was served and every PWA asset was fetched over HTTP:
 
----
+| Check | Result |
+| --- | --- |
+| `GET /manifest.webmanifest` | **200**, `Content-Type: application/manifest+json` |
+| Manifest identity | `id: "/"`, `start_url: "/"`, `scope: "/"`, `display: "standalone"` |
+| Manifest branding | `name: "Maha Bazar by Maharani"`, `short_name: "Maha Bazar"`, `theme_color: #7900B8`, `background_color: #FFF0F8` (approved palette) |
+| Icons | `icon-192.png` (192×192, any), `icon-512.png` (512×512, any), `icon-maskable-512.png` (512×512, maskable), plus a 192 maskable entry; **PNG dimensions read from the files match the declared sizes** |
+| Apple touch icon | `apple-touch-icon.png` 180×180, served 200 |
+| Shortcuts | 2 manifest shortcuts present |
+| `GET /sw.js` | **200**, `application/javascript`, 6 649 bytes, `node --check` clean |
+| Service-worker scope | registered for `/` by `components/pwa/ServiceWorkerRegister.tsx` |
+| SW caching policy | navigations are network-first; `/api/*` and Supabase origins are **network-only** (never cached); only the offline shell is cached — authenticated HTML and user data are not stored |
+| `GET /` | 200 |
+| Without Supabase env vars | the app serves its deliberate "Setup required" page (503) instead of pretending to work — verified, and it is why the manifest check was re-run with test env values |
+
+**Not verified:** installation on a real Android Chrome or iOS Safari device, offline behaviour on a real
+network drop, and Lighthouse scoring. Those need a device/browser, which this environment does not have.
+
+### 8.2 Android — dispatched for real this time
+
+| Item | Result |
+| --- | --- |
+| Workflow | `.github/workflows/android-apk.yml` — `workflow_dispatch` only (auto-triggers disabled 2026-10-25 to stop spending Free-tier minutes) |
+| Dispatch | `gh workflow run android-apk.yml --ref arena/b0a314f0-maharani-mart` → **run #412 accepted and started** (2026-12-09T17:23:40Z) |
+| Jobs | "Android unit tests, lint, and debug APK", "Web typecheck, lint, tests, and build", "Production probe" (skipped by design) |
+| Result | **SUCCESS** — run #412, both jobs green: Android unit tests/lint/debug APK (9m35s) and the workflow's own Web typecheck/lint/tests/build job (7m51s); 2026-12-09T17:23:40Z → 17:33:19Z, head `133c01c` |
+| APK artefact | `maharani-traders-debug-apk`, **15,956,024 bytes (15.2 MB)**, debug-signed with Gradle's throwaway key; plus `android-visual-evidence` (7,325,605 B), `android-reports` (439,774 B) and `android-build-diagnostics` (2,453 B). Artefacts are **not downloaded, not signed for release and not distributed** by this PR. |
+
+**What the green run does and does not mean.** It proves the native Kotlin/Compose tree compiles, its unit
+tests and lint pass, and a debug APK is produced — on the same commit as the web build. It does **not**
+prove release signing, Play-store readiness, device installation, or parity with the PWA. The Kotlin tree
+is still **not** the delivery channel: the PWA is. No APK is distributed by this PR.
 
 ## 9. What a go-live smoke test must prove (not yet run)
 

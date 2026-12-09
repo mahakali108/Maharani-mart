@@ -60,10 +60,13 @@ documented bootstrap, or not at all.
 | --- | --- | --- |
 | Backend provider | Supabase only | repository configuration; no other provider is referenced |
 | Projects visible to this workspace | 2 — `Maharani-mart` (`fhrmsrumsraprvutrpeo`, PG **17.11.0.003**, `ap-south-1`, `ACTIVE_HEALTHY`, created 2026-08-05) and `maharanimaa` (`gbxhmffsbsfhdrfuwurx`, PG 17.6.1.155) | `list_projects` (read-only) |
-| Plan | **UNKNOWN** — the management API surface available here does not expose plan/subscription. The owner states it is **Free**. | not observable |
-| Compute add-ons / spend cap | **UNKNOWN** | not observable |
-| Daily backup retention | **UNKNOWN** | not observable |
-| Point-in-time recovery | **UNKNOWN** — PITR is a paid feature on Supabase; on Free it is expected to be unavailable, but this was **not** verified | not observable |
+| Plan | **Project plan not readable here** — the management API surface available in this workspace does not expose plan/subscription; the owner states **Free**. Supabase's published policy for Free is used below. | `get_project`, `list_projects` (read-only) |
+| Compute add-ons / spend cap | Not applicable on Free (no add-ons without a paid plan). The project has no add-ons configured as far as this environment can see. | not observable |
+| Daily backup retention | **None on Free.** Supabase documents daily backups as a Pro/Team/Enterprise feature (7 / 14 / up to 30 days). | [Supabase *Database Backups*](https://supabase.com/docs/guides/platform/backups) |
+| Downloadable backups | **No.** The Production Checklist states *"Database backups are not available for download for Free Plan projects."* | [Supabase Production Checklist](https://supabase.com/docs/guides/deployment/going-into-prod) |
+| Point-in-time recovery | **Not available on Free.** PITR is a paid add-on (~US$100/month per 7-day window) and also requires a paid plan. | Databases Backups guide |
+| Backups covering Storage files | **Never.** Database backups contain Storage *metadata*, not the file bytes, on any plan. | Databases Backups guide |
+| Automatic pause of idle free projects | Supabase may pause Free projects with low activity in a 7-day window; a paused project is restorable from the dashboard. This is a genuine go-live risk for a quiet shop. | Production Checklist |
 | Last successful backup / last restore test | **UNKNOWN — no record exists in this repository and no test restore has been performed** | — |
 | Project health | `ACTIVE_HEALTHY` at the time of this session | `get_project` |
 | Region / latency posture | `ap-south-1` (Mumbai) — appropriate for Bihar/Gaya users | `get_project` |
@@ -101,6 +104,10 @@ These are **published limits**, not measurements from this project; the plan its
 
 * No backup exists in this repository, and none was created by this PR.
 * No restore has ever been tested.
+* On the Free plan there is **no platform backup to fall back on** — a logical export
+  (`supabase db dump` / `pg_dump`) is the only recovery artefact that can exist. This is now recorded as
+  the D-08 requirement with a written, deliberately unexecuted procedure
+  (`docs/PR155_OWNER_DECISIONS_D07_D11.md`).
 * No account, invitation or Super Admin exists in production.
 * No PITR, backup retention or plan detail could be verified from this environment.
 * Nothing in this document should be read as a recovery guarantee.

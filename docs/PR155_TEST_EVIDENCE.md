@@ -71,14 +71,17 @@ changed. No test was deleted or weakened.
 | --- | --- |
 | Workflow | `Web CI` |
 | Runs on the earlier head `ffecae9` | #218 — success (2026-12-08 17:49:12Z → 17:57:06Z) |
-| Runs on this head | recorded in `docs/PR155_FINAL_HANDOVER.md` §CI (the run is triggered by the push of this commit) |
-| Android CI | **never runs automatically** — `android-apk.yml` is `workflow_dispatch` only since 2026-10-25. No claim of an Android build is made anywhere in this PR. |
+| Runs on `133c01c` | **#220 — success** (2026-12-09T17:06:47Z → 17:13:19Z) |
+| Android CI (`android-apk.yml`, manual dispatch) | **#412 — SUCCESS** on `133c01c` (2026-12-09T17:23:40Z → 17:33:19Z): Android unit tests + lint + debug APK (9m35s) **and** the workflow's own Web typecheck/lint/tests/build job (7m51s). Artefacts: `maharani-traders-debug-apk` 15,956,024 B, `android-visual-evidence`, `android-reports`, `android-build-diagnostics`. Auto-triggers remain disabled by design; this was an explicit dispatch. |
+| Migration rehearsal on PostgreSQL 17 | `scripts/pr155-pg17-rehearsal.mjs` — **18/18 checks** (see `docs/PR155_PG17_REHEARSAL.md`) |
 | `Supabase Preview` job | skipped (branching is not enabled on the project) |
 
 ## 6. What these gates do **not** prove
 
-1. **Not PostgreSQL 17.** PGlite is the WASM build on the PG16 lineage; production is 17.11. The SQL uses
-   nothing PG17-specific beyond `to_regprocedure`/`to_regclass`, but this is a rehearsal, not a PG17 run.
+1. **The Vitest suite is not PostgreSQL 17.** PGlite 0.2.x is the WASM build on the PG16 lineage.
+   **However, the migration chain itself has since been replayed on PostgreSQL 17.5** (PGlite 0.3.14) —
+   18/18 checks, see `docs/PR155_PG17_REHEARSAL.md`. The suite still runs on PG16 for everything else, and
+   production is 17.11, so even the PG17 rehearsal is one patch level behind production.
 2. **Not concurrency.** PGlite is single-connection. Idempotency keys, in-transaction stock movement and
    revalidation are proven structurally; a race at load is not.
 3. **Not production behaviour.** Nothing was applied to production, so no test observed the production

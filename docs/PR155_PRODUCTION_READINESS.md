@@ -28,8 +28,8 @@ what is **missing**. Nothing here claims production readiness.
 | BA product draft/approval | **Not built** | — | No workflow exists; owner decision D-07 |
 | CA report completeness | **Ready in code, pending CA sign-off** | `docs/PR155_CA_REPORT_COMPLETENESS.md` | HSN/GST rates, invoice series, TCS, place of supply — all CA decisions |
 | Business workflows (stock, purchases, concurrency, cancellation, refunds, low stock) | **Ready in code** | `docs/PR155_BUSINESS_WORKFLOW_AUDIT.md` | No live data; concurrency proven structurally, not under load |
-| Android / PWA | **PWA ready, Android not built** | `docs/PR155_BUSINESS_WORKFLOW_AUDIT.md` §6 | Android CI never ran for this PR (auto-triggers disabled) |
-| Supabase Free-plan fit | **Unknown in part** | `docs/PR155_SUPER_ADMIN_RECOVERY.md` | Plan limits and backup retention are not observable from this environment |
+| Android / PWA | **PWA verified; Android CI green (debug only)** | manifest + 4 icons + service worker served from a real production build; Android CI run #412 success (unit tests, lint, debug APK) | No device install, no release signing, no Play publication; Android is not the delivery channel |
+| Supabase Free-plan fit | **Published policy known, project plan unverified** | `docs/PR155_SUPER_ADMIN_RECOVERY.md` §3 | Free tier has **no** automated backups and **no** downloadable backups; PITR is paid-only. The project's own plan could not be read from this environment |
 | Recovery point | **Unknown / missing** | Same document | No verified backup or test restore; D-08 |
 
 ---
@@ -73,6 +73,7 @@ objects this PR's features depend on. Merging the branch changes the repository,
 * That migrations were applied.
 * That any account, invitation or role exists.
 * That GST/HSN/invoice/TCS configuration is correct or even present.
-* That Android CI passed — it never ran (auto-triggers disabled; manual dispatch only).
-* That Supabase backups exist or restore correctly.
+* That Android release artefacts are validated — a **debug** APK was built by run #412; nothing was signed
+  for release, installed on a device, or published.
+* That Supabase backups exist or restore correctly — on Free there are none to rely on.
 * That the Free plan is sufficient for production traffic.
