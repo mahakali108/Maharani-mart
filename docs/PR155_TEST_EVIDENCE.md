@@ -1,0 +1,103 @@
+# PR #155 — Test & Verification Evidence
+
+**Rule this document follows:** every number below was produced in *this* session on the HEAD named,
+and nothing is copied forward from an earlier run. Where a gate was not run, it says so.
+
+| Field | Value |
+| --- | --- |
+| Branch | `arena/b0a314f0-maharani-mart` |
+| Code HEAD under test | `@@HEAD@@` (`fix(migrations): locate the guard by scanning its code head, not a regex`) |
+| Parent | `ffecae929ec913564da1d0177b800386c89b4859` (docs-only on top of `93cf1ef`) |
+| Base | `fff8096e72139963bf02f5e379254ae3d56f2d74` (`main`) |
+| Environment | Node 22, Vitest 2.1.9, PGlite (PostgreSQL compiled to WASM), Next.js App Router |
+| Date (UTC) | 2026-12-08 |
+
+---
+
+## 1. Gate results on this HEAD
+
+| Gate | Command | Result | Log |
+| --- | --- | --- | --- |
+| Full test suite | `npx vitest run` | **@@FILES@@ / @@FILES@@ files, @@TESTS@@ / @@TESTS@@ tests, exit @@EXIT@@** (@@START@@ → @@END@@Z) | `/tmp/run-@@SHORT@@.log` |
+| Type check | `npx tsc --noEmit` | **exit 0** | `/tmp/tsc-@@SHORT@@.log` |
+| Lint | `npx eslint .` | **0 errors, 0 warnings** | `/tmp/lint-@@SHORT@@.log` |
+| Production build | `rm -rf .next && npx next build` | **@@BUILD@@** | `/tmp/build-@@SHORT@@.log` |
+| Preceding run (pre-typing-fix) | `npx vitest run` at `76c9d8e` | same tree except two `?.` in one test file; used only as a pre-check, not as evidence | `/tmp/run-76c9d8e.log` |
+
+> `76c9d8e` was amended into `@@HEAD@@` to fix two TypeScript strictness errors and one unused import in
+> the new test file. No production code changed in that amendment.
+
+## 2. What the suite is actually made of
+
+* ~290 Vitest files; **@@COUNT_DB@@** of them build a real migrated PostgreSQL in WASM (PGlite) by
+  replaying every file in `supabase/migrations`, then execute RLS policies, triggers and
+  `SECURITY DEFINER` functions instead of asserting on source text.
+* The rest are unit/contract tests over Server Actions, API handlers, permissions, i18n, design tokens,
+  and route guards.
+
+## 3. The migration repair, proven end to end
+
+`tests/pr155-migration-repair-db.test.ts` — **8 tests**, all passing on this HEAD:
+
+| Case | What it proves |
+| --- | --- |
+| Production-shaped body (0110 guard, comment marker stripped) → 0126 | The repair no longer depends on the comment that production's body lacks; v1 ends with the routing rule and the body is intact (> 20 KB, still contains 0082 category pricing) |
+| …→ 0127 | The pack-only rule is re-installed; `create_order_atomic_v2` is guarded **or** not API-reachable |
+| Real RPC call carrying `seller_offer_id` | v1 raises `SELLER_OFFERS_RETIRED`; v2 raises it too (in the full-chain database) |
+| Re-running the pair | 0126 re-opens routing, 0127 closes it, a second 0127 is a byte-identical no-op |
+| Guard-less body → 0126 | Raises `0126 FAILED: … no recognisable seller-line guard` (no silent skip) |
+| Guard-less body → 0127 | Raises `0127 CHECKOUT GUARD FAILED` |
+| Full 0123→0129 chain | Checkout is single-seller by construction; v1 refuses seller lines |
+| Application source | Exactly one `rpc('create_order_atomic'…)` writer; no v2 call site |
+
+**Why the body-length assertion exists:** the first version of this repair used a `.*?end if;` regex that
+ran past the guard and truncated the 26 KB checkout function to 4 KB. The guard was still present and the
+seller-line error still fired, so naive assertions passed. `tests/rollback-0081-dependency.test.ts`
+(17 tests) caught it — it asserts that a rolled-back 0082 is still detectable *because* both checkout
+bodies still contain category-pricing logic. That suite is green again, and the repair suite now asserts
+the body survives.
+
+## 4. Behaviour change recorded in an existing test
+
+`tests/mobile-checkout-atomic-db.test.ts` asserted that a seller line is refused with
+`SELLER_LINE_REQUIRES_SPLIT_WRITER` (0126's routing rule). That message was only the *end state* while
+0127's rewrite silently no-opped. With the repair, the final rule is 0127's pack-only guard, so the
+expectation is now `SELLER_OFFERS_RETIRED`. The refusal is still asserted; only the rule that refuses
+changed. No test was deleted or weakened.
+
+## 5. Continuous integration
+
+| Item | Value |
+| --- | --- |
+| Workflow | `Web CI` |
+| Runs on the earlier head `ffecae9` | #218 — success (2026-12-08 17:49:12Z → 17:57:06Z) |
+| Runs on this head | recorded in `docs/PR155_FINAL_HANDOVER.md` §CI (the run is triggered by the push of this commit) |
+| Android CI | **never runs automatically** — `android-apk.yml` is `workflow_dispatch` only since 2026-10-25. No claim of an Android build is made anywhere in this PR. |
+| `Supabase Preview` job | skipped (branching is not enabled on the project) |
+
+## 6. What these gates do **not** prove
+
+1. **Not PostgreSQL 17.** PGlite is the WASM build on the PG16 lineage; production is 17.11. The SQL uses
+   nothing PG17-specific beyond `to_regprocedure`/`to_regclass`, but this is a rehearsal, not a PG17 run.
+2. **Not concurrency.** PGlite is single-connection. Idempotency keys, in-transaction stock movement and
+   revalidation are proven structurally; a race at load is not.
+3. **Not production behaviour.** Nothing was applied to production, so no test observed the production
+   database. The production facts quoted elsewhere in these documents are *read-only observations of the
+   database as it is today*, not results of this build.
+4. **Not a penetration test.** No fuzzing, no external review, no PostgREST-level probing.
+5. **Not a browser/device test.** No real Android device, no Lighthouse run, no iOS Safari run.
+6. **Not a data test.** Production has 0 rows, so nothing here exercises a catalogue, an order history or
+   a reporting period with real volume.
+
+## 7. Reproducing this evidence
+
+```bash
+git fetch origin arena/b0a314f0-maharani-mart
+git checkout @@HEAD@@
+npm install                    # package-lock.json is restored afterwards
+npx vitest run                 # full suite
+npx tsc --noEmit
+npx eslint .
+rm -rf .next && npx next build
+npx vitest run tests/pr155-migration-repair-db.test.ts tests/rollback-0081-dependency.test.ts
+```
