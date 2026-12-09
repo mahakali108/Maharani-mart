@@ -54,12 +54,12 @@ if the body length moves by more than 1500 characters.
 | Full suite | **292 files / 4264 tests, exit 0** (16:47:19 → 16:55:02Z) |
 | `tsc --noEmit` | exit 0 |
 | `eslint .` | 0 errors, 0 warnings |
-| `next build` | exit 0 — "Compiled successfully in 21.5s" |
+| `next build` | exit 0 — "Compiled successfully in 20.2s" |
 | Repair suite | 8/8 |
 | PostgreSQL 17 rehearsal | **18/18** on PostgreSQL 17.5 (`docs/PR155_PG17_REHEARSAL.md`) |
 | PWA | manifest 200 `application/manifest+json`, 4 icons with matching pixel sizes, `sw.js` 200 and network-only for `/api/*` and Supabase |
 | Rollback-0081 suite | 17/17 |
-| CI | `Web CI` run **#219** on `e9ad597` — **success** (GitHub clock 2026-12-09T16:57:30Z → 17:05:39Z) https://github.com/mahakali108/Maharani-mart/actions/runs/ |
+| CI | `Web CI` **#219** on `e9ad597` and **#220** on `133c01c` — both success; the run for `b07c9e2` is reported in the PR conversation |
 | Android CI | **#412 — SUCCESS** on `133c01c` (manual dispatch, 2026-12-09T17:23:40Z → 17:33:19Z): unit tests + lint + debug APK, plus the workflow's Web job |
 
 Details and limits: `docs/PR155_TEST_EVIDENCE.md`.

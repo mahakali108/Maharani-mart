@@ -6,8 +6,8 @@ and nothing is copied forward from an earlier run. Where a gate was not run, it 
 | Field | Value |
 | --- | --- |
 | Branch | `arena/b0a314f0-maharani-mart` |
-| Code HEAD under test | `85a99b0146283ed7eca18b650214dff672968052` (`fix(migrations): locate the guard by scanning its code head, not a regex`) |
-| Parent | `ffecae929ec913564da1d0177b800386c89b4859` (docs-only on top of `93cf1ef`) |
+| Code HEAD under test | `b07c9e2aae71d9ca1ea8440b321c004f5ce3c949` (`test(migrations): replay the chain on PostgreSQL 17 + real Android CI + PWA evidence`) |
+| Parent chain | `133c01c` → `e9ad597` → `85a99b0` → `47a5ba0` → `92046d7` → `ffecae9` (docs on top of `93cf1ef`) |
 | Base | `fff8096e72139963bf02f5e379254ae3d56f2d74` (`main`) |
 | Environment | Node 22, Vitest 2.1.9, PGlite (PostgreSQL compiled to WASM), Next.js App Router |
 | Date (UTC) | 2026-12-08 |
@@ -18,11 +18,12 @@ and nothing is copied forward from an earlier run. Where a gate was not run, it 
 
 | Gate | Command | Result | Log |
 | --- | --- | --- | --- |
-| Full test suite | `npx vitest run` | **292 / 292 files, 4264 / 4264 tests, exit 0** (16:47:19 → 16:55:02Z) | `/tmp/run-85a99b0.log` |
-| Type check | `npx tsc --noEmit` | **exit 0** | `/tmp/tsc-85a99b0.log` |
-| Lint | `npx eslint .` | **0 errors, 0 warnings** | `/tmp/lint-85a99b0.log` |
-| Production build | `rm -rf .next && npx next build` | **exit 0 — "Compiled successfully in 21.5s", with `/admin/accounts`, `/ca/reports` and `/api/ca/reports/[report]` in the route table** | `/tmp/build-85a99b0.log` |
-| Preceding run (pre-typing-fix) | `npx vitest run` at `76c9d8e` | same tree except two `?.` in one test file; used only as a pre-check, not as evidence | `/tmp/run-76c9d8e.log` |
+| Full test suite | `npx vitest run` | **292 / 292 files, 4264 / 4264 tests, exit 0** (17:35:21Z → 17:43:24Z) | `/tmp/run-b07c9e2.log` |
+| Type check | `npx tsc --noEmit` | **exit 0** | `/tmp/tsc-final.log` |
+| Lint | `npx eslint .` | **0 errors, 0 warnings** | `/tmp/lint-b07c9e2.log` |
+| Production build | `rm -rf .next && npx next build` | **exit 0 — "Compiled successfully in 20.2s"**, `/admin/accounts`, `/ca/reports`, `/api/ca/reports/[report]`, `/manifest.webmanifest` in the route table | `/tmp/build-b07c9e2.log` |
+| PostgreSQL 17 rehearsal | `node scripts/pr155-pg17-rehearsal.mjs` | **18 / 18** (PostgreSQL 17.5) | `docs/PR155_PG17_REHEARSAL.md` |
+| PWA (served production build) | `curl /manifest.webmanifest`, `/sw.js`, `/icons/*` | manifest 200 `application/manifest+json`; 4 icons; `sw.js` 200 / 6 649 B | `docs/PR155_BUSINESS_WORKFLOW_AUDIT.md` §8 |
 
 > `76c9d8e` was amended into `85a99b0146283ed7eca18b650214dff672968052` to fix two TypeScript strictness errors and one unused import in
 > the new test file. No production code changed in that amendment.
