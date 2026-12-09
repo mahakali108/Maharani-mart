@@ -498,33 +498,25 @@ $invite_policies$;
 -- and states the real reason. The retired text claimed "the marketplace was
 -- discontinued", which is no longer true; the new text says which writer a
 -- multi-seller line must use.
-do $remove_pack_only_guard$
+do $replace_pack_only_guard$
 declare
-  v_signature regprocedure :=
-    'public.create_order_atomic(uuid,uuid,uuid,text,text,jsonb,numeric,numeric,numeric,numeric,uuid,text,numeric,bigint,jsonb,boolean)'::regprocedure;
+  -- to_regprocedure(text) instead of a ::regprocedure cast: the cast raises
+  -- "function does not exist" on a database that predates the RPC, so the
+  -- explicit prerequisite check below could never run.
+  v_signature regprocedure := to_regprocedure(
+    'public.create_order_atomic(uuid,uuid,uuid,text,text,jsonb,numeric,numeric,numeric,numeric,uuid,text,numeric,bigint,jsonb,boolean)'
+  );
   v_definition text;
+  v_block text;
+  -- Matched on the CODE, never on a comment marker. Three bodies are in the
+  -- wild and all three share this construct: 0110's guard, the UNMARKED guard
+  -- that production actually runs (0110's comment marker never made it into the
+  -- live function), and 0127's re-installed guard. Comment-based matching was
+  -- the original bug: production's guard differs from 0110 by one character in
+  -- the comment, so this migration used to `return` and leave the old rule in
+  -- place while reporting success.
+  v_pattern text := 'if exists \(\s*select 1\s*from jsonb_to_recordset\(p_order_items\) as r\(seller_offer_id uuid\)\s*where r\.seller_offer_id is not null\s*\) then\s*raise exception .*?\n\s*end if;';
   v_guard text := $guard$
-  -- ---- PACK-ONLY GUARD (0110) ------------------------------------------------
-  -- Third-party seller offers were removed, so there is no legitimate reason for
-  -- a checkout request to reference a seller offer at all. This RPC still carries
-  -- the seller columns for HISTORICAL compatibility -- old rows keep their
-  -- `seller_offer_id`, and the seller branches below must keep compiling -- but a
-  -- NEW order may no longer use them. Refusing here is what makes checkout
-  -- pack-only *by definition* rather than by the application happening not to send
-  -- the field: a stale cart, a replay, or a hand-written RPC call all hit this.
-  --
-  -- The matching historical branches are untouched, so replaying an OLD order
-  -- request (same request_key) still resolves through the replay path above this
-  -- guard and is unaffected.
-  if exists (
-    select 1
-      from jsonb_to_recordset(p_order_items) as r(seller_offer_id uuid)
-     where r.seller_offer_id is not null
-  ) then
-    raise exception 'SELLER_OFFERS_RETIRED: the marketplace was discontinued; orders may only contain own-stock pack lines.' using errcode = '42501';
-  end if;
-$guard$;
-  v_replacement text := $replacement$
   -- ---- MULTI-SELLER ROUTING GUARD (0126) -------------------------------------
   -- Third-party seller lines are legal again, but they are NOT priced by this
   -- function: v1 has no seller offer price, seller MOQ, seller stock or price
@@ -542,18 +534,44 @@ $guard$;
   ) then
     raise exception 'SELLER_LINE_REQUIRES_SPLIT_WRITER: an order containing a third-party seller line must be created by create_order_atomic_v2, which validates that seller''s price, stock, MOQ and compliance review.' using errcode = '42501';
   end if;
-$replacement$;
+$guard$;
 begin
+  -- PREREQUISITE: the function this migration edits must exist. Absent it, the
+  -- chain is broken (0065/0110 never applied) and continuing would produce a
+  -- database that looks migrated but has no checkout guard at all.
+  if v_signature is null then
+    raise exception '0126 FAILED: public.create_order_atomic is not installed, so the pack-only guard cannot be replaced. Apply 0065 and 0110 first.';
+  end if;
+
   v_definition := pg_get_functiondef(v_signature);
-  if position(v_guard in v_definition) = 0 then
-    raise notice '0126: create_order_atomic has no pack-only guard (already removed) — skipping.';
+
+  if position('SELLER_LINE_REQUIRES_SPLIT_WRITER' in v_definition) > 0 then
+    raise notice '0126: create_order_atomic already carries the routing guard — no change.';
     return;
   end if;
-  v_definition := replace(v_definition, v_guard, v_replacement);
+
+  v_block := substring(v_definition from v_pattern);
+  if v_block is null then
+    -- No recognisable guard at all: this is not a "nothing to do" case, it is a
+    -- body whose guard was removed or rewritten by hand. Fail loudly rather
+    -- than migrate a checkout RPC that can be handed seller lines.
+    raise exception '0126 FAILED: create_order_atomic carries no recognisable seller-line guard (expected the "if exists (select 1 from jsonb_to_recordset(p_order_items) ... seller_offer_id is not null)" construct). Refusing to continue: restore the 0110 body, then re-apply.';
+  end if;
+
+  v_definition := replace(v_definition, v_block, v_guard);
+
+  -- POST-CONDITION: the replacement must be present and the old rule gone.
+  if position('SELLER_LINE_REQUIRES_SPLIT_WRITER' in v_definition) = 0 then
+    raise exception '0126 FAILED: the routing guard was not written into create_order_atomic.';
+  end if;
+  if position('SELLER_OFFERS_RETIRED' in v_definition) > 0 then
+    raise exception '0126 FAILED: the retired single-seller rule is still present in create_order_atomic after the rewrite.';
+  end if;
+
   execute v_definition;
-  raise notice '0126: pack-only guard removed from create_order_atomic.';
+  raise notice '0126: pack-only guard replaced with the multi-seller routing guard on create_order_atomic.';
 end;
-$remove_pack_only_guard$;
+$replace_pack_only_guard$;
 
 -- ---------------------------------------------------------------------------
 -- 6. create_order_atomic_v2 — optional Coins + per-seller eligibility
