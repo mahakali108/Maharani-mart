@@ -57,7 +57,7 @@ if the body length moves by more than 1500 characters.
 | `next build` | exit 0 — "Compiled successfully in 21.5s" |
 | Repair suite | 8/8 |
 | Rollback-0081 suite | 17/17 |
-| CI | `Web CI` on this HEAD — recorded in the PR conversation once the push completes (this document ships in the same push as the code it certifies). |
+| CI | `Web CI` run **#219** on `e9ad597` — **success** (GitHub clock 2026-12-09T16:57:30Z → 17:05:39Z) https://github.com/mahakali108/Maharani-mart/actions/runs/ |
 | Android CI | **never ran** (workflow is `workflow_dispatch` only) — no Android claim is made |
 
 Details and limits: `docs/PR155_TEST_EVIDENCE.md`.
@@ -119,3 +119,9 @@ Details and limits: `docs/PR155_TEST_EVIDENCE.md`.
 * PGlite is the PG16 lineage; production is 17.11 — the migration is rehearsed, not PG17-executed.
 * Nothing in the CA surface has been exercised by a real CA account or on a real month of data.
 * Supabase plan, backup retention, PITR: **UNKNOWN** from this environment.
+
+## 9. A clock note, recorded rather than papered over
+
+The workspace clock reads 2026-12-08; every GitHub Actions timestamp for this push reads
+**2026-12-09T16:57Z → 17:05Z**. Both are quoted exactly as observed. The suite/tsc/eslint/build windows in
+`docs/PR155_TEST_EVIDENCE.md` are workspace-clock values; the CI run window above is GitHub-clock.
