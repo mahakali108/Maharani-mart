@@ -508,14 +508,24 @@ declare
   );
   v_definition text;
   v_block text;
-  -- Matched on the CODE, never on a comment marker. Three bodies are in the
-  -- wild and all three share this construct: 0110's guard, the UNMARKED guard
-  -- that production actually runs (0110's comment marker never made it into the
-  -- live function), and 0127's re-installed guard. Comment-based matching was
-  -- the original bug: production's guard differs from 0110 by one character in
-  -- the comment, so this migration used to `return` and leave the old rule in
-  -- place while reporting success.
-  v_pattern text := 'if exists \(\s*select 1\s*from jsonb_to_recordset\(p_order_items\) as r\(seller_offer_id uuid\)\s*where r\.seller_offer_id is not null\s*\) then\s*raise exception .*?\n\s*end if;';
+  -- The guard is located by SCANNING for its code head. Three things are wrong
+  -- with the alternatives, and each one is a bug this file already had:
+  --   * a comment marker is absent from production's body, so marker matching
+  --     made the repair a silent no-op;
+  --   * `position(old_guard_text in body)` fails for the same reason;
+  --   * a `.*?end if;` regex is unsafe: if it runs past the guard it deletes the
+  --     rest of the function (that is exactly how a 24 KB body became a 4 KB
+  --     stub during this repair).
+  -- The head below is the code every variant shares (0110's guard, the unmarked
+  -- production body, 0126's routing guard, this migration's own guard).
+  v_head text := 'if exists (' || chr(10)
+    || '    select 1' || chr(10)
+    || '      from jsonb_to_recordset(p_order_items) as r(seller_offer_id uuid)' || chr(10)
+    || '     where r.seller_offer_id is not null' || chr(10)
+    || '  ) then';
+  v_start integer;
+  v_end integer;
+  v_old_length integer;
   v_guard text := $guard$
   -- ---- MULTI-SELLER ROUTING GUARD (0126) -------------------------------------
   -- Third-party seller lines are legal again, but they are NOT priced by this
@@ -536,7 +546,7 @@ declare
   end if;
 $guard$;
 begin
-  -- PREREQUISITE: the function this migration edits must exist. Absent it, the
+  -- PREREQUISITE: the function this migration edits must exist. Absent it the
   -- chain is broken (0065/0110 never applied) and continuing would produce a
   -- database that looks migrated but has no checkout guard at all.
   if v_signature is null then
@@ -550,17 +560,35 @@ begin
     return;
   end if;
 
-  v_block := substring(v_definition from v_pattern);
-  if v_block is null then
-    -- No recognisable guard at all: this is not a "nothing to do" case, it is a
-    -- body whose guard was removed or rewritten by hand. Fail loudly rather
-    -- than migrate a checkout RPC that can be handed seller lines.
+  v_start := strpos(v_definition, v_head);
+  if v_start > 0 then
+    -- The first "end if;" after the head terminates the guard block, so the
+    -- scan cannot run past it and delete the rest of the body.
+    v_end := strpos(substring(v_definition from v_start), 'end if;');
+    if v_end = 0 then
+      raise exception '0126 FAILED: the seller-line guard is not terminated by "end if;". Refusing to rewrite a body it cannot delimit.';
+    end if;
+    -- v_end is the 1-based offset of the terminator, which is 7 characters
+    -- ('end if;'), so the block length is (v_end - 1) + 7.
+    v_block := substring(v_definition from v_start for v_end + 6);
+  end if;
+
+  if v_start = 0 then
+    -- No recognisable guard at all: not a "nothing to do" case, but a body whose
+    -- guard was removed or rewritten by hand. Fail loudly rather than migrate a
+    -- checkout RPC that can be handed seller lines.
     raise exception '0126 FAILED: create_order_atomic carries no recognisable seller-line guard (expected the "if exists (select 1 from jsonb_to_recordset(p_order_items) ... seller_offer_id is not null)" construct). Refusing to continue: restore the 0110 body, then re-apply.';
   end if;
 
+  v_old_length := length(v_definition);
   v_definition := replace(v_definition, v_block, v_guard);
 
-  -- POST-CONDITION: the replacement must be present and the old rule gone.
+  -- A guard swap changes a few hundred characters. Anything larger means the scan
+  -- ran past the guard, so refuse to execute a damaged function.
+  if abs(length(v_definition) - v_old_length) > 1500 then
+    raise exception '0126 FAILED: the guard replacement changed the body by % characters, which is not a guard swap. Refusing to execute a damaged function.', abs(length(v_definition) - v_old_length);
+  end if;
+
   if position('SELLER_LINE_REQUIRES_SPLIT_WRITER' in v_definition) = 0 then
     raise exception '0126 FAILED: the routing guard was not written into create_order_atomic.';
   end if;

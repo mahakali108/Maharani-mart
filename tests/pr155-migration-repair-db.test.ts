@@ -31,7 +31,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { adaptMigration, as, createMigratedDb, errorOf, type Db } from './helpers/pg-harness';
+import { adaptMigration, createMigratedDb, errorOf, type Db } from './helpers/pg-harness';
 
 const MIGRATIONS_DIR = join(__dirname, '..', 'supabase', 'migrations');
 const V1 = 'public.create_order_atomic(uuid,uuid,uuid,text,text,jsonb,numeric,numeric,numeric,numeric,uuid,text,numeric,bigint,jsonb,boolean)';
@@ -54,6 +54,24 @@ function migrationSql(file: string): string {
 
 async function applyMigration(db: Db, file: string): Promise<void> {
   await db.exec(migrationSql(file));
+}
+
+/**
+ * The guard swap must leave the rest of the checkout body intact.
+ *
+ * This exists because the first version of the repair used a `.*?end if;` regex
+ * which, on this body, ran PAST the guard and deleted ~20 KB of pricing logic —
+ * leaving a 4 KB stub that still satisfied "the guard is present" and still
+ * raised the right error on a seller line. Only a body-level assertion of this
+ * kind catches that class of damage.
+ */
+function expectBodyIntact(body: string | null): void {
+  expect(body).toBeTruthy();
+  // v1 is ~24 KB in this codebase; a guard swap cannot legitimately halve it.
+  expect(body!.length).toBeGreaterThan(20_000);
+  // Category/tier pricing (0082) must survive the rewrite. v1 prices by
+  // category piece price, which is the identifier that actually appears in it.
+  expect(body).toContain('pack_category_price_per_piece');
 }
 
 /** Runs `sql` as the migration user and returns the error message, or null. */
@@ -125,6 +143,7 @@ describe('0126/0127 — the checkout guard is found structurally, not by comment
       const body = await definitionOf(db, 'create_order_atomic');
       expect(body).toContain(SPLIT);
       expect(body).not.toContain(RETIRED);
+      expectBodyIntact(body);
     }, 120_000);
 
     it('0127 re-installs the pack-only guard on that body', async () => {
@@ -133,6 +152,7 @@ describe('0126/0127 — the checkout guard is found structurally, not by comment
       const body = await definitionOf(db, 'create_order_atomic');
       expect(body).toContain(RETIRED);
       expect(body).not.toContain(SPLIT);
+      expectBodyIntact(body);
 
       // The post-condition section of 0127 must agree.
       const v2 = await definitionOf(db, 'create_order_atomic_v2');
@@ -142,7 +162,7 @@ describe('0126/0127 — the checkout guard is found structurally, not by comment
           `select has_function_privilege('authenticated', $1, 'execute') as ok`,
           [V2]
         );
-        expect(guarded || reachable.rows[0].ok === false).toBe(true);
+        expect(guarded || reachable.rows[0]?.ok === false).toBe(true);
       }
     }, 120_000);
 
@@ -218,6 +238,7 @@ describe('0126/0127 — the checkout guard is found structurally, not by comment
       const v1 = await definitionOf(db, 'create_order_atomic');
       expect(v1).toContain(RETIRED);
       expect(v1).not.toContain(SPLIT);
+      expectBodyIntact(v1);
       expect(await callWithSellerLine(db, 'create_order_atomic')).toContain(RETIRED);
 
       const v2 = await definitionOf(db, 'create_order_atomic_v2');
@@ -229,7 +250,7 @@ describe('0126/0127 — the checkout guard is found structurally, not by comment
             `select has_function_privilege('authenticated', $1, 'execute') as ok`,
             [V2]
           );
-          expect(reachable.rows[0].ok).toBe(false);
+          expect(reachable.rows[0]?.ok).toBe(false);
         }
       }
     }, 120_000);
