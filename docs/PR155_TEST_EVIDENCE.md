@@ -6,7 +6,7 @@ and nothing is copied forward from an earlier run. Where a gate was not run, it 
 | Field | Value |
 | --- | --- |
 | Branch | `arena/b0a314f0-maharani-mart` |
-| Code HEAD under test | `@@HEAD@@` (`fix(migrations): locate the guard by scanning its code head, not a regex`) |
+| Code HEAD under test | `85a99b0146283ed7eca18b650214dff672968052` (`fix(migrations): locate the guard by scanning its code head, not a regex`) |
 | Parent | `ffecae929ec913564da1d0177b800386c89b4859` (docs-only on top of `93cf1ef`) |
 | Base | `fff8096e72139963bf02f5e379254ae3d56f2d74` (`main`) |
 | Environment | Node 22, Vitest 2.1.9, PGlite (PostgreSQL compiled to WASM), Next.js App Router |
@@ -18,18 +18,18 @@ and nothing is copied forward from an earlier run. Where a gate was not run, it 
 
 | Gate | Command | Result | Log |
 | --- | --- | --- | --- |
-| Full test suite | `npx vitest run` | **@@FILES@@ / @@FILES@@ files, @@TESTS@@ / @@TESTS@@ tests, exit @@EXIT@@** (@@START@@ → @@END@@Z) | `/tmp/run-@@SHORT@@.log` |
-| Type check | `npx tsc --noEmit` | **exit 0** | `/tmp/tsc-@@SHORT@@.log` |
-| Lint | `npx eslint .` | **0 errors, 0 warnings** | `/tmp/lint-@@SHORT@@.log` |
-| Production build | `rm -rf .next && npx next build` | **@@BUILD@@** | `/tmp/build-@@SHORT@@.log` |
+| Full test suite | `npx vitest run` | **292 / 292 files, 4264 / 4264 tests, exit 0** (16:47:19 → 16:55:02Z) | `/tmp/run-85a99b0.log` |
+| Type check | `npx tsc --noEmit` | **exit 0** | `/tmp/tsc-85a99b0.log` |
+| Lint | `npx eslint .` | **0 errors, 0 warnings** | `/tmp/lint-85a99b0.log` |
+| Production build | `rm -rf .next && npx next build` | **exit 0 — "Compiled successfully in 21.5s", with `/admin/accounts`, `/ca/reports` and `/api/ca/reports/[report]` in the route table** | `/tmp/build-85a99b0.log` |
 | Preceding run (pre-typing-fix) | `npx vitest run` at `76c9d8e` | same tree except two `?.` in one test file; used only as a pre-check, not as evidence | `/tmp/run-76c9d8e.log` |
 
-> `76c9d8e` was amended into `@@HEAD@@` to fix two TypeScript strictness errors and one unused import in
+> `76c9d8e` was amended into `85a99b0146283ed7eca18b650214dff672968052` to fix two TypeScript strictness errors and one unused import in
 > the new test file. No production code changed in that amendment.
 
 ## 2. What the suite is actually made of
 
-* ~290 Vitest files; **@@COUNT_DB@@** of them build a real migrated PostgreSQL in WASM (PGlite) by
+* 292 Vitest files; **78** of them build a real migrated PostgreSQL in WASM (PGlite) by
   replaying every file in `supabase/migrations`, then execute RLS policies, triggers and
   `SECURITY DEFINER` functions instead of asserting on source text.
 * The rest are unit/contract tests over Server Actions, API handlers, permissions, i18n, design tokens,
@@ -93,7 +93,7 @@ changed. No test was deleted or weakened.
 
 ```bash
 git fetch origin arena/b0a314f0-maharani-mart
-git checkout @@HEAD@@
+git checkout 85a99b0146283ed7eca18b650214dff672968052
 npm install                    # package-lock.json is restored afterwards
 npx vitest run                 # full suite
 npx tsc --noEmit
