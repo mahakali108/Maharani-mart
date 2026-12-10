@@ -10,11 +10,11 @@ and nothing is copied forward from an earlier run. Where a gate was not run, it 
 | Field | Value |
 | --- | --- |
 | Branch | `arena/b0a314f0-maharani-mart` |
-| Code HEAD under test | `__HEAD__` (`feat(products): the Business Admin product-draft workflow the owner approved`) |
-| Parent chain | `133c01c` → `e9ad597` → `85a99b0` → `47a5ba0` → `92046d7` → `ffecae9` (docs on top of `93cf1ef`) |
+| Code HEAD under test | `326ccb2` (`feat(products): Business Admin product drafts, owner-only publishing (0130, D-07)`) |
+| Parent chain | `5edd8fe` → `b07c9e2` → `133c01c` → `e9ad597` → `85a99b0` → `47a5ba0` → `92046d7` → `ffecae9` (docs on top of `93cf1ef`) |
 | Base | `fff8096e72139963bf02f5e379254ae3d56f2d74` (`main`) |
 | Environment | Node 22, Vitest 2.1.9, PGlite (PostgreSQL compiled to WASM), Next.js App Router |
-| Date (UTC) | 2026-12-08 |
+| Date (UTC) | 2026-12-10 (workspace clock; GitHub Actions timestamps run one day ahead — see §9 of `docs/PR155_FINAL_HANDOVER.md`) |
 
 ---
 
