@@ -167,25 +167,44 @@ Nothing below has been executed. Each step needs the owner's explicit approval.
    evidence is available to an automated inspection of this project, so treat
    recovery as **unverified** until the owner confirms it in the dashboard
    (`docs/supabase/REMOTE_MIGRATION_STATUS_2026-12-08.md` §5).
-2. **Apply the pending migrations 0123 → 0127** first. Production's migration
+2. **Apply the pending migrations 0123 → 0130** first. Production's migration
    history stops at 0122 (see
    `docs/supabase/REMOTE_MIGRATION_STATUS_2026-12-08.md`), so 0128/0129 must not
    be applied before them.
-3. **Apply 0128** (`business_admin_and_ca_roles`) and **0129**
-   (`account_invitations_and_ca_reporting`) in the same uninterrupted sequence.
+3. **Apply 0128** (`business_admin_and_ca_roles`), **0129**
+   (`account_invitations_and_ca_reporting`) and **0130** (`product_drafts`) in the same uninterrupted
+   sequence (window plan: `docs/PR155_D08_D09_BACKUP_RESTORE_AND_WINDOW.md` §3).
    Read the **blocking migration risks** first — 0127's checkout section
    currently no-ops after 0126, and this database already carries part of 0127
    out-of-band:
    `docs/supabase/REMOTE_MIGRATION_STATUS_2026-12-08.md` §4.
-4. **Confirm the existing Super Admin** (Ayush Kumar) is the only `super_admin`
-   and can sign in.
-5. **Invite the Business Admin** for Ajay Kumar — only with the real address the
-   owner provides — then verify: `/admin/products` opens, `/admin/control-center`
-   redirects to `/unauthorized`, and a price edit is refused.
-6. **Invite the CA** separately, then verify: `/ca/reports` opens, the CSV
-   downloads, and every write attempt is refused.
-7. Record the invitation IDs, the accounts created, and the verification results
-   in the audit register.
+4. **Confirm the existing Super Admin** (Ayush Kumar) is the only `super_admin` and can sign in.
+   **D-11 is final: create no second Super Admin.** Rehearse the `0106` bootstrap / database-level
+   recovery path instead (`docs/PR155_SUPER_ADMIN_RECOVERY.md`) — that rehearsal is the recovery control
+   this step needs, and it must be done *before* the first invitation.
+5. **Prove ownership of both mailboxes, then re-check for conflicts.** The owner supplied
+   `Maharaniownerb2b@gmail.com` (Business Admin) and `maharicab2b@gmail.com` (CA). Before inviting, confirm
+   the exact spelling with the owner and run, as the database owner:
+
+   ```sql
+   select id, email from auth.users where lower(email) in (lower('Maharaniownerb2b@gmail.com'), lower('maharicab2b@gmail.com'));
+   select * from public.account_invites where lower(email) in (lower('Maharaniownerb2b@gmail.com'), lower('maharicab2b@gmail.com'));
+   select p.id, p.role, u.email from public.profiles p join auth.users u on u.id = p.id
+    where lower(u.email) in (lower('Maharaniownerb2b@gmail.com'), lower('maharicab2b@gmail.com'));
+   ```
+
+   **Stop and report** if any row comes back: an existing account is a conflict, never something to
+   overwrite, escalate or re-role silently.
+6. **Invite the Business Admin** — `business_admin` only, never `super_admin` and never both roles — then
+   verify: `/admin/products` opens, `/admin/products/drafts` opens (0130), `/admin/control-center`
+   redirects to `/unauthorized`, a price or GST edit is refused, and `approve_product_draft` is refused.
+7. **Invite the CA** separately, then verify: `/ca/reports` opens, the CSV downloads, and every write
+   attempt is refused, with `preparation_only=true` / `filed=false` still on every payload.
+8. Record the invitation IDs, the accounts created, and the verification results in the audit register.
+
+The invitation workflow itself is already built and covered by `tests/accounts-invitations-db.test.ts`
+(single use, expiry, revocation, role assertion, unverified-address refusal, audit rows). **Nothing in
+this step has been executed: no invitation exists and `auth.users` is empty.**
 
 ### Do not
 

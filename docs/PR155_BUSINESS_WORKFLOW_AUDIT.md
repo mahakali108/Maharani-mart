@@ -132,7 +132,8 @@ network drop, and Lighthouse scoring. Those need a device/browser, which this en
 | Workflow | `.github/workflows/android-apk.yml` — `workflow_dispatch` only (auto-triggers disabled 2026-10-25 to stop spending Free-tier minutes) |
 | Dispatch | `gh workflow run android-apk.yml --ref arena/b0a314f0-maharani-mart` → **run #412 accepted and started** (2026-12-09T17:23:40Z) |
 | Jobs | "Android unit tests, lint, and debug APK", "Web typecheck, lint, tests, and build", "Production probe" (skipped by design) |
-| Result | **SUCCESS** — run #412, both jobs green: Android unit tests/lint/debug APK (9m35s) and the workflow's own Web typecheck/lint/tests/build job (7m51s); 2026-12-09T17:23:40Z → 17:33:19Z, head `133c01c` |
+| Latest dispatch (this round) | **run 48588911109 on `538a65f` — SUCCESS** (2026-12-10T16:08:18Z → 16:16:11Z), both jobs green, same artefacts |
+| Result (previous round) | **SUCCESS** — run #412, both jobs green: Android unit tests/lint/debug APK (9m35s) and the workflow's own Web typecheck/lint/tests/build job (7m51s); 2026-12-09T17:23:40Z → 17:33:19Z, head `133c01c` |
 | APK artefact | `maharani-traders-debug-apk`, **15,956,024 bytes (15.2 MB)**, debug-signed with Gradle's throwaway key; plus `android-visual-evidence` (7,325,605 B), `android-reports` (439,774 B) and `android-build-diagnostics` (2,453 B). Artefacts are **not downloaded, not signed for release and not distributed** by this PR. |
 
 **What the green run does and does not mean.** It proves the native Kotlin/Compose tree compiles, its unit

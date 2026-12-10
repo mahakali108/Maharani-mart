@@ -59,8 +59,8 @@ if the body length moves by more than 1500 characters.
 | PostgreSQL 17 rehearsal | **18/18** on PostgreSQL 17.5 (`docs/PR155_PG17_REHEARSAL.md`) |
 | PWA | manifest 200 `application/manifest+json`, 4 icons with matching pixel sizes, `sw.js` 200 and network-only for `/api/*` and Supabase |
 | Rollback-0081 suite | 17/17 |
-| CI | `Web CI` **#219** on `e9ad597` and **#220** on `133c01c` — both success; the run for `b07c9e2` is reported in the PR conversation |
-| Android CI | **#412 — SUCCESS** on `133c01c` (manual dispatch, 2026-12-09T17:23:40Z → 17:33:19Z): unit tests + lint + debug APK, plus the workflow's Web job |
+| CI | `Web CI` **#221** on `5edd8fe` success; **#48588878332 on `538a65f` success** (this round, job 6m58s) |
+| Android CI | **run 48588911109 — SUCCESS on `538a65f`** (manual dispatch, 2026-12-10T16:08:18Z → 16:16:11Z): unit tests + lint + debug APK (15,956,024 B), plus the workflow's Web job. Previous round: #412 on `133c01c` |
 
 Details and limits: `docs/PR155_TEST_EVIDENCE.md`.
 

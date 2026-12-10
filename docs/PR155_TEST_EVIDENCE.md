@@ -81,7 +81,10 @@ changed. No test was deleted or weakened.
 | Workflow | `Web CI` |
 | Runs on the earlier head `ffecae9` | #218 — success (2026-12-08 17:49:12Z → 17:57:06Z) |
 | Runs on `133c01c` | **#220 — success** (2026-12-09T17:06:47Z → 17:13:19Z) |
-| Android CI (`android-apk.yml`, manual dispatch) | **#412 — SUCCESS** on `133c01c` (2026-12-09T17:23:40Z → 17:33:19Z): Android unit tests + lint + debug APK (9m35s) **and** the workflow's own Web typecheck/lint/tests/build job (7m51s). Artefacts: `maharani-traders-debug-apk` 15,956,024 B, `android-visual-evidence`, `android-reports`, `android-build-diagnostics`. Auto-triggers remain disabled by design; this was an explicit dispatch. |
+| Run on `5edd8fe` | **#221 — success** (2026-12-09T17:45:01Z → 17:51:38Z) |
+| **Run on `538a65f` (this round)** | **Web CI #48588878332 — SUCCESS** (2026-12-10T16:08Z → 16:15Z, job 6m58s); Vercel preview check `pass` |
+| **Android CI (`android-apk.yml`, manual dispatch, this round)** | **run 48588911109 — SUCCESS** on `538a65f` (2026-12-10T16:08:18Z → 16:16:11Z): Android unit tests + lint + debug APK **and** the workflow's own Web typecheck/lint/tests/build job. Artefacts: `maharani-traders-debug-apk` 15,956,024 B, `android-visual-evidence` 7,325,605 B, `android-reports` 439,786 B, `android-build-diagnostics` 2,461 B. Production probe job `skipped` by design. |
+| Android CI (previous round) | **#412 — SUCCESS** on `133c01c` (2026-12-09T17:23:40Z → 17:33:19Z): Android unit tests + lint + debug APK (9m35s) **and** the workflow's own Web typecheck/lint/tests/build job (7m51s). Artefacts: `maharani-traders-debug-apk` 15,956,024 B, `android-visual-evidence`, `android-reports`, `android-build-diagnostics`. Auto-triggers remain disabled by design; this was an explicit dispatch. |
 | Migration rehearsal on PostgreSQL 17 | `scripts/pr155-pg17-rehearsal.mjs` — **18/18 checks** (see `docs/PR155_PG17_REHEARSAL.md`) |
 | `Supabase Preview` job | skipped (branching is not enabled on the project) |
 
