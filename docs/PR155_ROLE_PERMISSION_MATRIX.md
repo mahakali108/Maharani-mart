@@ -45,6 +45,8 @@ and unused. No public sign-up can create either role.
 | `products.create` | ✔ | ✔ | – | **–** | – | – | – |
 | `products.edit` | ✔ | ✔ | ✔ | ✔ (operational fields only) | – | – | – |
 | `products.delete` | ✔ | ✔ | – | – | – | – | – |
+| `products.draft` (0130) | ✔ | – | – | ✔ | – | – | – |
+| `products.publish` (0130) | ✔ | – | – | **–** | – | – | – |
 | `pricing.manage` | ✔ | ✔ | – | **–** | – | – | – |
 | `master_data.manage` | ✔ | ✔ | ✔ | **–** | – | – | – |
 | `inventory.view` | ✔ | ✔ | ✔ | ✔ | – | – | – |
@@ -81,6 +83,9 @@ and unused. No public sign-up can create either role.
 | BA cannot see cost price | hidden | refused | `cost_price` revoked at column level (0025) | select may return NULL |
 | BA cannot change price / GST rate / HSN / SKU | hidden | refused | — | `guard_admin_only_columns()` (0052) raises |
 | BA cannot create products | no entry point | refused | — | INSERT requires admin tier |
+| BA cannot publish a draft (0130) | no approval control is rendered without `products.publish` | `approveProductDraftAction` requires `products.publish` | `approve_product_draft` / `reject_product_draft` assert `is_super_admin()` | 4 RLS policies + write guard; status/reviewer/publication are RPC-only |
+| BA cannot set price/GST/HSN/cost/SKU on a draft (0130) | the form has no such field | the action payload contains none | approval supplies them, not the author | `proposed_*` columns are recorded and never copied onto `products` |
+| A draft cannot approve itself (0130) | — | — | — | `DRAFT_WORKFLOW_RPC_ONLY` from the guard trigger |
 | BA cannot invite or manage accounts | no route access | refused | `create_account_invite` asserts `super_admin` | `account_invites` RLS: super_admin only |
 | CA is read-only everywhere | CA sees only `/ca/reports` | every mutating action refused (no permission) | `assert_ca_report_access()` | RESTRICTIVE `ca_readonly_deny` policy |
 | CA cannot mutate its own profile | — | refused | — | `ACCOUNT_SELF_CHANGE_REFUSED` |
@@ -103,11 +108,20 @@ or areas; manage coins, targets or commissions; manage banners or site content; 
 accounts; see system usage or run database actions; grant `super_admin`; change its own role or
 active flag.
 
-**Known gap, owner decision required (D-07):** there is **no product draft/approval workflow**. A
-Business Admin cannot create a product at all, so there is nothing to draft. The architecture supports
-the restriction (0052 column guard + INSERT policy) but has no draft table, no submission RPC and no
-approval queue. Recommended default and design sketch are in
-`docs/PR155_OWNER_DECISION_REGISTER.md` (D-07) and `docs/PR155_BUSINESS_WORKFLOW_AUDIT.md` §5.
+**D-07 is closed and implemented (0130).** The proprietor can now *propose* a product without gaining any
+pricing authority:
+
+1. he writes a draft — name, category (Cosmetics/FMCG only), brand, unit, description, pack notes, images,
+   and **proposals** for HSN and MRP;
+2. he submits it; the row becomes read-only to him (`DRAFT_LOCKED`);
+3. the Super Admin approves it with the SKU, base price, GST rate, HSN, cost and pack rows **he** supplies.
+   That RPC is the only code path that inserts into `products` / `product_packs`, and it creates the
+   product **inactive** because 0086 still requires an approved compliance review before activation;
+4. or the Super Admin returns it with a note, and the author edits and resubmits.
+
+He never sees a cost field, cannot change a price, GST rate, HSN, tax rate or SKU, and cannot publish.
+`products.draft` is granted to him; `products.publish` is not. Tests: `tests/product-drafts-db.test.ts`
+(35) and `tests/product-draft-actions.test.ts` (25).
 
 ---
 
@@ -136,6 +150,10 @@ the per-column completeness audit are in `docs/PR155_CA_REPORT_COMPLETENESS.md`.
 * `tests/ca-authorization-db.test.ts` — CA read-only behaviour, `assert_ca_report_access`, report payloads.
 * `tests/pr155-migration-repair-db.test.ts` — checkout is single-seller by construction.
 * `tests/page-permission-guards.test.ts` — every protected page carries a guard.
+* `tests/product-drafts-db.test.ts` — 0130: RLS visibility, the write guard, every wrong caller for the
+  three RPCs, the inactive publish, the 0086 gate, the rollback.
+* `tests/product-draft-actions.test.ts` — `products.draft` vs `products.publish` on every action, and the
+  exact RPC payload.
 * `tests/api-privilege-hardening.test.ts` / `tests/api-execute-revocation-flows.test.ts` — API-layer grants.
 
 Live verification of the *database* tier cannot be done on production yet: 0128/0129 are not applied

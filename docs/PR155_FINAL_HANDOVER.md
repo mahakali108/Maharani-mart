@@ -87,21 +87,24 @@ Details and limits: `docs/PR155_TEST_EVIDENCE.md`.
 | D-04 | Place of supply / CGST-SGST-IGST split (CA) |
 | D-05 | Whether Business Admin may ever set retail price (recommended: no) |
 | D-06 | Whether the CA may see customer identity (recommended: no) |
-| D-07 | Approve a Business Admin product draft/approval workflow (none exists today) |
+| D-07 | ~~Approve a Business Admin product draft/approval workflow~~ — **CLOSED: approved and implemented in 0130** |
 | D-08 | Recovery point: manual `pg_dump` + verified restore (no backup exists or was tested) |
-| D-09 | Authorise applying 0123→0129 to production |
-| D-10 | Real verified email addresses for the first three accounts |
-| D-11 | Super Admin recovery: bootstrap + a **second** Super Admin |
+| D-09 | Authorise applying 0123→0130 to production (plan and stop conditions are written; no window selected) |
+| D-10 | Addresses supplied (`Maharaniownerb2b@gmail.com`, `maharicab2b@gmail.com`); ownership verification still outstanding |
+| D-11 | ~~Super Admin recovery: a **second** Super Admin~~ — **CLOSED: no second Super Admin (owner decision)** |
 | D-12 | PWA vs native Android as the delivery channel (recommended: PWA) |
 
 ## 6. Exact next steps, in order
 
-1. Owner reads `docs/PR155_OWNER_DECISION_REGISTER.md` and answers D-08, D-09, D-10, D-11 first.
-2. Take the recovery point, restore it into a scratch database, verify row counts (D-08).
+1. Owner answers the remaining decisions: D-08, D-09, D-10 (D-07 and D-11 are closed).
+2. Take the recovery point, restore it into a scratch PostgreSQL 17 database, verify the counts (D-08) —
+   `docs/PR155_D08_D09_BACKUP_RESTORE_AND_WINDOW.md` §2 has the commands and
+   `scripts/pr155-restore-rehearsal.sh` the verification.
 3. Merge PR #155 after code review.
-4. Run the window in `docs/PR155_MIGRATION_RECONCILIATION.md` §6 (0123→0129, one session, writes
-   quiesced), then the §7 verification queries.
-5. Bootstrap the first Super Admin, then a second one, then invite Business Admin and CA.
+4. Run the window in `docs/PR155_D08_D09_BACKUP_RESTORE_AND_WINDOW.md` §3 (0123→0130, one session,
+   writes quiesced), then its post-checks.
+5. Bootstrap the first Super Admin (Ayush) — **no second Super Admin (D-11)** — then invite the Business
+   Admin and the CA only after ownership of both mailboxes is verified.
 6. Run the go-live smoke test in `docs/PR155_BUSINESS_WORKFLOW_AUDIT.md` §9.
 
 ## 7. What this PR never did
@@ -115,12 +118,14 @@ Details and limits: `docs/PR155_TEST_EVIDENCE.md`.
 
 ## 8. Honest gaps that remain after this PR
 
-* No Business Admin product draft/approval workflow (D-07).
+* The D-07 draft workflow is built and tested, but **not applied to production** (0130 is in the unapplied
+  chain). Publishing a draft still needs the separate 0086 compliance review before the product is live.
 * No supplier invoice / payables reconciliation; purchases are receipts.
 * Concurrency is proven structurally, never under load.
 * PGlite is the PG16 lineage; production is 17.11 — the migration is rehearsed, not PG17-executed.
 * Nothing in the CA surface has been exercised by a real CA account or on a real month of data.
-* Supabase plan, backup retention, PITR: **UNKNOWN** from this environment.
+* Supabase Free plan has **no** automated and **no** downloadable backups and no PITR; no dump has been
+  taken and no restore has ever been verified. Production recovery readiness is **not** established.
 
 ## 9. A clock note, recorded rather than papered over
 

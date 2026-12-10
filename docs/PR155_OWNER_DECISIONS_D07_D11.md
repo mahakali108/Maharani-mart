@@ -4,175 +4,158 @@ Consolidated, self-contained register for the five decisions that gate productio
 register (D-01 … D-12, tax and policy items) stays in `docs/PR155_OWNER_DECISION_REGISTER.md`; nothing
 here changes or relaxes anything there.
 
-**No item below has been assumed, approved, scheduled or executed.** Answers go back to the owner, not to
-this document.
+**Owner decisions received (final).** They close the questions, not the production gate: nothing has been
+applied to production, no account exists, no invitation has been sent, no window is scheduled.
 
-| ID | Decision | Blocking what | Required approver | State |
-| --- | --- | --- | --- | --- |
-| D-07 | Business Admin product draft/approval workflow | Any product creation by the proprietor | Owner | **open — not built, by instruction** |
-| D-08 | Recovery evidence before activation | The whole production window | Owner | **open — no recovery point exists** |
-| D-09 | Production migration window | Applying 0123→0129 | Owner | **open — not scheduled** |
-| D-10 | Verified real email addresses | First three accounts | Owner | **open — no address supplied** |
-| D-11 | Second Super Admin | Lock-out risk | Owner | **open — one SA would be a single point of failure** |
+| ID | Decision | Owner's answer | State after this round |
+| --- | --- | --- | --- |
+| D-07 | Business Admin product draft/approval workflow | **APPROVED — implement** | **Implemented** in `0130_product_drafts.sql`, code and tests. Not applied to production. |
+| D-08 | Recovery evidence before activation | Prepare and test the restore procedure | **Prepared, partially rehearsed.** No dump, no restore — see `docs/PR155_D08_D09_BACKUP_RESTORE_AND_WINDOW.md` |
+| D-09 | Production migration window | Owner selects the window | **Plan complete. No window selected or executed.** |
+| D-10 | Verified real email addresses | Ajay = `Maharaniownerb2b@gmail.com`; CA = `maharicab2b@gmail.com` (both exactly as supplied; spelling re-confirmed before any invite) | **Addresses recorded. Ownership NOT yet verified. No invitation sent.** |
+| D-11 | Second Super Admin | **DO NOT create** | **Final: Ayush Kumar remains the sole Owner/Super Admin.** Nothing to build. |
 
 ---
 
-## D-07 — Business Admin product draft / approval workflow
+## D-07 — Business Admin product draft / approval workflow — **APPROVED AND IMPLEMENTED**
 
-**Preserved exactly as before: not implemented, and not to be implemented without explicit approval.**
+Owner decision: Ajay Kumar (AJAY GENERAL, `business_admin`) may create and edit product drafts; he may
+**not** publish and may **not** set GST, HSN, tax rates, purchase cost, retail prices or protected SKU
+fields. The Super Admin reviews and approves publishing. Enforce it server-side **and** in the database,
+with positive and negative tests.
 
-| Question | State today |
-| --- | --- |
-| Can a Business Admin create a product? | **No.** `products.create` is not granted; the INSERT path requires the admin tier; 0052's column guard refuses price/GST/HSN/SKU writes below `admin`. |
-| Does a draft table exist? | No. `product_drafts`, submissions, approvals, review queues: none. |
-| Can a BA publish? | No — publishing needs price, GST rate and HSN, all refused. |
+### What was built
 
-**Proposed model, for approval only:** a `product_drafts` table (name, category, brand, HSN *as a
-proposal*, MRP, pack sizes, images, BA free-text), `submit_product_draft()` (BA/`is_staff_or_above`),
-`approve_product_draft()` (Super Admin only) which is the *only* path that writes `products` + `product_packs`
-including price/GST/HSN, plus a review queue UI and an audit row per transition. Drafts never become
-visible to retailers; a draft cannot set cost price or discount structure.
+| Layer | Object | What it does |
+| --- | --- | --- |
+| Table | `public.product_drafts` | name, category, brand, unit, description, pack notes, images, **proposals** for HSN and MRP, status, reviewer, timestamps, `published_product_id` |
+| Trigger | `guard_product_draft_writes()` | forces `status='draft'` on insert; forbids author changes; makes status / reviewer / timestamps / `published_product_id` **RPC-only**; locks the row once submitted |
+| Policies | 4 × RLS | author sees and writes only his own row, only while `draft`/`rejected`; reviewer sees all; anon, staff, salesman, retailer and the CA see nothing |
+| Helper | `is_product_draft_reviewer()` | `current_user_role() = 'super_admin'`, used by the policies so 0130 does not block 0104's rollback |
+| RPC | `submit_product_draft(uuid)` | author hands the draft to the owner; refuses an incomplete draft, a food-blocked category, a wrong caller |
+| RPC | `approve_product_draft(...)` | **Super Admin only, the only publish path.** Writes `products` + `product_packs` with the price, GST rate, HSN, cost and SKUs the owner supplies at approval time |
+| RPC | `reject_product_draft(uuid, text)` | Super Admin only; returns it with a note the author can act on |
+| App | `lib/products/draft-actions.ts` | five Server Actions; `products.draft` for the BA side, `products.publish` for approval |
+| UI | `/admin/products/drafts` | author form (no price/GST/HSN/cost inputs at all), submit; owner review panel with SKU/price/GST/HSN/cost and pack rows |
+| Permissions | `products.draft`, `products.publish` | draft → `super_admin` + `business_admin`; publish → `super_admin` only |
 
-**Why it needs the owner:** it decides where pricing authority sits and creates a second write path into
-the catalogue. Both are business decisions, not implementation details.
+### Deliberate design decisions
+
+1. **Publishing creates the product INACTIVE.** Migration 0086 refuses to activate a product without an
+   approved, unexpired Cosmetics/FMCG compliance review (`PRODUCT_COMPLIANCE_REQUIRED`). Approving a draft
+   is a catalogue decision, not a compliance decision, so approval adds the product to the catalogue with
+   `is_active = false`; the existing compliance review is still what makes it sale-eligible. Nothing in
+   0130 bypasses 0086, 0087 or 0052.
+2. **Proposals never become data.** `proposed_hsn_code` and `proposed_mrp` are recorded for the reviewer and
+   are never copied onto the product or its packs. The owner types the real values at approval.
+3. **The guard trigger runs with INVOKER rights.** A `SECURITY DEFINER` trigger function sees
+   `current_user = postgres`, which would make its API check always false and silently disable the guard —
+   the first draft of 0130 had exactly that bug, and `tests/product-drafts-db.test.ts` caught it. The
+   rehearsals now assert `NOT prosecdef`.
+4. **The policies call a 0130-owned helper** rather than `is_super_admin()` directly: a policy records a
+   hard dependency, and `supabase/rollbacks/0104_*.down.sql` drops `is_super_admin()`. Depending on it
+   directly made an older rollback unrunnable (`tests/site-content-db.test.ts` caught that one).
+
+### Evidence
+
+* `tests/product-drafts-db.test.ts` — 35 tests, real DDL, positive **and** negative: RLS visibility, the
+  write guard, every wrong caller for each RPC, the food-category refusal, the inactive publish, the
+  duplicate-SKU refusal, the 0086 gate still standing, and the rollback.
+* `tests/product-draft-actions.test.ts` — 25 tests: the permission matrix on every action, the exact RPC
+  payload (camelCase → snake_case), and plain-English database errors.
+* `scripts/pr155-pg17-rehearsal.mjs` phase K — the same surface on PostgreSQL 17, including the
+  invoker-rights assertion, anon closure and rollback/re-apply.
 
 ---
 
 ## D-08 — Recovery: what exists, what is missing, what must be tested
 
-### What exists today
+Full procedure, commands, limits and the rehearsal status now live in
+**`docs/PR155_D08_D09_BACKUP_RESTORE_AND_WINDOW.md`**. The short version:
 
 | Item | Status |
 | --- | --- |
-| Automated database backup on this plan | **None.** Supabase's own documentation: daily backups are a Pro/Team/Enterprise feature; the Free plan has none, and *"Database backups are not available for download for Free Plan projects."* |
-| Point-in-time recovery | **Not available on Free.** PITR is a paid add-on (≈US$100/month per 7-day window) requiring a paid plan. |
-| A backup taken by this PR | **None.** None was created, and none is claimed. |
-| A restore ever tested | **No.** No restore has been performed in this project, ever. |
-| Schema rebuild rehearsal | **Yes** — `docs/PR155_PG17_REHEARSAL.md` check I: two independent builds from the migration files produce an identical schema fingerprint on PostgreSQL 17.5. That proves the *files* can rebuild the *schema*; it says nothing about restoring rows. |
-| Storage objects | Not covered by any database backup. Product images and compliance evidence are **bytes outside the database** and would need a separate copy. |
-| Secrets / env vars | Not exportable at all; must be kept in the owner's own secret store. |
+| Automated backup on the Free plan | **None** (Pro/Team/Enterprise only) |
+| Downloadable backup on Free | **Not available** ("not available for download for Free Plan projects") |
+| PITR | **Not available** (paid add-on) |
+| Dump taken by this PR | **None** — no credentials, no client tools here |
+| Restore ever tested | **No** — a data-level restore has never been performed |
+| Schema rebuild on PostgreSQL 17 | **Yes** — full chain incl. 0130, 21 checks |
+| Storage bytes / secrets in a dump | **Never** — must be copied and re-created separately |
 
-Sources (read-only, external): Supabase *Database Backups* guide; *Does Supabase automatically back up my
-database on the Free plan?* knowledge-base article; *Production Checklist* (both state Free has no
-downloadable backups and recommend `supabase db dump`). These are published policy, not a measurement of
-this project — the project's dashboard is not reachable from this environment.
-
-### What is missing before activation
-
-1. A **logical export** (`supabase db dump` / `pg_dump`) taken from production: roles, schema, data.
-2. That export **restored into a scratch database** and verified: table count, RLS-enabled count, policy
-   count, `user_role` labels, function count, and row counts of the tables that matter.
-3. A written **restore time** and a named person who can run it under pressure.
-4. A copy of the **storage bytes** (product images) if any exist at activation time — today there are none.
-5. A decision on whether activation happens before or after the first real data exists (today: 0 rows,
-   which is the cheapest possible moment to get this right).
-
-### Prepared procedure (documented, deliberately **not** executed)
-
-```
-# 1. export (run from an authorised machine with the production connection string in an env var)
-supabase db dump --db-url "$SUPABASE_DB_URL" -f roles.sql   --role-only
-supabase db dump --db-url "$SUPABASE_DB_URL" -f schema.sql
-supabase db dump --db-url "$SUPABASE_DB_URL" -f data.sql    --use-copy --data-only
-
-# 2. restore into a scratch PostgreSQL 17 database (never into production)
-createdb restore_rehearsal
-psql -d restore_rehearsal -f roles.sql -f schema.sql -f data.sql
-
-# 3. verify
-select count(*) from pg_tables where schemaname='public';                       -- expect 138
-select count(*) from pg_class c join pg_namespace n on n.oid=c.relnamespace
- where n.nspname='public' and c.relrowsecurity;                                 -- expect 138
-select count(*) from pg_policies where schemaname='public';                     -- expect 520
-select enum_range(null::public.user_role);
-select count(*) from auth.users;                                                -- 0 today
-```
-
-**Production restore testing requires separate explicit authorisation.** The procedure above is written
-so that step 2 never points at `fhrmsrumsraprvutrpeo`.
+`scripts/pr155-restore-rehearsal.sh` verifies a dump the owner restores; it exits **2** when `psql` or the
+baseline file is missing rather than printing a false pass. Until a dump exists and is restored and
+verified, **production recovery readiness is not established.**
 
 ---
 
 ## D-09 — Maintenance window for the production migration
 
-**Not scheduled, not proposed as a date.** The owner picks it.
+Plan (sequence, preflight, stop conditions, post-checks, rollback, downtime estimate) is complete in
+`docs/PR155_D08_D09_BACKUP_RESTORE_AND_WINDOW.md` §3.
 
 | Item | Detail |
 | --- | --- |
-| What runs | `0123 → 0129`, in order, **one session**, stopping on the first exception |
-| Why one session | 0126 legally re-opens multi-seller policy state; 0127 closes it. A gap between them leaves the database in a state the application was not designed for. |
-| Writes during the window | Quiesce checkout (or accept that no order may be created between 0126 and 0127) |
-| Preconditions | D-08 verified · PR #155 merged · recovery point taken · the person running it has the exact commands in `docs/PR155_MIGRATION_RECONCILIATION.md` §6–§7 |
-| Rollback position | **Forward-only.** The 0126/0127 rollbacks must not be used on a live database; a failed window is recovered from the recovery point, not from rollback scripts |
-| Duration estimate | Minutes, not hours (the chain is DDL only; the whole rehearsal takes seconds on an empty database) — but the estimate is honest only if the database is as empty as it is today |
-| Post-window proof | The §7 verification queries, recorded verbatim in the PR |
-| Who approves | Owner, explicitly, in writing on the PR |
-
-The agent will not schedule this. The agent will not run it without that authorisation.
+| What runs | `0123 → 0130`, in order, one session, stopping on the first exception |
+| Why one session | 0126 re-opens multi-seller policy state and 0127 closes it; a gap leaves the database in a state the application was not designed for |
+| Estimated downtime | **6–12 minutes** user-visible (DDL itself 2–6 minutes); stop if a lock blocks for 5 minutes |
+| Preconditions | verified dump (D-08) · PR merged · drift check on ledger/tables/policies · no manual `db push` |
+| Rollback position | forward-only for 0126/0127; 0129/0130 have rehearsed rollbacks; 0123–0128 are additive |
+| Window | **None selected. Nothing scheduled.** |
 
 ---
 
-## D-10 — Account invitations: the addresses are required
+## D-10 — Account invitations: addresses received, verification outstanding
 
-| Account needed | Role | Address |
-| --- | --- | --- |
-| Platform owner | `super_admin` | owner's own verified address (bootstrap, not an invitation) |
-| AJAY GENERAL proprietor — **Ajay Kumar** | `business_admin` | **not supplied** |
-| Chartered Accountant | `chartered_accountant` | **not supplied** |
+| Account needed | Role | Address supplied by the owner | State |
+| --- | --- | --- | --- |
+| Platform owner | `super_admin` | Ayush Kumar — bootstrap, not an invitation | existing decision (D-11) |
+| AJAY GENERAL proprietor — **Ajay Kumar** | `business_admin` | **`Maharaniownerb2b@gmail.com`** | address recorded; **ownership not verified**; no invitation |
+| Chartered Accountant | `chartered_accountant` | **`maharicab2b@gmail.com`** | address recorded; **ownership not verified**; no invitation |
 
-**Rules this PR obeys, and will keep obeying:**
+**Why nothing has been created yet** — the owner's own condition, and this PR's rule:
 
-* no address was invented, guessed, or derived from a name;
-* no invitation was created or sent; `auth.users` is empty (0 rows, verified read-only);
-* both privileged roles are **invitation-only**; a public sign-up cannot obtain either;
-* invitations are single-use, expiring (1–168 h), revocable, audited, and unusable by an unverified address;
-* the invite is honoured by the auth server's invite flow, not by a self-service form.
+1. **ownership of both mailboxes must be proven** (a test message the owner answers, or the auth server's
+   invite flow completing) — an address typed into a chat is not proof of ownership, and one wrong
+   character sends a privileged invitation to a stranger, so the exact spelling is confirmed at that step;
+2. **conflict check** — neither address may already belong to an `auth.users` row or an existing
+   `account_invites` row. Production reads: `auth.users` = 0, `profiles` = 0, no `account_invites` table
+   yet (0129 unapplied). The check must be repeated **after** the migration and **before** the invite;
+3. **role assignment validated** — one role per account: Ajay gets `business_admin` only (never
+   `super_admin`, D-11), the CA gets `chartered_accountant` only; 0128 refuses self-assignment and profile
+   UPDATEs that grant `super_admin`;
+4. **Super Admin recovery controls tested** — the invitation path must not be the only way back in;
+5. **explicit owner authorisation** for each invitation, afterwards.
 
-**What the owner must send:** the exact addresses, each on a domain or mailbox the owner controls, plus a
-confirmation of which one is the owner's own bootstrap address. Nothing else is needed to proceed.
+The invitation workflow itself is already built and tested by 0129 (`account_invites`, single-use,
+expiring 1–168 h, revocable, audited, unusable by an unverified address) and asserted by
+`tests/accounts-invitations-db.test.ts`. Nothing new was needed for D-10 beyond recording the addresses.
 
 ---
 
-## D-11 — A second Super Admin: why it matters, and what it costs
+## D-11 — A second Super Admin — **FINAL: NO**
 
-### Why it matters
+**Owner decision: do not create a second Super Admin.** Ayush Kumar remains the sole Owner/Super Admin.
 
-* `super_admin` **cannot be granted by a profile UPDATE** (`SUPER_ADMIN_GRANT_REFUSED`, 0128) and **cannot
-  be self-assigned** (`ACCOUNT_SELF_CHANGE_REFUSED`). Those two guards are what stop privilege escalation —
-  and they also mean a lost sole Super Admin cannot be replaced from inside the application.
-* Recovery then depends on the `0106` bootstrap allowlist and a database-level action. Today the allowlist
-  is empty and there is exactly one candidate account.
-* Consequence in one line: **with a single Super Admin, one lost mailbox or one deleted row is a platform
-  lock-out that requires database access to fix.**
-
-### What a second Super Admin costs
-
-* `super_admin` is total platform control: roles, pricing, tax configuration, database actions, cleanup.
-  There is no separation of duties between two Super Admins.
-* It must be a different person or at least a different, independently-held mailbox — otherwise it is not a
-  recovery path, it is a second copy of the same failure.
-
-### Recommendation (not an action)
-
-Create the first Super Admin by bootstrap, verify sign-in, then create a **second** Super Admin on a
-different mailbox the owner controls, and confirm both before the production window. Keep the bootstrap
-SQL and one set of database credentials offline.
-
-**No second Super Admin will be created by the agent without explicit owner approval.**
+* No account is to be invited, assigned or created with `super_admin` besides Ayush Kumar.
+* Ajay Kumar's invitation, when it is authorised, is **`business_admin` only**.
+* The lock-out risk is real and is accepted by the owner. The mitigations that remain in place, without a
+  second Super Admin: the `0106` bootstrap allowlist procedure, database-level role change under the
+  owner's control, and the recovery plan in `docs/PR155_SUPER_ADMIN_RECOVERY.md`.
+* This register no longer proposes a second Super Admin. Re-opening it requires a new, explicit owner
+  decision.
 
 ---
 
 ## What is still required before production activation
 
-1. **D-08** — a logical export taken, restored into a scratch PG17 database, and verified (counts +
-   labels + restore time recorded). *Nothing has been tested yet.*
-2. **D-09** — the owner's written authorisation for the window, and the window itself.
-3. **D-10** — two real addresses (Business Admin, CA) plus confirmation of the owner's own.
-4. **D-11** — approval for a second Super Admin, and that account created after the first one works.
-5. **Merge** of PR #155 (code review first; the branch is green but unmerged).
-6. **Tax items D-01…D-04** if the first invoice or first GST preparation pack is to be produced — the
-   reports work without them, but the invoices would not carry a GSTIN or a series until D-01 is decided.
-7. **D-07** only if the proprietor is expected to create products; until then the Business Admin operates
-   the shop with the admin-created catalogue.
+1. **D-08** — a dump taken, restored into a scratch PostgreSQL 17 database, verified, with the restore
+   time recorded. *Nothing has been tested yet.*
+2. **D-09** — the owner's written authorisation for a window, and the window itself.
+3. **D-10** — ownership verification of both addresses, the conflict check after migration, and explicit
+   authorisation before the first invitation.
+4. **Merge** of PR #155 (code review first; the branch is green but unmerged).
+5. **Tax items D-01…D-04** if the first invoice or GST preparation pack is to be produced.
 
-Until 1–5 are done, the correct description of the platform is: **built, tested, unapplied.**
+D-07 and D-11 are closed. Until 1–3 and 4 are done, the correct description of the platform is:
+**built, tested, unapplied.**

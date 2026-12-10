@@ -3,10 +3,14 @@
 **Rule this document follows:** every number below was produced in *this* session on the HEAD named,
 and nothing is copied forward from an earlier run. Where a gate was not run, it says so.
 
+> **Round 2 (owner decisions D-07 … D-11).** D-07 was approved and implemented (migration 0130, the five
+> Server Actions and `/admin/products/drafts`). The tables below are the round-2 numbers; the round-1
+> numbers stay in §5 (CI history) and in `docs/PR155_PG17_REHEARSAL.md` so nothing is lost.
+
 | Field | Value |
 | --- | --- |
 | Branch | `arena/b0a314f0-maharani-mart` |
-| Code HEAD under test | `b07c9e2aae71d9ca1ea8440b321c004f5ce3c949` (`test(migrations): replay the chain on PostgreSQL 17 + real Android CI + PWA evidence`) |
+| Code HEAD under test | `__HEAD__` (`feat(products): the Business Admin product-draft workflow the owner approved`) |
 | Parent chain | `133c01c` → `e9ad597` → `85a99b0` → `47a5ba0` → `92046d7` → `ffecae9` (docs on top of `93cf1ef`) |
 | Base | `fff8096e72139963bf02f5e379254ae3d56f2d74` (`main`) |
 | Environment | Node 22, Vitest 2.1.9, PGlite (PostgreSQL compiled to WASM), Next.js App Router |
@@ -18,21 +22,25 @@ and nothing is copied forward from an earlier run. Where a gate was not run, it 
 
 | Gate | Command | Result | Log |
 | --- | --- | --- | --- |
-| Full test suite | `npx vitest run` | **292 / 292 files, 4264 / 4264 tests, exit 0** (17:35:21Z → 17:43:24Z) | `/tmp/run-b07c9e2.log` |
+| Full test suite | `npx vitest run` | **294 / 294 files, 4324 / 4324 tests, exit 0** (15:56:55Z → 16:07:44Z, 648.8 s) | `/tmp/full-d07d.log` |
 | Type check | `npx tsc --noEmit` | **exit 0** | `/tmp/tsc-final.log` |
 | Lint | `npx eslint .` | **0 errors, 0 warnings** | `/tmp/lint-b07c9e2.log` |
-| Production build | `rm -rf .next && npx next build` | **exit 0 — "Compiled successfully in 20.2s"**, `/admin/accounts`, `/ca/reports`, `/api/ca/reports/[report]`, `/manifest.webmanifest` in the route table | `/tmp/build-b07c9e2.log` |
-| PostgreSQL 17 rehearsal | `node scripts/pr155-pg17-rehearsal.mjs` | **18 / 18** (PostgreSQL 17.5) | `docs/PR155_PG17_REHEARSAL.md` |
-| PWA (served production build) | `curl /manifest.webmanifest`, `/sw.js`, `/icons/*` | manifest 200 `application/manifest+json`; 4 icons; `sw.js` 200 / 6 649 B | `docs/PR155_BUSINESS_WORKFLOW_AUDIT.md` §8 |
+| Production build | `rm -rf .next && npx next build` | **exit 0 — "Compiled successfully in 24.5s"**; `/admin/products/drafts`, `/admin/accounts`, `/ca/reports`, `/api/ca/reports/[report]`, `/manifest.webmanifest` in the route table | `/tmp/build-d07b.log` |
+| PostgreSQL 17 rehearsal | `node scripts/pr155-pg17-rehearsal.mjs` | **21 / 21** (PostgreSQL 17.5, 126 migration files, fingerprint `0f2b7220a90a93ab579697bd3b46e2f7`) — includes phase K for 0130 | `docs/PR155_PG17_REHEARSAL.md` |
+| PWA (served production build) | `curl /manifest.webmanifest`, `/sw.js`, `/icons/*` | manifest 200 `application/manifest+json` (`id:/`, `start_url:/`, `scope:/`, `standalone`, `#7900B8`/`#FFF0F8`); `sw.js` 200 / 6 649 B; icon 200 | this table, round 2 |
+| Type check | `npx tsc --noEmit` | **exit 0** | `/tmp/tsc-d07.log` |
+| Lint | `npx eslint .` | **0 errors, 0 warnings** | `/tmp/lint-d07.log` |
 
 > `76c9d8e` was amended into `85a99b0146283ed7eca18b650214dff672968052` to fix two TypeScript strictness errors and one unused import in
 > the new test file. No production code changed in that amendment.
 
 ## 2. What the suite is actually made of
 
-* 292 Vitest files; **78** of them build a real migrated PostgreSQL in WASM (PGlite) by
+* 294 Vitest files; **80** of them build a real migrated PostgreSQL in WASM (PGlite) by
   replaying every file in `supabase/migrations`, then execute RLS policies, triggers and
-  `SECURITY DEFINER` functions instead of asserting on source text.
+  `SECURITY DEFINER` functions instead of asserting on source text. Two of the new ones are this round's
+  D-07 suites: `tests/product-drafts-db.test.ts` (35 tests) and `tests/product-draft-actions.test.ts`
+  (25 tests).
 * The rest are unit/contract tests over Server Actions, API handlers, permissions, i18n, design tokens,
   and route guards.
 

@@ -6,8 +6,11 @@
  * PostgreSQL 16 lineage. Production (Supabase `fhrmsrumsraprvutrpeo`) is
  * PostgreSQL 17.11. This script closes that gap: it replays the real migration
  * files on `pglite17` (PGlite 0.3.x = PostgreSQL 17), and asserts the
- * single-seller checkout invariants, the 0123–0129 surface, idempotency,
+ * single-seller checkout invariants, the 0123–0130 surface, idempotency,
  * partial-application recovery, prerequisite failures and rollback behaviour.
+ * Phase K is the 0130 product-draft workflow (owner decision D-07): the table,
+ * its RLS, its write guard (which must stay INVOKER-rights or it silently
+ * disables itself) and the Super-Admin-only publish path.
  *
  * It writes nothing outside the database it creates in memory and never talks to
  * a network service. It is a rehearsal, not a deployment.
@@ -310,6 +313,97 @@ async function main() {
         'H. 0129 rollback removes the invitation surface only',
         after.s.invites === false && after.s.orders === true && after.s.profiles === true && after.s.v1_guarded === true,
         JSON.stringify(after.s)
+      );
+    }
+    await db.close();
+  }
+
+  /* --------------------------------------------------------------- phase K */
+  /* 0130 — Business Admin product drafts (owner decision D-07). DDL facts that
+     must hold on PostgreSQL 17 itself, not only in PGlite 16. */
+  {
+    const db = await newDb();
+    await applyUpTo(db, null);
+    const surface = await one(
+      db,
+      `select jsonb_build_object(
+         'table', to_regclass('public.product_drafts') is not null,
+         'rls', (select relrowsecurity from pg_class where oid = to_regclass('public.product_drafts')),
+         'policies', (select count(*) from pg_policies where schemaname='public' and tablename='product_drafts'),
+         'guard_trigger', (select count(*) from pg_trigger where tgrelid = to_regclass('public.product_drafts') and not tgisinternal),
+         'guard_invoker_rights', (select not prosecdef from pg_proc where proname='guard_product_draft_writes'),
+         'reviewer_helper', to_regprocedure('public.is_product_draft_reviewer()') is not null,
+         'author_helper', to_regprocedure('public.is_product_draft_author()') is not null,
+         'policies_avoid_droppable_fns', (select count(*) = 0 from pg_policies
+            where schemaname='public' and tablename='product_drafts'
+              and (coalesce(qual,'') || coalesce(with_check,'')) ~ 'is_(super_admin|business_admin|admin_or_above)\(\)'),
+         'submit_checks_ba', (select position('is_business_admin()' in prosrc) > 0 from pg_proc where proname='submit_product_draft'),
+         'approve_checks_sa', (select position('is_super_admin()' in prosrc) > 0 from pg_proc where proname='approve_product_draft'),
+         'reject_checks_sa', (select position('is_super_admin()' in prosrc) > 0 from pg_proc where proname='reject_product_draft'),
+         'publish_inactive', (select position('false, auth.uid()' in prosrc) > 0 from pg_proc where proname='approve_product_draft'),
+         'anon_select', has_table_privilege('anon', 'public.product_drafts', 'select'),
+         'anon_approve', has_function_privilege('anon', 'public.approve_product_draft(uuid,text,numeric,numeric,text,numeric,jsonb)', 'execute'),
+         'auth_submit', has_function_privilege('authenticated', 'public.submit_product_draft(uuid)', 'execute')
+       ) as s`
+    );
+    const s = surface.s;
+    record(
+      'K. 0130 product-draft surface is installed and closed to anon',
+      s.table === true &&
+        s.rls === true &&
+        s.policies === 4 &&
+        s.guard_trigger === 1 &&
+        s.guard_invoker_rights === true &&
+        s.reviewer_helper === true &&
+        s.author_helper === true &&
+        s.policies_avoid_droppable_fns === true &&
+        s.submit_checks_ba === true &&
+        s.approve_checks_sa === true &&
+        s.reject_checks_sa === true &&
+        s.publish_inactive === true &&
+        s.anon_select === false &&
+        s.anon_approve === false &&
+        s.auth_submit === true,
+      JSON.stringify(s)
+    );
+
+    const rollbacks = readdirSync(ROLLBACKS_DIR).filter((f) => f.startsWith('0130') && f.endsWith('.sql')).sort();
+    if (rollbacks.length === 0) {
+      record('K. 0130 rollback removes the draft workflow only', false, 'no 0130 rollback file');
+    } else {
+      await db.exec(readFileSync(path.join(ROLLBACKS_DIR, rollbacks[rollbacks.length - 1]), 'utf8'));
+      const after = await one(
+        db,
+        `select jsonb_build_object(
+           'drafts', to_regclass('public.product_drafts') is not null,
+           'approve', to_regprocedure('public.approve_product_draft(uuid,text,numeric,numeric,text,numeric,jsonb)') is not null,
+           'products', to_regclass('public.products') is not null,
+           'packs', to_regclass('public.product_packs') is not null,
+           'helpers', to_regprocedure('public.is_business_admin()') is not null
+         ) as s`
+      );
+      record(
+        'K. 0130 rollback removes the draft workflow only',
+        after.s.drafts === false &&
+          after.s.approve === false &&
+          after.s.products === true &&
+          after.s.packs === true &&
+          after.s.helpers === true,
+        JSON.stringify(after.s)
+      );
+
+      await apply(db, '0130_product_drafts.sql');
+      const reapplied = await one(
+        db,
+        `select jsonb_build_object(
+           'table', to_regclass('public.product_drafts') is not null,
+           'policies', (select count(*) from pg_policies where schemaname='public' and tablename='product_drafts')
+         ) as s`
+      );
+      record(
+        'K. 0130 re-applies cleanly after its own rollback',
+        reapplied.s.table === true && reapplied.s.policies === 4,
+        JSON.stringify(reapplied.s)
       );
     }
     await db.close();

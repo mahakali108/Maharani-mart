@@ -77,16 +77,28 @@ run.
 * Alerts are read models: they never mutate stock.
 * Tests: inventory suites + `tests/area-stock.test.ts`.
 
-## 7. Business Admin product draft / approval
+## 7. Business Admin product draft / approval — **built (D-07 closed)**
 
-**There is no such workflow, and this PR does not invent one.** A Business Admin cannot create a
-product at all (`products.create` not granted; INSERT requires the admin tier; 0052's column guard
-refuses price/GST/HSN/SKU). So there is nothing to draft, nothing to submit and nothing to approve.
+The owner approved D-07 and it is implemented (migration `0130_product_drafts.sql`, the actions in
+`lib/products/draft-actions.ts`, the page `/admin/products/drafts`).
 
-The absence is *safe* but *incomplete* relative to the intended role split. The design (a
-`product_drafts` table + submit/approve RPCs + a Super Admin review queue, leaving `products.create`
-admin-only) is recorded as **D-07** in `docs/PR155_OWNER_DECISION_REGISTER.md`. It needs owner approval
-because it decides where pricing authority sits.
+**The workflow, as it actually behaves:**
+
+| Step | Who | What the database does |
+| --- | --- | --- |
+| Write a draft | Business Admin (or the Super Admin) | `product_drafts` row; `status` forced to `draft`; author forced to the session user; proposals for HSN/MRP recorded as *text only* |
+| Edit it | the author | only while `draft` / `rejected`; content columns only — status, reviewer, timestamps and `published_product_id` raise `DRAFT_WORKFLOW_RPC_ONLY` |
+| Submit | the author | `submit_product_draft()`; refuses an empty category (`DRAFT_INCOMPLETE`) and a food-blocked category (`CATALOG_CATEGORY_BLOCKED`) |
+| Approve & publish | Super Admin only | `approve_product_draft()` writes `products` + `product_packs` with **the owner's** SKU, base price, GST rate, HSN, cost and pack rows; the product is created **inactive** |
+| Return with a note | Super Admin only | `reject_product_draft()`; the author may edit and resubmit |
+
+**What it deliberately does not do:** the Business Admin never sees a cost field, cannot write a price,
+GST rate, HSN, tax rate or SKU, cannot publish, and cannot approve. `products.create` stays admin-only;
+0052's column guard is untouched. Publishing does not make a product sellable — migration 0086 still
+requires an approved, unexpired Cosmetics/FMCG compliance review before `is_active` may become true.
+
+Evidence: `tests/product-drafts-db.test.ts` (35), `tests/product-draft-actions.test.ts` (25) and phase K of
+`scripts/pr155-pg17-rehearsal.mjs` (PostgreSQL 17).
 
 ---
 

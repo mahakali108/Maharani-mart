@@ -1,8 +1,8 @@
-# PR #155 — Migration Reconciliation (0123 → 0129)
+# PR #155 — Migration Reconciliation (0123 → 0130)
 
 Production project `fhrmsrumsraprvutrpeo`, PostgreSQL **17.11**, read-only inspection on 2026-12-08.
 Ledger (`supabase_migrations.schema_migrations`) ends at **`0122_gaya_delivery_pins`**. Migrations
-**0123–0129 are not in the ledger**, yet several of their objects exist in the database — applied
+**0123–0130 are not in the ledger**, yet several of their objects exist in the database — applied
 out-of-band, or applied and never recorded. This document reconciles, object by object, *what the
 files say* against *what the database has*.
 
@@ -21,6 +21,7 @@ files say* against *what the database has*.
 | `0127_single_seller_own_inventory` | no | trigger, `uq_sellers_single_active`, `single_seller_status`, 12 policies present; **retailer-only `handle_new_user()` and the checkout guard absent** | **half applied**, silently |
 | `0128_business_admin_and_ca_roles` | no | `is_staff_or_above` lacks `business_admin`; no `ACCOUNT_SELF_CHANGE_REFUSED`; `ca_readonly` policies = 0; enum has 6 labels | not applied |
 | `0129_account_invitations_and_ca_reporting` | no | no `account_invites`, no invite RPCs, no `assert_ca_report_access`, no `ca_*` reports | not applied |
+| `0130_product_drafts` | no | no `product_drafts`, no workflow RPCs (D-07 approved and built in this round) | not applied — additive, safe to apply |
 
 **Consequence:** the live database is a state that *no commit ever produced* — 0127's seller-side half
 without its checkout half. A fresh database built from the files behaves differently from production.
@@ -47,7 +48,7 @@ was hand-edited or redeployed from a variant). So:
 3. 0127's final verification checked only `uq_sellers_single_active`, the trigger and active-seller
    count — never the checkout RPCs. **It declared success.**
 
-Net effect of a full 0123→0129 run on that database: everything else applies, checkout keeps whatever
+Net effect of a full 0123→0130 run on that database: everything else applies, checkout keeps whatever
 guard it happened to have, and the operator is told the migration succeeded. This was reproduced on a
 PGlite baseline at `0122` before the fix.
 
@@ -100,7 +101,7 @@ re-running **0127 alone** is a byte-identical no-op, which the test asserts.
 | Re-running the pair | end state stable; second 0127 run is a byte-identical no-op | pass |
 | Body with **no** guard at all | 0126 raises `0126 FAILED: … no recognisable seller-line guard` | pass |
 | Body with **no** guard at all | 0127 raises `0127 CHECKOUT GUARD FAILED` | pass |
-| Full 0123→0129 chain | checkout single-seller by construction; application has exactly one writer | pass |
+| Full 0123→0130 chain | checkout single-seller by construction; application has exactly one writer | pass |
 | Application source | exactly one `rpc('create_order_atomic'…)` writer, no v2 call | pass |
 
 **Honest limit, now partly closed:** the Vitest harness is PostgreSQL 16 lineage, but the whole chain has
@@ -122,6 +123,7 @@ ahead of the rehearsal, and still a rehearsal.
 | 0127 | present | **no — unsafe.** Production's current state *is* roughly 0127 minus its checkout half; a rollback would drop `uq_sellers_single_active` and the trigger, i.e. remove the only cardinality guarantee, without restoring anything. |
 | 0128 | present, tested (`tests/account-migrations-rollback-db.test.ts`) | yes |
 | 0129 | present, same suite | yes — but it drops `account_invites`, so any issued invite would be destroyed. |
+| 0130 | present; rehearsed on PG 17 (`scripts/pr155-pg17-rehearsal.mjs` phase K) and PGlite (`tests/product-drafts-db.test.ts`) | yes — it drops `product_drafts` only. Any approved draft's published product stays in the catalogue (it was created inactive). |
 
 **Therefore the plan is forward-only.** There is no verified recovery point today (see
 `docs/PR155_SUPER_ADMIN_RECOVERY.md`); a restore-point must be taken *before* the window, and the
@@ -134,7 +136,9 @@ ahead of the rehearsal, and still a rehearsal.
 1. Take and **verify** a recovery point (D-08).
 2. Quiesce writes (Vercel: keep the app up but disable checkout, or accept the 0126→0127 gap only if
    no order can be created in it).
-3. Apply `0123 → 0129` in order, in one session, stopping on the first exception.
+3. Apply `0123 → 0130` in order, in one session, stopping on the first exception. The full sequence,
+   downtime estimate, stop conditions and post-checks are in
+   `docs/PR155_D08_D09_BACKUP_RESTORE_AND_WINDOW.md` §3.
 4. Immediately verify with the queries in §7.
 5. Re-open writes, then commit the ledger rows (`insert into supabase_migrations.schema_migrations`
    is **not** part of this PR; it is part of the apply procedure).

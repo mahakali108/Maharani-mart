@@ -17,6 +17,10 @@ export type Permission =
   | 'products.create'
   | 'products.edit'
   | 'products.delete'
+  /** 0130: write a product *draft* (name, category, packs, proposals only). */
+  | 'products.draft'
+  /** 0130: approve a submitted draft and publish products/product_packs. */
+  | 'products.publish'
   | 'master_data.manage'
   | 'pricing.manage'
   | 'inventory.view'
@@ -105,6 +109,8 @@ const ROLE_PERMISSIONS: Record<UserRole, Permission[]> = {
     // 0128/0129: the owner invites and manages the separated accounts, and may
     // read the same CA preparation reports for oversight.
     'accounts.invite', 'accounts.manage', 'finance.reports.view', 'finance.reports.export',
+    // 0130: the owner approves and publishes Business Admin product drafts.
+    'products.draft', 'products.publish',
   ],
   admin: [
     'products.view', 'products.view_cost', 'products.create', 'products.edit', 'products.delete', 'master_data.manage',
@@ -132,7 +138,13 @@ const ROLE_PERMISSIONS: Record<UserRole, Permission[]> = {
    *   master_data.manage (areas / taxonomy ownership), coins.manage,
    *   team.manage, targets.manage, commissions.manage, banners.manage,
    *   content.manage, system_usage.view, database.manage, accounts.invite,
-   *   accounts.manage.
+   *   accounts.manage, products.publish.
+   *
+   * GRANTED by 0130: 'products.draft' — he proposes a product (name, category,
+   * brand, unit, description, pack notes, images) and may record *proposals* for
+   * HSN and MRP that are never copied into products automatically. Submitting
+   * hands it to the owner; approving and publishing stay with the Super Admin,
+   * and the RPCs plus migration 0052's column guard enforce that in the DB.
    *
    * Server-side this is backed by the database: migration 0128 adds the role to
    * `is_staff_or_above()` (the operational RLS tier) but NOT to
@@ -147,6 +159,9 @@ const ROLE_PERMISSIONS: Record<UserRole, Permission[]> = {
     'deliveries.view.all', 'deliveries.view.assigned', 'deliveries.execute', 'deliveries.assign',
     'collections.record', 'retailers.view', 'retailers.edit', 'retailers.manage_wallet',
     'notifications.broadcast', 'reports.view.all', 'dashboard.view', 'support.manage',
+    // 0130: draft only. No 'products.publish', no 'pricing.manage' — approval
+    // and price/GST/HSN/cost/SKU decisions are the owner's.
+    'products.draft',
   ],
   /**
    * CHARTERED ACCOUNTANT — read-only, and nothing else.

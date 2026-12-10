@@ -69,6 +69,9 @@ const LAUNCH_CHAIN = [
   '0128_business_admin_and_ca_roles.sql',
   // Invitations and the CA's preparation-only reporting surface.
   '0129_account_invitations_and_ca_reporting.sql',
+  // D-07: the Business Admin product-draft workflow — the draft table, its write
+  // guard and the Super-Admin-only publish RPC.
+  '0130_product_drafts.sql',
 ];
 
 /** Objects the production page and the two PRs depend on. */
@@ -97,6 +100,9 @@ const REQUIRED_AFTER_APPLY: Array<[kind: 'table' | 'function', name: string, why
   ['function', 'is_business_admin', 'database-side Business Admin tier (0128)'],
   ['function', 'is_chartered_accountant', 'database-side CA tier (0128)'],
   ['function', 'ca_gst_preparation_pack', 'CA preparation-only GSTR pack (0129)'],
+  ['table', 'product_drafts', 'Business Admin product proposals (0130, D-07)'],
+  ['function', 'approve_product_draft', 'the only publish path, Super-Admin-only (0130)'],
+  ['function', 'submit_product_draft', 'Business Admin hands a draft to the owner (0130)'],
 ];
 
 /** Every migration file present in the repo must be covered by a known chain entry. */

@@ -238,6 +238,7 @@ export default async function ProductsPage({
   const params = parseAdminCatalogParams(searchParams);
   const supabase = (await createClient());
 
+  const canDraft = can(user.role, 'products.draft');
   const canEdit = can(user.role, 'products.edit');
   const canDelete = can(user.role, 'products.delete');
   const canManagePricing = can(user.role, 'pricing.manage');
@@ -293,6 +294,11 @@ export default async function ProductsPage({
           <Link href="/admin/products/import">
             <Button variant="outline">Import CSV</Button>
           </Link>
+          {canDraft ? (
+            <Link href="/admin/products/drafts">
+              <Button variant="outline">Product drafts</Button>
+            </Link>
+          ) : null}
           <Link href="/admin/products/new">
             <Button>Add product</Button>
           </Link>

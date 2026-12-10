@@ -222,8 +222,10 @@ describe('Migration Validation — Production Baseline (0103) -> Upgrade (0104�
     // seller (own inventory), 0128 added the Business Admin / Chartered
     // Accountant roles and 0129 added owner-issued invitations plus the CA's
     // preparation-only reports.
+    // 0130 adds the Business Admin product-draft workflow (D-07): the draft
+    // table, its write guard and the Super-Admin-only publish RPC.
     // Bumping this pin deliberately asserts the highest migration number.
-    expect(maxNum).toBe(129);
+    expect(maxNum).toBe(130);
 
     // Verify rollback scripts exist for schema/data migrations in 0104–0109
     // (0107 is a pure column-privilege security lockdown and intentionally omits a rollback)
