@@ -10,7 +10,19 @@ export interface FixtureQuery {
   limit?: number;
 }
 type Row = Record<string, unknown>;
-type Result = { data: Row[] | null; error: { message: string } | null; count: number | null };
+type Result = { data: Row[] | null; error: { message: string; code?: string | null } | null; count: number | null };
+
+/**
+ * An injected failure. A plain string is just the message; pass the object
+ * form when the test needs the PostgREST/Postgres `code` as well (e.g.
+ * PGRST202 for a function missing from the schema cache) — code-aware error
+ * classification cannot be asserted without it.
+ */
+export type FixtureErrorSpec = string | { message: string; code?: string | null };
+
+function errorBody(spec: FixtureErrorSpec): { message: string; code?: string | null } {
+  return typeof spec === 'string' ? { message: spec } : { message: spec.message, code: spec.code ?? null };
+}
 
 /** Split an `or=(a,b,and(c,d))` expression on top-level commas. */
 function splitTopLevel(expression: string): string[] {
@@ -74,7 +86,7 @@ function matchOrExpression(row: Row, expression: string): boolean {
 
 export function supabaseFixture(
   initial: Record<string, object[]> = {},
-  errors: Record<string, string> = {},
+  errors: Record<string, FixtureErrorSpec> = {},
   availability: object[] = []
 ) {
   const tables = structuredClone(initial) as Record<string, Row[]>;
@@ -110,7 +122,7 @@ export function supabaseFixture(
     function run(): Result {
       queries.push(query);
       const error = errors[`${table}:${query.operation}`] ?? errors[table];
-      if (error) return { data: null, error: { message: error }, count: null };
+      if (error) return { data: null, error: errorBody(error), count: null };
       const all = tables[table] ?? [];
       let rows = all.filter(matching);
       if (query.operation === 'insert') {
@@ -174,7 +186,7 @@ export function supabaseFixture(
     rpc: async (name: string, args: Record<string, unknown>) => {
       rpcs.push({ name, args });
       const rpcError = errors[`rpc:${name}`] ?? errors.rpc;
-      if (rpcError) return { data: null, error: { message: rpcError } };
+      if (rpcError) return { data: null, error: errorBody(rpcError) };
       if (name === 'mutate_retailer_cart_line' || name === 'mutate_retailer_cart_line_ex') {
         const packId = String(args.p_pack_id);
         const offerId = args.p_seller_offer_id == null ? null : String(args.p_seller_offer_id);
