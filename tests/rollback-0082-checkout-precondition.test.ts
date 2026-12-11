@@ -132,6 +132,9 @@ describe('0082 rollback refuses to strand checkout', () => {
         order by policyname`
     );
     expect(policies.map((row) => row.policyname)).toEqual([
+      // 0128's restrictive CA deny policy is installed on every RLS table, so
+      // the 0082 surface legitimately gains it; it grants nothing to anyone.
+      'ca_readonly_deny',
       'product_tier_prices_admin_delete',
       'product_tier_prices_admin_insert',
       'product_tier_prices_admin_update',

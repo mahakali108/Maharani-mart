@@ -7,6 +7,7 @@ import {
   // import list, so the two PRs edit distant lines and merge without conflict.
   Activity,
   TableProperties,
+  KeyRound,
   PackageCheck, BadgeIndianRupee,
   LayoutDashboard,
   Gauge,
@@ -42,7 +43,7 @@ import {
 
 import { Sidebar, type NavItem } from '@/components/layout/sidebar';
 import { Topbar } from '@/components/layout/topbar';
-import type { UserRole } from '@/lib/auth/roles';
+import { isRoleAllowedForPath, type UserRole } from '@/lib/auth/roles';
 import { PolicyLinks } from '@/components/legal/policy-links';
 import type { FooterLink } from '@/lib/site-content/types';
 
@@ -51,6 +52,9 @@ const NAV_ITEMS: NavItem[] = [
   { label: 'Storefront & 24 Modules', href: '/admin/storefront', icon: Store, roles: ['super_admin'] },
   { label: 'App Branding', href: '/admin/branding', icon: Palette, roles: ['super_admin'] },
   { label: 'Control Center', href: '/admin/control-center', icon: Settings, roles: ['super_admin'] },
+  // 0128/0129: the ONLY place the separated Business Admin / CA accounts are
+  // invited, revoked, deactivated or reactivated.
+  { label: 'Accounts & access', href: '/admin/accounts', icon: KeyRound, roles: ['super_admin'] },
   { label: 'APP DISTRIBUTION & UPDATES', href: '/admin/app-distribution', icon: Smartphone, roles: ['super_admin'] },
   { label: 'Command Center', href: '/admin/command-center', icon: Gauge, roles: ['super_admin'] },
   { label: 'Business Copilot', href: '/admin/ai', icon: Sparkles },
@@ -100,13 +104,24 @@ export function AdminShell({
   children: React.ReactNode;
 }) {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
-  const visibleNavItems = NAV_ITEMS.filter((item) => !item.roles || item.roles.includes(role));
+  // Nav visibility must agree with the SERVER gate, not just with `roles`.
+  // A Business Admin is confined to the operational allowlist in roles.ts, so a
+  // nav item whose page they cannot open is not shown at all.
+  const visibleNavItems = NAV_ITEMS.filter(
+    (item) => (!item.roles || item.roles.includes(role)) && isRoleAllowedForPath(role, item.href)
+  );
 
   return (
     <div className="flex min-h-screen bg-ink-50">
       <Sidebar
         navItems={visibleNavItems}
-        brandLabel={role === 'super_admin' ? 'Super Admin Console' : 'Admin Console'}
+        brandLabel={
+          role === 'super_admin'
+            ? 'Super Admin Console'
+            : role === 'business_admin'
+              ? 'AJAY GENERAL Operations'
+              : 'Admin Console'
+        }
         open={mobileNavOpen}
         onClose={() => setMobileNavOpen(false)}
       />

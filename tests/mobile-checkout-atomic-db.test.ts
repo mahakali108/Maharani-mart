@@ -875,7 +875,13 @@ describe('create_order_atomic refuses a seller line it cannot price correctly', 
       p_order_items: [{ ...input.p_order_items[0]!, seller_offer_id: offerId } as never],
     });
 
-    expect(error).toMatch(/SELLER_LINE_REQUIRES_SPLIT_WRITER/);
+    // End state of the chain is SINGLE-seller (0127 legally reverses 0126), so
+    // the rule that refuses a seller line is 0127's pack-only guard. This used to
+    // assert 0126's routing message because 0127's rewrite silently no-opped on
+    // this database -- the guard text was located by comment marker. The repair
+    // in PR #155 made the rewrite real, so the final rule is the pack-only one.
+    // Refusal is still asserted; only the rule that does the refusing changed.
+    expect(error).toMatch(/SELLER_OFFERS_RETIRED/);
 
     // Nothing was written for THIS request: no order carries its request key, and
     // the cart was not cleared. (Earlier tests in this file leave orders behind,

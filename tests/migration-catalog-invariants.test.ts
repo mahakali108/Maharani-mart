@@ -117,6 +117,13 @@ describe('SECURITY DEFINER hygiene', () => {
       'current_user_role', 'is_active_account', 'require_', '_can_',
       'is_retailer_assigned', 'is_area_assigned', 'is_order_assigned', 'is_warehouse_assigned',
       'is_transfer_', 'is_grn_', 'can_current', 'has_permission',
+      // 0129: the five CA preparation-report RPCs begin with
+      // `perform public.assert_ca_report_access()`, which requires an
+      // authenticated session AND (chartered_accountant OR admin-or-above).
+      // They are deliberately EXECUTE-able by authenticated (the CA must be
+      // able to call them) and never by anon. Verified behaviourally in
+      // tests/ca-authorization-db.test.ts.
+      'assert_ca_report_access',
     ];
     const rows = await q<{ proname: string; args: string; src: string; anon: boolean; authn: boolean; is_trigger: boolean }>(`
       select p.proname,

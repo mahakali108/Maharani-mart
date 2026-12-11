@@ -524,9 +524,31 @@ $policies$;
 -- create_order_atomic_v2 — which this migration also neutralises in section 8.
 do $checkout_pack_only$
 declare
-  v_signature regprocedure :=
-    'public.create_order_atomic(uuid,uuid,uuid,text,text,jsonb,numeric,numeric,numeric,numeric,uuid,text,numeric,bigint,jsonb,boolean)'::regprocedure;
+  -- to_regprocedure(text) is the safe resolver. A direct ::regprocedure cast
+  -- raises "function does not exist" instead of returning null, so the
+  -- prerequisite check below could never run on a database that lacks the RPC.
+  v_signature regprocedure := to_regprocedure(
+    'public.create_order_atomic(uuid,uuid,uuid,text,text,jsonb,numeric,numeric,numeric,numeric,uuid,text,numeric,bigint,jsonb,boolean)'
+  );
   v_definition text;
+  v_block text;
+  -- The guard is located by SCANNING for its code head. Three things are wrong
+  -- with the alternatives, and each one is a bug this file already had:
+  --   * a comment marker is absent from production's body, so marker matching
+  --     made the repair a silent no-op;
+  --   * `position(old_guard_text in body)` fails for the same reason;
+  --   * a `.*?end if;` regex is unsafe: if it runs past the guard it deletes the
+  --     rest of the function.
+  -- The head below is the code every variant shares (0110's guard, the unmarked
+  -- production body, 0126's routing guard, this migration's own guard).
+  v_head text := 'if exists (' || chr(10)
+    || '    select 1' || chr(10)
+    || '      from jsonb_to_recordset(p_order_items) as r(seller_offer_id uuid)' || chr(10)
+    || '     where r.seller_offer_id is not null' || chr(10)
+    || '  ) then';
+  v_start integer;
+  v_end integer;
+  v_old_length integer;
   v_guard text := $guard$
   -- ---- PACK-ONLY GUARD (0127) ------------------------------------------------
   -- Independent sellers were removed: there is no legitimate reason for a
@@ -549,37 +571,55 @@ declare
     raise exception 'SELLER_OFFERS_RETIRED: the marketplace was discontinued; orders may only contain own-stock pack lines.' using errcode = '42501';
   end if;
 $guard$;
-  v_replacement text := $replacement$
-  -- ---- MULTI-SELLER ROUTING GUARD (0126, to be removed) ---------------------
-  -- Third-party seller lines are legal again, but they are NOT priced by this
-  -- function: v1 has no seller offer price, seller MOQ, seller stock or price
-  -- floor, so accepting one here would bill the Maharani pack price for another
-  -- seller's goods and deduct the wrong stock. Multi-seller orders go through
-  -- create_order_atomic_v2, which revalidates every offer, its own seller's
-  -- compliance review and its own product's compliance review per line.
-  --
-  -- This refuses a misrouted request instead of silently mispricing it. It is
-  -- NOT the retired single-seller rule: own-stock lines continue to work here.
-  if exists (
-    select 1
-      from jsonb_to_recordset(p_order_items) as r(seller_offer_id uuid)
-     where r.seller_offer_id is not null
-  ) then
-    raise exception 'SELLER_LINE_REQUIRES_SPLIT_WRITER: an order containing a third-party seller line must be created by create_order_atomic_v2, which validates that seller''s price, stock, MOQ and compliance review.' using errcode = '42501';
-  end if;
-$replacement$;
 begin
-  v_definition := pg_get_functiondef(v_signature);
-  if position(v_replacement in v_definition) > 0 then
-    -- 0126's routing guard is present: replace it with the pack-only guard.
-    v_definition := replace(v_definition, v_replacement, v_guard);
-    execute v_definition;
-    raise notice '0127: pack-only guard re-installed on create_order_atomic.';
-  elsif position(v_guard in v_definition) > 0 then
-    raise notice '0127: pack-only guard already present on create_order_atomic — no-op.';
-  else
-    raise notice '0127: neither guard found on create_order_atomic — leaving unchanged.';
+  if v_signature is null then
+    -- Not a skip: without v1 there is no checkout writer to guard, so the
+    -- single-seller invariant cannot be claimed.
+    raise exception '0127 CHECKOUT GUARD FAILED: public.create_order_atomic is not installed, so checkout cannot be made pack-only. Apply 0065 and 0110 first.';
   end if;
+
+  v_definition := pg_get_functiondef(v_signature);
+
+  if position('SELLER_OFFERS_RETIRED' in v_definition) > 0 then
+    raise notice '0127: create_order_atomic already refuses seller lines — no change.';
+    return;
+  end if;
+
+  v_start := strpos(v_definition, v_head);
+  if v_start > 0 then
+    -- The first "end if;" after the head terminates the guard block, so the
+    -- scan cannot run past it and delete the rest of the body.
+    v_end := strpos(substring(v_definition from v_start), 'end if;');
+    if v_end = 0 then
+      raise exception '0127 CHECKOUT GUARD FAILED: the seller-line guard is not terminated by "end if;". Refusing to rewrite a body it cannot delimit.';
+    end if;
+    -- v_end is the 1-based offset of the terminator, which is 7 characters
+    -- ('end if;'), so the block length is (v_end - 1) + 7.
+    v_block := substring(v_definition from v_start for v_end + 6);
+  end if;
+
+  if v_start = 0 then
+    raise exception '0127 CHECKOUT GUARD FAILED: create_order_atomic carries no recognisable seller-line guard (expected the "if exists (select 1 from jsonb_to_recordset(p_order_items) ... seller_offer_id is not null)" construct), so the pack-only rule cannot be installed. Restore the 0110 body, then re-apply.';
+  end if;
+
+  v_old_length := length(v_definition);
+  v_definition := replace(v_definition, v_block, v_guard);
+
+  -- A guard swap changes a few hundred characters. Anything larger means the scan
+  -- ran past the guard, so refuse to execute a damaged function.
+  if abs(length(v_definition) - v_old_length) > 1500 then
+    raise exception '0127 CHECKOUT GUARD FAILED: the guard replacement changed the body by % characters, which is not a guard swap. Refusing to execute a damaged function.', abs(length(v_definition) - v_old_length);
+  end if;
+
+  if position('SELLER_OFFERS_RETIRED' in v_definition) = 0 then
+    raise exception '0127 CHECKOUT GUARD FAILED: the pack-only rule is not present in the rewritten create_order_atomic.';
+  end if;
+  if position('SELLER_LINE_REQUIRES_SPLIT_WRITER' in v_definition) > 0 then
+    raise exception '0127 CHECKOUT GUARD FAILED: the multi-seller routing rule is still present in create_order_atomic after the rewrite.';
+  end if;
+
+  execute v_definition;
+  raise notice '0127: pack-only guard installed on create_order_atomic.';
 end;
 $checkout_pack_only$;
 
@@ -597,9 +637,29 @@ $checkout_pack_only$;
 -- this is a no-op.
 do $checkout_v2$
 declare
-  v_signature regprocedure :=
-    'public.create_order_atomic_v2(uuid,uuid,uuid,text,text,jsonb,numeric,numeric,numeric,numeric,uuid,text,numeric,bigint,jsonb,boolean)'::regprocedure;
+  v_signature regprocedure := to_regprocedure(
+    'public.create_order_atomic_v2(uuid,uuid,uuid,text,text,jsonb,numeric,numeric,numeric,numeric,uuid,text,numeric,bigint,jsonb,boolean)'
+  );
   v_definition text;
+  v_block text;
+  -- The guard is located by SCANNING for its code head. Three things are wrong
+  -- with the alternatives, and each one is a bug this file already had:
+  --   * a comment marker is absent from production's body, so marker matching
+  --     made the repair a silent no-op;
+  --   * `position(old_guard_text in body)` fails for the same reason;
+  --   * a `.*?end if;` regex is unsafe: if it runs past the guard it deletes the
+  --     rest of the function (that is exactly how a 24 KB body became a 4 KB
+  --     stub during this repair).
+  -- The head below is the code every variant shares (0110's guard, the unmarked
+  -- production body, 0126's routing guard, this migration's own guard).
+  v_head text := 'if exists (' || chr(10)
+    || '    select 1' || chr(10)
+    || '      from jsonb_to_recordset(p_order_items) as r(seller_offer_id uuid)' || chr(10)
+    || '     where r.seller_offer_id is not null' || chr(10)
+    || '  ) then';
+  v_start integer;
+  v_end integer;
+  v_old_length integer;
   v_guard text := $guard$
   -- ---- PACK-ONLY GUARD (0127 on v2) ------------------------------------------
   -- Under the single-seller own-inventory model there are no third-party
@@ -613,30 +673,65 @@ declare
   end if;
 $guard$;
 begin
-  if to_regprocedure(v_signature) is null then
-    raise notice '0127: create_order_atomic_v2 not installed — skipped.';
+  if v_signature is null then
+    -- v2 exists only once 0065 has run; a genuinely absent function is a no-op,
+    -- neither a silent skip nor a failure.
+    raise notice '0127: create_order_atomic_v2 not installed — nothing to neutralise.';
     return;
   end if;
 
   v_definition := pg_get_functiondef(v_signature);
 
-  if position(v_guard in v_definition) > 0 then
-    raise notice '0127: pack-only guard already present on create_order_atomic_v2 — no-op.';
-  else
-    -- Insert the guard right after the function-body 'begin', anchored on the
-    -- unique 'begin / if auth.role()' entry-validation sequence that opens v2.
-    if position('begin' || chr(10) || '  if auth.role()' in v_definition) > 0 then
-      v_definition := replace(
-        v_definition,
-        'begin' || chr(10) || '  if auth.role()',
-        'begin' || chr(10) || v_guard || chr(10) || '  if auth.role()'
-      );
-      execute v_definition;
-      raise notice '0127: pack-only guard inserted into create_order_atomic_v2.';
-    else
-      raise notice '0127: could not locate body anchor in create_order_atomic_v2 — leaving unchanged.';
-    end if;
+  if position('SELLER_OFFERS_RETIRED' in v_definition) > 0 then
+    raise notice '0127: create_order_atomic_v2 already refuses seller lines — no change.';
+    return;
   end if;
+
+  v_start := strpos(v_definition, v_head);
+  if v_start > 0 then
+    -- The first "end if;" after the head terminates the guard block, so the
+    -- scan cannot run past it and delete the rest of the body.
+    v_end := strpos(substring(v_definition from v_start), 'end if;');
+    if v_end = 0 then
+      raise exception '0127 CHECKOUT GUARD FAILED: the seller-line guard is not terminated by "end if;". Refusing to rewrite a body it cannot delimit.';
+    end if;
+    -- v_end is the 1-based offset of the terminator, which is 7 characters
+    -- ('end if;'), so the block length is (v_end - 1) + 7.
+    v_block := substring(v_definition from v_start for v_end + 6);
+  end if;
+
+  if v_start > 0 then
+    -- Strategy A: a guard block already exists (0126's routing guard, or any
+    -- variant with the same head) -> swap it in place.
+    v_old_length := length(v_definition);
+    v_definition := replace(v_definition, v_block, v_guard);
+    if abs(length(v_definition) - v_old_length) > 1500 then
+      raise exception '0127 CHECKOUT GUARD FAILED: the guard replacement on create_order_atomic_v2 changed the body by % characters, which is not a guard swap.', abs(length(v_definition) - v_old_length);
+    end if;
+  elsif position('begin' || chr(10) || '  if auth.role()' in v_definition) > 0 then
+    -- Strategy B: no guard at all -> insert one at the top of the body, anchored
+    -- on v2's unique entry-validation sequence.
+    v_definition := replace(
+      v_definition,
+      'begin' || chr(10) || '  if auth.role()',
+      'begin' || chr(10) || v_guard || chr(10) || '  if auth.role()'
+    );
+  else
+    -- Strategy C (fail closed): the body cannot be patched with certainty. Do
+    -- not pretend it is guarded — remove the API's ability to execute it. The
+    -- application only ever calls v1 (lib/orders/create-order.ts), so this breaks
+    -- no live path; it only closes a misroute into the split writer.
+    execute format('revoke execute on function %s from public, anon, authenticated', v_signature);
+    raise notice '0127: create_order_atomic_v2 body not patchable — EXECUTE revoked from public/anon/authenticated (fail-closed). v1 remains the only API-reachable checkout writer.';
+    return;
+  end if;
+
+  if position('SELLER_OFFERS_RETIRED' in v_definition) = 0 then
+    raise exception '0127 CHECKOUT GUARD FAILED: create_order_atomic_v2 was rewritten without the pack-only rule.';
+  end if;
+
+  execute v_definition;
+  raise notice '0127: pack-only guard installed on create_order_atomic_v2.';
 end;
 $checkout_v2$;
 
@@ -678,6 +773,46 @@ begin
   raise notice '0127: single-seller own-inventory installed (active sellers: %).', v_active;
 end;
 $verify$;
+
+-- ---------------------------------------------------------------------------
+-- 9b. VERIFICATION — checkout is single-seller by construction
+-- ---------------------------------------------------------------------------
+-- Section 9 checks the seller-side objects. This block checks the two checkout
+-- writers separately, because "0127 ran" and "checkout is pack-only" are not the
+-- same claim: the original bug ran clean and left checkout unguarded.
+do $verify_checkout$
+declare
+  v_v1 regprocedure := to_regprocedure(
+    'public.create_order_atomic(uuid,uuid,uuid,text,text,jsonb,numeric,numeric,numeric,numeric,uuid,text,numeric,bigint,jsonb,boolean)'
+  );
+  v_v2 regprocedure := to_regprocedure(
+    'public.create_order_atomic_v2(uuid,uuid,uuid,text,text,jsonb,numeric,numeric,numeric,numeric,uuid,text,numeric,bigint,jsonb,boolean)'
+  );
+  v_v1_guarded boolean;
+  v_v2_guarded boolean;
+  v_v2_api_reachable boolean;
+begin
+  if v_v1 is null then
+    raise exception '0127 VERIFY FAILED: create_order_atomic is missing.';
+  end if;
+
+  v_v1_guarded := position('SELLER_OFFERS_RETIRED' in pg_get_functiondef(v_v1)) > 0;
+  if not v_v1_guarded then
+    raise exception '0127 VERIFY FAILED: create_order_atomic does not refuse seller lines, so checkout is not pack-only.';
+  end if;
+
+  if v_v2 is not null then
+    v_v2_guarded := position('SELLER_OFFERS_RETIRED' in pg_get_functiondef(v_v2)) > 0;
+    v_v2_api_reachable := has_function_privilege('authenticated', v_v2, 'execute');
+    if not v_v2_guarded and v_v2_api_reachable then
+      raise exception '0127 VERIFY FAILED: create_order_atomic_v2 neither refuses seller lines nor has its EXECUTE revoked, so a split-writer call could still create a multi-seller order.';
+    end if;
+    raise notice '0127: create_order_atomic_v2 — guarded: %, api-reachable: %.', v_v2_guarded, v_v2_api_reachable;
+  end if;
+
+  raise notice '0127: checkout is single-seller by construction (v1 refuses every seller line).';
+end;
+$verify_checkout$;
 
 -- ============================================================================
 -- END OF MIGRATION — no business data inserted, no row modified or deleted.

@@ -11,7 +11,14 @@
  *   npx supabase gen types typescript --project-id <ref> > types/database.types.ts
  */
 
-export type UserRoleEnum = 'super_admin' | 'admin' | 'staff' | 'salesman' | 'retailer';
+export type UserRoleEnum =
+  | 'super_admin'
+  | 'admin'
+  | 'staff'
+  | 'salesman'
+  | 'business_admin'
+  | 'chartered_accountant'
+  | 'retailer';
 export type RetailerStatusEnum = 'pending_approval' | 'active' | 'suspended';
 export type NotificationChannelEnum = 'whatsapp' | 'sms' | 'push' | 'in_app';
 export type NotificationStatusEnum = 'queued' | 'sent' | 'delivered' | 'failed';
@@ -239,6 +246,11 @@ export interface Database {
           sort_order: number;
           is_active: boolean;
           created_at: string;
+          /** Added by 0086_product_compliance_reviews.sql — only 'cosmetics' | 'fmcg' may hold products. */
+          compliance_scope: 'cosmetics' | 'fmcg' | 'food_blocked' | 'unapproved';
+          compliance_scope_reason: string | null;
+          compliance_scope_reviewed_by: string | null;
+          compliance_scope_reviewed_at: string | null;
         };
         Insert: {
           id?: string;
@@ -247,6 +259,11 @@ export interface Database {
           image_url?: string | null;
           sort_order?: number;
           is_active?: boolean;
+          /** Super Admin decision (0086 trigger); defaults to 'unapproved'. */
+          compliance_scope?: 'cosmetics' | 'fmcg' | 'food_blocked' | 'unapproved';
+          compliance_scope_reason?: string | null;
+          compliance_scope_reviewed_by?: string | null;
+          compliance_scope_reviewed_at?: string | null;
         };
         Update: Partial<Database['public']['Tables']['categories']['Insert']>;
         Relationships: [
@@ -376,6 +393,92 @@ export interface Database {
             columns: ['product_pack_id'];
             isOneToOne: false;
             referencedRelation: 'product_packs';
+            referencedColumns: ['id'];
+          }
+        ];
+      };
+
+      // Added by 0130_product_drafts.sql — Business Admin proposals (owner
+      // decision D-07). A draft is never a product: only approve_product_draft(),
+      // Super-Admin-only, writes products/product_packs, and it creates the
+      // product inactive because 0086 still requires a compliance review.
+      product_drafts: {
+        Row: {
+          id: string;
+          status: 'draft' | 'submitted' | 'approved' | 'rejected';
+          name: string;
+          brand_id: string | null;
+          category_id: string | null;
+          unit: string;
+          description: string | null;
+          pack_notes: string | null;
+          image_urls: string[];
+          /** Proposal only — never copied onto products.hsn_code automatically. */
+          proposed_hsn_code: string | null;
+          /** Proposal only — never copied onto product_packs.mrp automatically. */
+          proposed_mrp: number | null;
+          created_by: string;
+          created_at: string;
+          updated_at: string;
+          submitted_at: string | null;
+          reviewed_by: string | null;
+          reviewed_at: string | null;
+          review_note: string | null;
+          published_product_id: string | null;
+        };
+        Insert: {
+          id?: string;
+          /** Forced to 'draft' by the write guard on insert. */
+          status?: 'draft' | 'submitted' | 'approved' | 'rejected';
+          name: string;
+          brand_id?: string | null;
+          category_id?: string | null;
+          unit?: string;
+          description?: string | null;
+          pack_notes?: string | null;
+          image_urls?: string[];
+          proposed_hsn_code?: string | null;
+          proposed_mrp?: number | null;
+          created_by?: string;
+          submitted_at?: string | null;
+          reviewed_by?: string | null;
+          reviewed_at?: string | null;
+          review_note?: string | null;
+          published_product_id?: string | null;
+        };
+        Update: {
+          status?: 'draft' | 'submitted' | 'approved' | 'rejected';
+          name?: string;
+          brand_id?: string | null;
+          category_id?: string | null;
+          unit?: string;
+          description?: string | null;
+          pack_notes?: string | null;
+          image_urls?: string[];
+          proposed_hsn_code?: string | null;
+          proposed_mrp?: number | null;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'product_drafts_category_id_fkey';
+            columns: ['category_id'];
+            isOneToOne: false;
+            referencedRelation: 'categories';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'product_drafts_brand_id_fkey';
+            columns: ['brand_id'];
+            isOneToOne: false;
+            referencedRelation: 'brands';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'product_drafts_published_product_id_fkey';
+            columns: ['published_product_id'];
+            isOneToOne: false;
+            referencedRelation: 'products';
             referencedColumns: ['id'];
           }
         ];
@@ -2426,6 +2529,28 @@ export interface Database {
       release_coupon: {
         Args: { p_order_id: string };
         Returns: undefined;
+      };
+      // Added by 0130_product_drafts.sql (D-07). submit is Business-Admin work;
+      // approve/reject assert is_super_admin() inside the database.
+      submit_product_draft: {
+        Args: { p_draft_id: string };
+        Returns: { id: string; status: string };
+      };
+      approve_product_draft: {
+        Args: {
+          p_draft_id: string;
+          p_sku_code: string;
+          p_base_price: number;
+          p_gst_percent: number;
+          p_hsn_code: string | null;
+          p_cost_price: number | null;
+          p_packs: Record<string, unknown>[];
+        };
+        Returns: { draftId: string; productId: string; packs: number; active: boolean; note: string };
+      };
+      reject_product_draft: {
+        Args: { p_draft_id: string; p_note: string | null };
+        Returns: { id: string; status: string };
       };
     };
     Enums: {

@@ -35,8 +35,16 @@ describe('user management authorization rules', () => {
     });
 
     it('allows the ordinary operational roles', () => {
-      for (const role of ['admin', 'staff', 'salesman', 'retailer', 'seller']) {
+      for (const role of ['admin', 'staff', 'salesman', 'retailer']) {
         expect(isAssignableRole(role), role).toBe(true);
+      }
+    });
+
+    it('never offers the retired seller role or the invitation-only roles', () => {
+      // 'seller' has no workspace since 0127, and business_admin /
+      // chartered_accountant exist only through a one-time invitation (0129).
+      for (const role of ['seller', 'business_admin', 'chartered_accountant']) {
+        expect(isAssignableRole(role), role).toBe(false);
       }
     });
 

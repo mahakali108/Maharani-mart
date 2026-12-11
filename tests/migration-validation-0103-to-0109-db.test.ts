@@ -51,6 +51,8 @@ const REQUIRED_ROLLBACKS = [
   '0123_require_business_identity_evidence.down.sql',
   '0124_correct_tax_policy_draft.down.sql',
   '0125_optional_coins_redemption.down.sql',
+  '0128_business_admin_and_ca_roles.down.sql',
+  '0129_account_invitations_and_ca_reporting.down.sql',
 ] as const;
 
 const PHASE3_TABLES = [
@@ -216,8 +218,14 @@ describe('Migration Validation — Production Baseline (0103) -> Upgrade (0104�
     // 0126 restores the MULTI-SELLER marketplace: it reverses 0110's capability
     // revocation and 0118's single-seller cardinality rule, and makes Coins
     // optional on the split checkout path as well.
+    // 0126 restored the marketplace, 0127 returned the business to a single
+    // seller (own inventory), 0128 added the Business Admin / Chartered
+    // Accountant roles and 0129 added owner-issued invitations plus the CA's
+    // preparation-only reports.
+    // 0130 adds the Business Admin product-draft workflow (D-07): the draft
+    // table, its write guard and the Super-Admin-only publish RPC.
     // Bumping this pin deliberately asserts the highest migration number.
-    expect(maxNum).toBe(126);
+    expect(maxNum).toBe(130);
 
     // Verify rollback scripts exist for schema/data migrations in 0104–0109
     // (0107 is a pure column-privilege security lockdown and intentionally omits a rollback)
@@ -295,7 +303,18 @@ describe('Migration Validation — Production Baseline (0103) -> Upgrade (0104�
       expect(probe.rows[0]?.leaked).toBe(false);
     }
 
-    // 4. Compare upgraded schema against a fresh 0001–0109 install: MUST be 100% identical
+    // 4. Compare upgraded schema against a fresh 0001–latest install: MUST be
+    // 100% identical. The snapshot spans objects that LATER migrations also
+    // touch (0128 installs a restrictive CA policy on every RLS table), so the
+    // remainder of the ledger is replayed first — the parity claim is about the
+    // whole chain, not a 0109 snapshot of it.
+    const remaining = readdirSync(MIGRATIONS_DIR)
+      .filter((f) => f.endsWith('.sql') && Number(f.slice(0, 4)) > 109)
+      .sort();
+    for (const file of remaining) {
+      await upgradedDb.exec(readFileSync(join(MIGRATIONS_DIR, file), 'utf8'));
+    }
+
     const freshDb = await createMigratedDb();
     openDbs.push(freshDb);
 

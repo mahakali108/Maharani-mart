@@ -44,6 +44,10 @@ create table auth.users (
   raw_app_meta_data jsonb default '{}'::jsonb,
   email_confirmed_at timestamptz,
   last_sign_in_at timestamptz,
+  -- Set by GoTrue's ADMIN invite API only (never by a public sign-up). 0129's
+  -- handle_new_user() uses it, together with email_confirmed_at, to decide
+  -- whether an invited address has been proven by the auth server.
+  invited_at timestamptz,
   created_at timestamptz default now()
 );
 -- Same resolution order as Supabase's auth.uid().

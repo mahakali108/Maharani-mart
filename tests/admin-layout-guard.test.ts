@@ -18,6 +18,12 @@ const mocks = vi.hoisted(() => ({ requireUser: vi.fn(), redirect: vi.fn() }));
 
 vi.mock('@/lib/auth/session', () => ({ requireUser: mocks.requireUser }));
 vi.mock('next/navigation', () => ({ redirect: mocks.redirect }));
+// The layout admits a role by URL prefix (0128 added business_admin); mock the
+// real implementation so the gate under test stays the real one.
+vi.mock('@/lib/auth/roles', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/auth/roles')>();
+  return { ...actual };
+});
 // The layout now loads the managed footer navigation server-side; the loader
 // itself is covered by tests/site-content-footer-nav.test.ts.
 // Plain functions, not vi.fn(): beforeEach() calls vi.resetAllMocks(), which

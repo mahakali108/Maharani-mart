@@ -61,6 +61,17 @@ const LAUNCH_CHAIN = [
   // reverses 0110's capability revocation and 0118's cardinality rule, and turns
   // Coins into an opt-out on the split checkout path too.
   '0126_restore_multi_seller_marketplace.sql',
+  // Back to ONE seller again (PR #154): 0127 gives AJAY GENERAL its own
+  // inventory and retires the marketplace that 0126 restored.
+  '0127_single_seller_own_inventory.sql',
+  // Separation of duties (PR #155): the Business Admin and read-only Chartered
+  // Accountant roles + their database-side enforcement.
+  '0128_business_admin_and_ca_roles.sql',
+  // Invitations and the CA's preparation-only reporting surface.
+  '0129_account_invitations_and_ca_reporting.sql',
+  // D-07: the Business Admin product-draft workflow — the draft table, its write
+  // guard and the Super-Admin-only publish RPC.
+  '0130_product_drafts.sql',
 ];
 
 /** Objects the production page and the two PRs depend on. */
@@ -79,10 +90,19 @@ const REQUIRED_AFTER_APPLY: Array<[kind: 'table' | 'function', name: string, why
   ['function', 'super_admin_database_usage', 'PR #148 measured usage RPC'],
   // 0118's single-seller report is GONE (0126 drops it). Asserting its absence
   // is part of the multi-seller contract; its replacement is asserted instead.
-  ['function', 'marketplace_seller_status', 'multi-seller posture report (0126)'],
+  // 0127 retired the marketplace again, so 0126's marketplace_seller_status is
+  // dropped and replaced by the single-seller posture report.
+  ['function', 'single_seller_status', 'single-seller posture report (0127)'],
   ['function', 'create_order_atomic_v2', 'split-order atomic checkout (0065/0126)'],
   ['table', 'sub_orders', 'per-seller order children (0064)'],
   ['table', 'seller_compliance_reviews', 'per-seller verification (0086)'],
+  ['table', 'account_invites', 'owner-issued Business Admin / CA invitations (0129)'],
+  ['function', 'is_business_admin', 'database-side Business Admin tier (0128)'],
+  ['function', 'is_chartered_accountant', 'database-side CA tier (0128)'],
+  ['function', 'ca_gst_preparation_pack', 'CA preparation-only GSTR pack (0129)'],
+  ['table', 'product_drafts', 'Business Admin product proposals (0130, D-07)'],
+  ['function', 'approve_product_draft', 'the only publish path, Super-Admin-only (0130)'],
+  ['function', 'submit_product_draft', 'Business Admin hands a draft to the owner (0130)'],
 ];
 
 /** Every migration file present in the repo must be covered by a known chain entry. */

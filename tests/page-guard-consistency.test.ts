@@ -48,13 +48,20 @@ function rolePermissions(): Record<string, string[]> {
   const start = src.indexOf('const ROLE_PERMISSIONS');
   const block = src.slice(start, src.indexOf('};', start));
   const roles: Record<string, string[]> = {};
-  for (const m of block.matchAll(/(super_admin|admin|staff|salesman|retailer):\s*\[([\s\S]*?)\]/g)) {
+  // The leading (^|\n) anchor matters: without it `business_admin: [` also
+  // matches the `admin:` alternative and silently overwrites the real admin
+  // row, making this test assert against the wrong permission list.
+  for (const m of block.matchAll(/(?:^|\n)\s*(super_admin|business_admin|chartered_accountant|admin|staff|salesman|retailer):\s*\[([\s\S]*?)\]/g)) {
     roles[m[1] as string] = [...(m[2] as string).matchAll(/'([^']+)'/g)].map((x) => x[1] as string);
   }
   return roles;
 }
 
 const MIDDLEWARE_ADMITS: Record<string, string[]> = {
+  // 0126/0127 retired the seller workspace; 0128 adds business_admin, which
+  // middleware admits only to its operational allowlist (BUSINESS_ADMIN_ADMIN_PATHS
+  // in lib/auth/roles.ts) — its per-path permission coverage is asserted by
+  // tests/account-roles-and-permissions.test.ts, not by this prefix rule.
   '/admin': ['super_admin', 'admin'],
   '/staff': ['staff', 'admin', 'super_admin'],
   '/salesman': ['salesman', 'admin', 'super_admin'],
@@ -65,7 +72,9 @@ describe('page guards never throw for a role middleware admits', () => {
   const roles = rolePermissions();
 
   it('parses the permission matrix (sanity)', () => {
-    expect(Object.keys(roles).sort()).toEqual(['admin', 'retailer', 'salesman', 'staff', 'super_admin']);
+    expect(Object.keys(roles).sort()).toEqual([
+      'admin', 'business_admin', 'chartered_accountant', 'retailer', 'salesman', 'staff', 'super_admin',
+    ]);
     expect(roles.super_admin).toContain('team.manage');
     expect(roles.admin).not.toContain('team.manage');
   });

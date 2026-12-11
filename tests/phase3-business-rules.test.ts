@@ -271,26 +271,18 @@ describe('Phase 3 — Page guard & no-fake-stats contract verification', () => {
       expect(existsSync(retired), `${retired} must not exist`).toBe(false);
     }
 
-    // LIVE AGAIN (0126): the seller workspace and seller administration. They are
-    // not left unguarded — each one must carry its own access check, so a page
-    // cannot become reachable merely by existing.
-    expect(existsSync('app/seller/dashboard/page.tsx')).toBe(true);
-    expect(existsSync('app/admin/sellers/page.tsx')).toBe(true);
-    for (const page of [
+    // RETIRED AGAIN (0127): 0126 briefly restored the multi-seller marketplace,
+    // then 0127 returned the business to a single seller with its own
+    // inventory. The seller workspace and seller administration are gone, so a
+    // seller can reach no page at all — the strongest possible guard.
+    for (const retiredPath of [
+      'app/seller',
       'app/seller/dashboard/page.tsx',
-      'app/seller/offers/page.tsx',
-      'app/seller/orders/page.tsx',
-      'app/seller/profile/page.tsx',
+      'app/seller/layout.tsx',
+      'app/admin/sellers',
     ]) {
-      // Every seller page resolves its own seller context, which redirects a
-      // non-seller and admits only the caller's own seller row.
-      expect(readFileSync(page, 'utf8'), page).toContain('getSellerContext');
+      expect(existsSync(retiredPath), `${retiredPath} must not exist (0127 single seller)`).toBe(false);
     }
-    const sellerLayout = readFileSync('app/seller/layout.tsx', 'utf8');
-    expect(sellerLayout).toContain('getSellerContext');
-    expect(readFileSync('app/admin/sellers/page.tsx', 'utf8')).toContain(
-      "requirePagePermission('sellers.manage')",
-    );
   });
 
   it('keeps live payment collection disabled in Phase 3 modules', () => {
