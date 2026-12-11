@@ -30,7 +30,7 @@ what is **missing**. Nothing here claims production readiness.
 | Business workflows (stock, purchases, concurrency, cancellation, refunds, low stock) | **Ready in code** | `docs/PR155_BUSINESS_WORKFLOW_AUDIT.md` | No live data; concurrency proven structurally, not under load |
 | Android / PWA | **PWA verified; Android CI green (debug only)** | manifest + 4 icons + service worker served from a real production build; Android CI run #412 success (unit tests, lint, debug APK) | No device install, no release signing, no Play publication; Android is not the delivery channel |
 | Supabase Free-plan fit | **Published policy known, project plan unverified** | `docs/PR155_SUPER_ADMIN_RECOVERY.md` §3 | Free tier has **no** automated backups and **no** downloadable backups; PITR is paid-only. The project's own plan could not be read from this environment |
-| Recovery point | **Unknown / missing** | Same document | No verified backup or test restore; D-08 |
+| Recovery point | **Unknown / missing** | Same document | No verified backup or test restore; D-08. Backup and restore-verification scripts now exist for both OSes, but the dump itself is an owner action |
 
 ---
 

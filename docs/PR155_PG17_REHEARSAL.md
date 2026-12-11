@@ -12,7 +12,7 @@ isolated, with no network access and no production contact.
 | Engine | `PostgreSQL 17.5 (PGlite 0.3.14)`, wasm32 |
 | Production engine | `PostgreSQL 17.11.0.003`, `ap-south-1` |
 | Runner | `scripts/pr155-pg17-rehearsal.mjs` (in this repository) |
-| Result | **21 / 21 checks passed** (round 2, 2026-12-10 workspace clock; 18 checks in round 1) |
+| Result | **21 / 21 checks passed** — re-run in round 3 (2026-12-11) with an identical fingerprint, so the schema the scripts would dump is still the schema the migrations produce |
 | Production contact | none — the script only creates in-memory databases |
 
 ## 1. How to reproduce

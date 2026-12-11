@@ -3,9 +3,14 @@
 **Rule this document follows:** every number below was produced in *this* session on the HEAD named,
 and nothing is copied forward from an earlier run. Where a gate was not run, it says so.
 
-> **Round 2 (owner decisions D-07 … D-11).** D-07 was approved and implemented (migration 0130, the five
-> Server Actions and `/admin/products/drafts`). The tables below are the round-2 numbers; the round-1
-> numbers stay in §5 (CI history) and in `docs/PR155_PG17_REHEARSAL.md` so nothing is lost.
+> **Round 3 (D-08 / D-09 / D-10).** Round 3 added the D-08 backup/restore scripts (bash **and** PowerShell,
+> fail-closed), the D-10 verification checklist and 10 new tests; **no application code changed**, so the
+> whole suite was re-run rather than assumed. Round-3 numbers are in §1 below; round 2 is kept in §1b and
+> round 1 in §5 (CI history) and `docs/PR155_PG17_REHEARSAL.md`.
+>
+> **The single most important line in this document:** no backup has been taken, no restore has been
+> verified, no migration window exists and no account or invitation exists. Everything below measures the
+> code on this branch, not the production project.
 
 | Field | Value |
 | --- | --- |
@@ -18,21 +23,31 @@ and nothing is copied forward from an earlier run. Where a gate was not run, it 
 
 ---
 
-## 1. Gate results on this HEAD
+## 1. Gate results — round 3
 
 | Gate | Command | Result | Log |
 | --- | --- | --- | --- |
-| Full test suite | `npx vitest run` | **294 / 294 files, 4324 / 4324 tests, exit 0** (15:56:55Z → 16:07:44Z, 648.8 s) | `/tmp/full-d07d.log` |
-| Type check | `npx tsc --noEmit` | **exit 0** | `/tmp/tsc-final.log` |
-| Lint | `npx eslint .` | **0 errors, 0 warnings** | `/tmp/lint-b07c9e2.log` |
-| Production build | `rm -rf .next && npx next build` | **exit 0 — "Compiled successfully in 24.5s"**; `/admin/products/drafts`, `/admin/accounts`, `/ca/reports`, `/api/ca/reports/[report]`, `/manifest.webmanifest` in the route table | `/tmp/build-d07b.log` |
-| PostgreSQL 17 rehearsal | `node scripts/pr155-pg17-rehearsal.mjs` | **21 / 21** (PostgreSQL 17.5, 126 migration files, fingerprint `0f2b7220a90a93ab579697bd3b46e2f7`) — includes phase K for 0130 | `docs/PR155_PG17_REHEARSAL.md` |
-| PWA (served production build) | `curl /manifest.webmanifest`, `/sw.js`, `/icons/*` | manifest 200 `application/manifest+json` (`id:/`, `start_url:/`, `scope:/`, `standalone`, `#7900B8`/`#FFF0F8`); `sw.js` 200 / 6 649 B; icon 200 | this table, round 2 |
+| Full test suite | `npx vitest run` | **295 / 295 files, 4334 / 4334 tests, exit 0** (706.5 s) | `/tmp/full-d09.log` |
+| Type check | `npx tsc --noEmit` | **exit 0** | `/tmp/tsc-d09.log` |
+| Lint | `npx eslint .` | **0 errors, 0 warnings** | `/tmp/lint-d09.log` |
+| Production build | `rm -rf .next && npx next build` | **exit 0 — "Compiled successfully in 49s"**; `/admin/products/drafts` present | `/tmp/build-d09.log` |
+| PostgreSQL 17 rehearsal | `node scripts/pr155-pg17-rehearsal.mjs` | **21 / 21** (PostgreSQL 17.5, 126 files, fingerprint `0f2b7220a90a93ab579697bd3b46e2f7` — unchanged) | `/tmp/pg17-d09.log` |
+| PWA (served build, placeholder env) | `curl /manifest.webmanifest`, `/sw.js`, `/icons/*` | manifest **200 `application/manifest+json`** (958 B, `id:/`, `start_url:/`, `scope:/`, `standalone`, `#7900B8`/`#FFF0F8`, 4 icons, 2 shortcuts); `sw.js` **200** / 6 649 B; both icons **200** (110 303 B / 424 848 B) | this table |
+| Unauth guards on the served build | `curl /admin/products/drafts`, `/ca/reports` | **307** redirect to sign-in — no page content leaks without a session | this table |
+| New tests this round | `npx vitest run tests/pr155-backup-restore-scripts.test.ts` | **10 / 10 pass** | `/tmp/full-d09.log` |
+
+The delta from round 2 is exactly `+1 file / +10 tests` and it is the new D-08/D-10 test file; no
+existing test changed behaviour.
+
+### §1b — round 2 numbers (kept for the record)
+
+| Gate | Command | Result | Log |
+| --- | --- | --- | --- |
+| Full test suite | `npx vitest run` | **294 / 294 files, 4324 / 4324 tests, exit 0** (648.8 s) | `/tmp/full-d07d.log` |
 | Type check | `npx tsc --noEmit` | **exit 0** | `/tmp/tsc-d07.log` |
 | Lint | `npx eslint .` | **0 errors, 0 warnings** | `/tmp/lint-d07.log` |
-
-> `76c9d8e` was amended into `85a99b0146283ed7eca18b650214dff672968052` to fix two TypeScript strictness errors and one unused import in
-> the new test file. No production code changed in that amendment.
+| Production build | `rm -rf .next && npx next build` | **exit 0 — "Compiled successfully in 24.5s"** | `/tmp/build-d07b.log` |
+| PostgreSQL 17 rehearsal | `node scripts/pr155-pg17-rehearsal.mjs` | **21 / 21** (PostgreSQL 17.5, fingerprint `0f2b7220a90a93ab579697bd3b46e2f7`) | `docs/PR155_PG17_REHEARSAL.md` |
 
 ## 2. What the suite is actually made of
 

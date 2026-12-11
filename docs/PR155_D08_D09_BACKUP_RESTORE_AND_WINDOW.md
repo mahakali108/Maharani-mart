@@ -29,57 +29,125 @@ creates by hand and stores off-platform.
 
 ---
 
-## 2. D-08 — the only recovery artefact, and the exact commands
+## 2. D-08 — the only recovery artefact, and the exact procedure
 
-Run these where the Supabase CLI (or PostgreSQL 17 client tools) exist. They are
-**not** run here: this sandbox has no `pg_dump`, no `psql`, no Supabase CLI and no
-production credentials.
+Because there is no platform backup, the only recovery point that can exist is one
+the owner creates. This PR now ships that procedure as **four scripts**, so the
+owner does not hand-assemble commands at 2 a.m. under pressure, and so the result
+is verified rather than assumed:
+
+| Script | Platform | What it does |
+| --- | --- | --- |
+| `scripts/pr155-backup.sh` | Linux / macOS | dump → verify → manifest → baseline |
+| `scripts/pr155-backup.ps1` | Windows PowerShell 5.1 / 7+ | the same, natively |
+| `scripts/pr155-restore-rehearsal.sh` | Linux / macOS | restore verification against the captured baseline |
+| `scripts/pr155-restore-rehearsal.ps1` | Windows | the same, natively |
+
+Both backup scripts fail closed with three distinct exit codes — `0` pass, `1`
+verification failed, `2` could not run — and neither can report success without
+having produced a readable archive, a stable SHA-256 and a complete baseline.
+
+### Why it cannot be run from here
+
+This sandbox has **no `pg_dump`, no `pg_restore`, no `psql`, no Supabase CLI and
+no production credentials**, and it must never be given the production database
+URL. `scripts/pr155-backup.sh` run in this repository therefore exits **2** with
+`pg_dump not found … No backup was taken.` — the honest outcome, proven by
+`tests/pr155-backup-restore-scripts.test.ts`. Everything that *can* be built and
+tested without the credential has been.
+
+### Owner procedure — Linux / macOS
 
 ```bash
-# 1. Roles, schema and data, in a form that restores into an empty database.
-supabase db dump --db-url "$PROD_DB_URL" -f roles.sql --role-only
-supabase db dump --db-url "$PROD_DB_URL" -f schema.sql
-supabase db dump --db-url "$PROD_DB_URL" -f data.sql --use-copy --data-only
+# 0. PostgreSQL 17 client tools on PATH (brew install postgresql@17 / apt postgresql-client-17)
+pg_dump --version        # must print 17.x — the script refuses anything else
 
-# 2. Encrypt at rest before it leaves the machine, and keep the hash in the ticket.
-tar -czf "maha-bazar-$(date -u +%Y%m%dT%H%MZ).tar.gz" roles.sql schema.sql data.sql
-sha256sum maha-bazar-*.tar.gz > maha-bazar-*.tar.gz.sha256
-gpg --symmetric --cipher-algo AES256 maha-bazar-*.tar.gz      # owner-held passphrase
+# 1. Put the connection string in the environment only. It is never echoed,
+#    never written to disk, never passed as an argument.
+export PROD_DB_URL='postgresql://postgres.<ref>:<password>@aws-0-ap-south-1.pooler.supabase.com:5432/postgres'
+
+# 2. Take the backup. Default destination ~/maha-bazar-backups/<UTC timestamp>/
+#    — the script refuses any path inside the repository.
+./scripts/pr155-backup.sh
+
+# 3. Re-verify the archive offline (no database required).
+./scripts/pr155-backup.sh --verify-only ~/maha-bazar-backups/20261211T021500Z
+
+# 4. Encrypt before it leaves the machine (the archive contains personal data,
+#    roles.sql contains SCRAM verifiers):
+age -p -o maha-bazar.dump.age ~/maha-bazar-backups/20261211T021500Z/*.dump
+gpg -c ~/maha-bazar-backups/20261211T021500Z/roles.sql
 ```
 
-Storage outside the platform (owner's encrypted drive **and** one offline copy),
-retention: keep the newest two, rotate monthly, record date + SHA-256 + row counts
-in `docs/MIGRATION_APPLICATION_EVIDENCE.md`.
+### Owner procedure — Windows PowerShell
 
-### Restore procedure (isolated, PostgreSQL 17)
+```powershell
+# 0. PostgreSQL 17 client tools on PATH (EDB installer, or winget install PostgreSQL.PostgreSQL.17)
+pg_dump --version        # must print 17.x
+
+# 1. Connection string in the environment only.
+$env:PROD_DB_URL = 'postgresql://postgres.<ref>:<password>@aws-0-ap-south-1.pooler.supabase.com:5432/postgres'
+
+# 2. Take the backup. Default destination %USERPROFILE%\maha-bazar-backups\<UTC timestamp>\
+.\scripts\pr155-backup.ps1
+
+# 3. Re-verify offline.
+.\scripts\pr155-backup.ps1 -VerifyOnly "$env:USERPROFILE\maha-bazar-backups\20261211T021500Z"
+
+# 4. Encrypt: 7-Zip with AES-256, or gpg4win.
+```
+
+### What the owner hands back to this PR
+
+Numbers, never data:
+
+| Field | Where it comes from |
+| --- | --- |
+| Backup timestamp (UTC) | `manifest.json → created_at_utc` |
+| Archive file name and **byte size** | `manifest.json → archive`, `bytes` |
+| **SHA-256** | `manifest.json → sha256` (and `--verify-only` re-check) |
+| Server version | `manifest.json → server_version` (must be 17.x) |
+| Restore result | `restore-report.json → result` from step 3 below |
+
+### Restore into an isolated PostgreSQL 17 — and verify it
 
 ```bash
 initdb -D /var/lib/pg17-rehearsal            # PostgreSQL 17, empty cluster
 pg_ctl -D /var/lib/pg17-rehearsal start
 createdb -p 5433 maha_bazar_restore
 
-psql -p 5433 -d postgres      -f roles.sql   # roles first, they own the objects
-psql -p 5433 -d maha_bazar_restore -f schema.sql
-psql -p 5433 -d maha_bazar_restore -f data.sql
+psql -p 5433 -d postgres           -f roles.sql   # roles first, they own the objects
+pg_restore -p 5433 -d maha_bazar_restore --no-owner --no-privileges maha-bazar-*.dump
 ```
 
-Then verify — a restore that is not verified is not a restore:
+Then prove it — a restore that is not verified is not a restore:
 
-```sql
-select count(*) from auth.users;          -- must equal the production reading
-select count(*) from public.profiles;
-select count(*) from public.sellers;
-select count(*) from public.orders;       -- compare with the dump-time count
-select count(*) from public.products;
-select count(*) from pg_tables  where schemaname='public';   -- 138 at dump time
-select count(*) from pg_policies where schemaname='public';  -- 520 at dump time
-select count(*) from pg_policies where policyname like '%ca_readonly%';
-select max(version) from supabase_migrations.schema_migrations;  -- 20261205083119
+```bash
+DATABASE_URL='postgresql://postgres@localhost:5433/maha_bazar_restore' \
+BASELINE_FILE=~/maha-bazar-backups/20261211T021500Z/restore-baseline.env \
+ARCHIVE=~/maha-bazar-backups/20261211T021500Z/maha-bazar-*.dump \
+REPORT=~/maha-bazar-backups/20261211T021500Z/restore-report.json \
+./scripts/pr155-restore-rehearsal.sh
 ```
 
-`scripts/pr155-restore-rehearsal.sh` automates the verification half and **exits
-non-zero** when the tools are missing or a count differs, rather than printing a
-reassuring message.
+Windows:
+
+```powershell
+$env:DATABASE_URL  = 'postgresql://postgres@localhost:5433/maha_bazar_restore'
+$env:BASELINE_FILE = "$env:USERPROFILE\maha-bazar-backups\20261211T021500Z\restore-baseline.env"
+$env:REPORT        = "$env:USERPROFILE\maha-bazar-backups\20261211T021500Z\restore-report.json"
+.\scripts\pr155-restore-rehearsal.ps1
+```
+
+The verifier refuses to run against the hosted project (it pattern-matches the
+project ref and `supabase.co|com`), refuses to run without a baseline, and treats
+a **missing** baseline key as a failure rather than as "assumed correct". It
+checks: server major version, archive SHA-256 against the sidecar, public table
+count, policy count, CA read-only policy count, tables with RLS, public FK
+constraints, `auth.users`, `profiles`, `sellers`, `orders`, `products`, the
+migration ledger maximum, the three functions and two tables the chain must have
+produced, that `anon` **cannot** execute `approve_product_draft`, and that every
+public FK is validated after restore.
 
 ### What the procedure deliberately does not cover
 
@@ -102,9 +170,11 @@ reassuring message.
 | --- | --- |
 | Full migration chain (0001 → 0130) replayed on PostgreSQL 17 | **DONE** — `scripts/pr155-pg17-rehearsal.mjs`, 21 checks, PGlite 0.3.14 = PG 17 |
 | 0130 re-apply / rollback / idempotency on PG 17 | **DONE** — phase K |
-| `pg_dump` of production | **NOT DONE** — no credentials, no binaries here |
+| Backup script (`pr155-backup.sh` / `.ps1`), fail-closed, both OSes | **BUILT + TESTED** — exit 2 without tools, `--verify-only` PASS/FAIL proven, manifest + baseline generated |
+| Restore verifier (`pr155-restore-rehearsal.sh` / `.ps1`), fail-closed | **BUILT + TESTED** — 17 checks, refuses hosted project, missing baseline = failure |
+| `pg_dump` of production | **NOT DONE** — no credentials, no binaries here. Owner action required. |
 | Restore of that dump into an isolated PostgreSQL 17 | **NOT DONE** — depends on the dump |
-| Row-count / policy-count verification against production | **NOT DONE** |
+| Row-count / policy-count verification against production | **NOT DONE** — the baseline is captured automatically once the dump runs |
 
 Therefore: **production backup and recovery readiness is NOT established**, and
 no document in this repository may claim otherwise until the owner produces a
@@ -177,7 +247,27 @@ role labels, new tables, new functions) and are rolled back by dropping the new
 objects — `0129`'s rollback is the model. A rollback that removes a **role label**
 is not safe once any profile holds it: stop and restore from the dump instead.
 
-### Window selection
+### Rehearsal vs production — two different acts
 
-**No date and no time has been chosen.** The owner selects the window explicitly;
-this document does not propose one, and nothing is scheduled.
+| | Rehearsal (done here) | Production execution (not done, not scheduled) |
+| --- | --- | --- |
+| Where | PGlite/PostgreSQL 17, `scripts/pr155-pg17-rehearsal.mjs` | project `fhrmsrumsraprvutrpeo`, `ap-south-1` |
+| What | replays 0001 → 0130, rollbacks, idempotency, failure modes | `supabase db push --include-all` during the agreed window |
+| Risk | none — disposable | user-visible downtime, irreversible DDL |
+| Authorisation | none needed | **owner's explicit written authorisation, separate from the window date** |
+| Evidence | 21/21 checks, fingerprint `0f2b7220a90a93ab579697bd3b46e2f7` | must be recorded in the ticket as it happens |
+
+### Owner approval record — currently blank, deliberately
+
+| Field | Value |
+| --- | --- |
+| Window date (owner) | **— not provided —** |
+| Window start time incl. timezone (owner) | **— not provided —** |
+| Expected duration acknowledged | **— not acknowledged —** |
+| Recovery point / verified dump referenced | **— none exists yet (D-08) —** |
+| Execution authorised in writing (separate from the date) | **— not given —** |
+| Who executes | **— owner or a person the owner names; never an automated agent —** |
+
+Two decisions are required, and they are not the same decision: *when* the window
+is, and *whether* to execute it. This document records neither. A date supplied
+later goes in the table above; it still does not authorise execution.

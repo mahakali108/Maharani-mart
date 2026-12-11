@@ -88,9 +88,9 @@ Details and limits: `docs/PR155_TEST_EVIDENCE.md`.
 | D-05 | Whether Business Admin may ever set retail price (recommended: no) |
 | D-06 | Whether the CA may see customer identity (recommended: no) |
 | D-07 | ~~Approve a Business Admin product draft/approval workflow~~ — **CLOSED: approved and implemented in 0130** |
-| D-08 | Recovery point: manual `pg_dump` + verified restore (no backup exists or was tested) |
+| D-08 | Recovery point: run `scripts/pr155-backup.sh` (or `.ps1`) then `scripts/pr155-restore-rehearsal.sh` (or `.ps1`) — **no backup exists yet and no restore has been verified** |
 | D-09 | Authorise applying 0123→0130 to production (plan and stop conditions are written; no window selected) |
-| D-10 | Addresses supplied (`Maharaniownerb2b@gmail.com`, `maharanicab2b@gmail.com`); ownership verification still outstanding |
+| D-10 | Addresses supplied (`Maharaniownerb2b@gmail.com`, `maharanicab2b@gmail.com`); ownership verification outstanding — checklist in `docs/PR155_D10_ACCOUNT_VERIFICATION.md` |
 | D-11 | ~~Super Admin recovery: a **second** Super Admin~~ — **CLOSED: no second Super Admin (owner decision)** |
 | D-12 | PWA vs native Android as the delivery channel (recommended: PWA) |
 

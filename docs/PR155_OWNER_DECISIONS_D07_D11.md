@@ -10,9 +10,9 @@ applied to production, no account exists, no invitation has been sent, no window
 | ID | Decision | Owner's answer | State after this round |
 | --- | --- | --- | --- |
 | D-07 | Business Admin product draft/approval workflow | **APPROVED — implement** | **Implemented** in `0130_product_drafts.sql`, code and tests. Not applied to production. |
-| D-08 | Recovery evidence before activation | Prepare and test the restore procedure | **Prepared, partially rehearsed.** No dump, no restore — see `docs/PR155_D08_D09_BACKUP_RESTORE_AND_WINDOW.md` |
-| D-09 | Production migration window | Owner selects the window | **Plan complete. No window selected or executed.** |
-| D-10 | Verified real email addresses | Ajay = `Maharaniownerb2b@gmail.com`; CA = `maharanicab2b@gmail.com` (both exactly as supplied; spelling re-confirmed before any invite) | **Addresses recorded. Ownership NOT yet verified. No invitation sent.** |
+| D-08 | Recovery evidence before activation | Prepare and test the restore procedure | **Procedures built and tested; no dump yet.** Four fail-closed scripts (bash + PowerShell for backup and restore verification), a generated manifest + baseline, and 10 tests. **No backup was taken and no restore was verified** — that needs the owner's credentials on the owner's machine. See `docs/PR155_D08_D09_BACKUP_RESTORE_AND_WINDOW.md` |
+| D-09 | Production migration window | Owner selects the window | **Runbook complete, approval record blank.** Preflight, sequence, 6–12 min downtime estimate, stop conditions, post-checks, rollback, plus an explicit rehearsal-vs-production table. **No date, no time, no execution authorisation.** |
+| D-10 | Verified real email addresses | Ajay = `Maharaniownerb2b@gmail.com`; CA = `maharanicab2b@gmail.com` (both exactly as supplied; spelling re-confirmed before any invite) | **Addresses recorded. Ownership NOT yet verified. No invitation sent, no account created.** Verification checklist: `docs/PR155_D10_ACCOUNT_VERIFICATION.md` |
 | D-11 | Second Super Admin | **DO NOT create** | **Final: Ayush Kumar remains the sole Owner/Super Admin.** Nothing to build. |
 
 ---
@@ -83,9 +83,17 @@ Full procedure, commands, limits and the rehearsal status now live in
 | Schema rebuild on PostgreSQL 17 | **Yes** — full chain incl. 0130, 21 checks |
 | Storage bytes / secrets in a dump | **Never** — must be copied and re-created separately |
 
-`scripts/pr155-restore-rehearsal.sh` verifies a dump the owner restores; it exits **2** when `psql` or the
-baseline file is missing rather than printing a false pass. Until a dump exists and is restored and
-verified, **production recovery readiness is not established.**
+Four scripts carry the procedure, each fail-closed with exit codes `0` pass / `1` verification failed /
+`2` could not run: `scripts/pr155-backup.sh` and `scripts/pr155-backup.ps1` (dump → verify → `manifest.json`
+with SHA-256, bytes, server version, timestamp → `restore-baseline.env` with the source-side counts), and
+`scripts/pr155-restore-rehearsal.sh` / `.ps1` (restore verification against that baseline, refusing the
+hosted project by URL pattern and treating a missing baseline as a failure).
+
+`tests/pr155-backup-restore-scripts.test.ts` proves the refusal paths in this environment: the backup exits
+**2** with `pg_dump not found … No backup was taken`, `--verify-only` passes an intact archive and fails a
+one-byte tamper, and a directory without a manifest or baseline is rejected. **No dump exists and no restore
+has been verified here** — that requires the owner's credentials on the owner's machine. Until then,
+**production recovery readiness is not established.**
 
 ---
 
