@@ -12,7 +12,7 @@ applied to production, no account exists, no invitation has been sent, no window
 | D-07 | Business Admin product draft/approval workflow | **APPROVED — implement** | **Implemented** in `0130_product_drafts.sql`, code and tests. Not applied to production. |
 | D-08 | Recovery evidence before activation | Prepare and test the restore procedure | **Prepared, partially rehearsed.** No dump, no restore — see `docs/PR155_D08_D09_BACKUP_RESTORE_AND_WINDOW.md` |
 | D-09 | Production migration window | Owner selects the window | **Plan complete. No window selected or executed.** |
-| D-10 | Verified real email addresses | Ajay = `Maharaniownerb2b@gmail.com`; CA = `maharicab2b@gmail.com` (both exactly as supplied; spelling re-confirmed before any invite) | **Addresses recorded. Ownership NOT yet verified. No invitation sent.** |
+| D-10 | Verified real email addresses | Ajay = `Maharaniownerb2b@gmail.com`; CA = `maharanicab2b@gmail.com` (both exactly as supplied; spelling re-confirmed before any invite) | **Addresses recorded. Ownership NOT yet verified. No invitation sent.** |
 | D-11 | Second Super Admin | **DO NOT create** | **Final: Ayush Kumar remains the sole Owner/Super Admin.** Nothing to build. |
 
 ---
@@ -111,7 +111,7 @@ Plan (sequence, preflight, stop conditions, post-checks, rollback, downtime esti
 | --- | --- | --- | --- |
 | Platform owner | `super_admin` | Ayush Kumar — bootstrap, not an invitation | existing decision (D-11) |
 | AJAY GENERAL proprietor — **Ajay Kumar** | `business_admin` | **`Maharaniownerb2b@gmail.com`** | address recorded; **ownership not verified**; no invitation |
-| Chartered Accountant | `chartered_accountant` | **`maharicab2b@gmail.com`** | address recorded; **ownership not verified**; no invitation |
+| Chartered Accountant | `chartered_accountant` | **`maharanicab2b@gmail.com`** | address recorded; **ownership not verified**; no invitation |
 
 **Why nothing has been created yet** — the owner's own condition, and this PR's rule:
 
