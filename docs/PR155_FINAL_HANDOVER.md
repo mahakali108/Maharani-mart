@@ -90,7 +90,7 @@ Details and limits: `docs/PR155_TEST_EVIDENCE.md`.
 | D-07 | ~~Approve a Business Admin product draft/approval workflow~~ — **CLOSED: approved and implemented in 0130** |
 | D-08 | Recovery point: manual `pg_dump` + verified restore (no backup exists or was tested) |
 | D-09 | Authorise applying 0123→0130 to production (plan and stop conditions are written; no window selected) |
-| D-10 | Addresses supplied (`Maharaniownerb2b@gmail.com`, `maharicab2b@gmail.com`); ownership verification still outstanding |
+| D-10 | Addresses supplied (`Maharaniownerb2b@gmail.com`, `maharanicab2b@gmail.com`); ownership verification still outstanding |
 | D-11 | ~~Super Admin recovery: a **second** Super Admin~~ — **CLOSED: no second Super Admin (owner decision)** |
 | D-12 | PWA vs native Android as the delivery channel (recommended: PWA) |
 

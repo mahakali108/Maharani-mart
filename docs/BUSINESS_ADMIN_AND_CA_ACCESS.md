@@ -183,14 +183,14 @@ Nothing below has been executed. Each step needs the owner's explicit approval.
    recovery path instead (`docs/PR155_SUPER_ADMIN_RECOVERY.md`) — that rehearsal is the recovery control
    this step needs, and it must be done *before* the first invitation.
 5. **Prove ownership of both mailboxes, then re-check for conflicts.** The owner supplied
-   `Maharaniownerb2b@gmail.com` (Business Admin) and `maharicab2b@gmail.com` (CA). Before inviting, confirm
+   `Maharaniownerb2b@gmail.com` (Business Admin) and `maharanicab2b@gmail.com` (CA). Before inviting, confirm
    the exact spelling with the owner and run, as the database owner:
 
    ```sql
-   select id, email from auth.users where lower(email) in (lower('Maharaniownerb2b@gmail.com'), lower('maharicab2b@gmail.com'));
-   select * from public.account_invites where lower(email) in (lower('Maharaniownerb2b@gmail.com'), lower('maharicab2b@gmail.com'));
+   select id, email from auth.users where lower(email) in (lower('Maharaniownerb2b@gmail.com'), lower('maharanicab2b@gmail.com'));
+   select * from public.account_invites where lower(email) in (lower('Maharaniownerb2b@gmail.com'), lower('maharanicab2b@gmail.com'));
    select p.id, p.role, u.email from public.profiles p join auth.users u on u.id = p.id
-    where lower(u.email) in (lower('Maharaniownerb2b@gmail.com'), lower('maharicab2b@gmail.com'));
+    where lower(u.email) in (lower('Maharaniownerb2b@gmail.com'), lower('maharanicab2b@gmail.com'));
    ```
 
    **Stop and report** if any row comes back: an existing account is a conflict, never something to

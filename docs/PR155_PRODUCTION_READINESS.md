@@ -53,7 +53,7 @@ objects this PR's features depend on. Merging the branch changes the repository,
 4. **Migration window**: 0123→0130 in one session, writes quiesced, per
    `docs/PR155_D08_D09_BACKUP_RESTORE_AND_WINDOW.md` §3, then its post-checks.
 5. **First accounts**: Super Admin first (bootstrap) — **no second Super Admin (D-11)** — then Business
-   Admin (`Maharaniownerb2b@gmail.com`) and CA (`maharicab2b@gmail.com`) by invitation, only after
+   Admin (`Maharaniownerb2b@gmail.com`) and CA (`maharanicab2b@gmail.com`) by invitation, only after
    ownership of both mailboxes is verified, the exact spelling is confirmed by the owner, and the
    conflict check is repeated post-migration.
 6. **Smoke test** on production: retailer sign-up, one pack-only order end-to-end, cancel + refund, a CA
