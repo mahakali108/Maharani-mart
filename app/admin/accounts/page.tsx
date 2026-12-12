@@ -2,14 +2,25 @@ import { KeyRound, ShieldCheck, UserPlus } from 'lucide-react';
 import { createClient } from '@/lib/supabase/server';
 import { requireSuperAdminPage } from '@/lib/admin/control-center/guard';
 import { Card, CardHeader, CardTitle } from '@/components/ui/card';
-import { AccountStatusForm, InviteForm, RevokeInviteForm } from '@/components/admin/accounts-manager';
+import {
+  AccountStatusForm,
+  InviteForm,
+  RevokeInviteForm,
+} from '@/components/admin/accounts-manager';
+import { RetryButton } from '@/components/admin/retry-button';
+import {
+  classifyAccountsFailure,
+  overviewCounts,
+  type AccountsFailure,
+  type OverviewRow,
+} from '@/lib/accounts/overview';
 import {
   INVITE_ROLE_LABELS,
   invitationState,
   isInvitableRole,
   type InvitationLike,
 } from '@/lib/accounts/rules';
-import { ROLE_LABELS, type UserRole } from '@/lib/auth/roles';
+import { ROLE_LABELS } from '@/lib/auth/roles';
 
 export const dynamic = 'force-dynamic';
 
@@ -20,15 +31,6 @@ interface InviteRow extends InvitationLike {
   label: string | null;
   created_at: string;
   invitation_sent_at: string | null;
-}
-
-interface OverviewRow {
-  user_id: string;
-  email: string | null;
-  role: UserRole;
-  is_active: boolean;
-  created_at: string;
-  last_sign_in_at: string | null;
 }
 
 const STATE_STYLES: Record<string, string> = {
@@ -44,6 +46,27 @@ function formatDate(value: string | null): string {
 }
 
 /**
+ * The ONE failure surface for this page. It renders only the classified
+ * title / guidance / diagnostic reference — never the raw database message,
+ * never a fake zero, never the empty state. The full error is logged
+ * server-side (Vercel) for the operator instead.
+ */
+function FailurePanel({ subject, failure }: { subject: string; failure: AccountsFailure }) {
+  return (
+    <div role="alert" className="space-y-3 rounded-xl border border-warning-200 bg-warning-50 px-4 py-3">
+      <div className="space-y-1">
+        <p className="text-sm font-medium text-warning-900">{failure.title}</p>
+        <p className="text-xs leading-relaxed text-warning-800">{failure.guidance}</p>
+      </div>
+      <p className="text-xs text-warning-800">
+        Diagnostic reference ({subject}): <code className="font-mono">{failure.reference}</code>
+      </p>
+      <RetryButton />
+    </div>
+  );
+}
+
+/**
  * /admin/accounts — the ONLY place a separated Business Admin or CA account is
  * created, revoked, deactivated or reactivated.
  *
@@ -54,6 +77,12 @@ function formatDate(value: string | null): string {
  *     redirected to /unauthorized, so the page never renders for them;
  *   * the underlying Server Actions and the database RPCs re-check
  *     `current_user_role() = 'super_admin'`.
+ *
+ * Read states (lib/accounts/overview.ts owns the classification):
+ *   * success + rows  → real table, real counts;
+ *   * success + zero  → genuine empty state, the ONLY place 0 is shown;
+ *   * failure         → FailurePanel with title/guidance/reference + retry.
+ *     A failed read is NEVER rendered as zero counts or "No invitations yet."
  *
  * No account is created by opening this page, and no email address is ever
  * generated: the owner types the real one.
@@ -72,19 +101,41 @@ export default async function AccountsPage() {
     // The RPC is added by migration 0129, so it is not in the generated
     // Database types yet; the explicit cast keeps the result typed without
     // pretending the function is guaranteed to exist at runtime (an un-migrated
-    // database returns an error, rendered below).
+    // database returns an error, classified below instead of being rendered).
     supabase.rpc('super_admin_account_overview' as never) as unknown as Promise<{
       data: OverviewRow[] | null;
-      error: { message: string } | null;
+      error: { code?: string | null; message: string } | null;
     }>,
   ]);
 
-  const invitations = inviteResult.data ?? [];
-  const accounts = overviewResult.data ?? [];
-  const overviewError = overviewResult.error;
+  // Raw database detail stays server-side (Vercel logs) — the UI gets the
+  // classified failure with its diagnostic reference only.
+  if (inviteResult.error) {
+    console.error(
+      '[admin/accounts] invitations read failed:',
+      inviteResult.error.code ?? 'no-code',
+      inviteResult.error.message
+    );
+  }
+  if (overviewResult.error) {
+    console.error(
+      '[admin/accounts] account overview read failed:',
+      overviewResult.error.code ?? 'no-code',
+      overviewResult.error.message
+    );
+  }
+
+  const invitationsFailure = inviteResult.error
+    ? classifyAccountsFailure(inviteResult.error, 'invitations')
+    : null;
+  const overviewFailure = overviewResult.error
+    ? classifyAccountsFailure(overviewResult.error, 'overview')
+    : null;
+
+  const invitations = invitationsFailure ? [] : (inviteResult.data ?? []);
+  const accounts = overviewFailure ? [] : (overviewResult.data ?? []);
   const liveInvites = invitations.filter((row) => invitationState(row) === 'pending');
-  const businessAdmins = accounts.filter((row) => row.role === 'business_admin');
-  const accountants = accounts.filter((row) => row.role === 'chartered_accountant');
+  const counts = overviewCounts(accounts);
 
   return (
     <div className="space-y-6">
@@ -134,9 +185,15 @@ export default async function AccountsPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Invitations ({liveInvites.length} live / {invitations.length} total)</CardTitle>
+          <CardTitle>
+            {invitationsFailure
+              ? 'Invitations'
+              : `Invitations (${liveInvites.length} live / ${invitations.length} total)`}
+          </CardTitle>
         </CardHeader>
-        {invitations.length === 0 ? (
+        {invitationsFailure ? (
+          <FailurePanel subject="invitation list" failure={invitationsFailure} />
+        ) : invitations.length === 0 ? (
           <p className="text-sm text-ink-500">No invitations yet.</p>
         ) : (
           <div className="overflow-x-auto">
@@ -181,10 +238,8 @@ export default async function AccountsPage() {
         <CardHeader>
           <CardTitle>Accounts, status and last sign-in</CardTitle>
         </CardHeader>
-        {overviewError ? (
-          <p className="text-sm text-warning-800">
-            Account overview unavailable: {overviewError.message}
-          </p>
+        {overviewFailure ? (
+          <FailurePanel subject="account overview" failure={overviewFailure} />
         ) : accounts.length === 0 ? (
           <p className="text-sm text-ink-500">
             No accounts exist in this database yet. The first Super Admin is created by the documented database-owner
@@ -235,11 +290,15 @@ export default async function AccountsPage() {
             </table>
           </div>
         )}
-        <p className="mt-4 text-xs text-ink-500">
-          Business Admin accounts: {businessAdmins.length} · Chartered Accountant accounts: {accountants.length}.
-          Role changes are deliberately not offered here: a role is set once by the invitation, and an existing
-          account&apos;s role is changed from Control Center by a Super Admin.
-        </p>
+        {/* Counts are rendered only from a successful read — a failed query
+            must never masquerade as 0 · 0. */}
+        {!overviewFailure ? (
+          <p className="mt-4 text-xs text-ink-500">
+            Business Admin accounts: {counts.businessAdmins} · Chartered Accountant accounts: {counts.accountants}.
+            Role changes are deliberately not offered here: a role is set once by the invitation, and an existing
+            account&apos;s role is changed from Control Center by a Super Admin.
+          </p>
+        ) : null}
       </Card>
     </div>
   );

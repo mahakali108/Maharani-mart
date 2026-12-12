@@ -64,6 +64,14 @@ async function authInsertError(fn: () => Promise<unknown>): Promise<string | nul
 
 beforeAll(async () => {
   db = await createMigratedDb();
+  // Fixture-only accommodation for 0131: these invitation-mechanics tests
+  // deliberately create several business_admin / chartered_accountant
+  // profiles across cases (consumption, revocation, re-invitation), which the
+  // production single-instance guarantee (uq_profiles_single_privileged_role)
+  // forbids. The guarantee itself is proven by
+  // tests/migration-0131-privileged-profiles-db.test.ts; dropping the index
+  // here changes no invitation rule, constraint or trigger under test.
+  await db.exec('drop index if exists uq_profiles_single_privileged_role');
   superAdmin = await createUser(db, 'super_admin', 'Ayush Kumar (test fixture)');
   plainAdmin = await createUser(db, 'admin', 'Plain admin (test fixture)');
   businessAdmin = await createUser(db, 'retailer', 'Ajay Kumar (test fixture)');
@@ -354,6 +362,47 @@ describe('Super Admin account overview', () => {
     }
   });
 
+  it('is refused to the anon key — PostgREST cannot invoke it without EXECUTE', async () => {
+    // "RPC cannot be invoked through unauthorized client access": EXECUTE was
+    // revoked from PUBLIC and anon in 0129, so even reaching the function as
+    // the anon role fails at the privilege layer, before any row is read.
+    const error = await errorOf(db, 'anon', (tx) => tx.query(`select * from public.super_admin_account_overview()`));
+    expect(error).toMatch(/permission denied for function|permission denied/);
+    expect(error).not.toMatch(/Super Admin authorization required/);
+  });
+
+  it('exposes exactly the zero-parameter signature the page invokes — no arguments, no overload', async () => {
+    const signature = await db.query<{ args: string }>(
+      `select pg_get_function_identity_arguments(p.oid) as args
+         from pg_proc p
+         join pg_namespace n on n.oid = p.pronamespace
+        where n.nspname = 'public' and p.proname = 'super_admin_account_overview'`
+    );
+    expect(signature.rows).toHaveLength(1);
+    expect(signature.rows[0]!.args).toBe('');
+
+    // There is no overloaded variant, so no client can smuggle parameters
+    // past the contract (privilege escalation through parameters).
+    const withArgument = await errorOf(db, superAdmin, (tx) =>
+      tx.query(`select * from public.super_admin_account_overview(1)`)
+    );
+    expect(withArgument).toMatch(/super_admin_account_overview\(integer\) does not exist|does not exist/);
+  });
+
+  it('grants EXECUTE to authenticated only — never PUBLIC, never anon', async () => {
+    const acl = await db.query<{ acl: string[] | null }>(
+      `select p.proacl as acl
+         from pg_proc p
+         join pg_namespace n on n.oid = p.pronamespace
+        where n.nspname = 'public' and p.proname = 'super_admin_account_overview'`
+    );
+    const entries = acl.rows[0]!.acl ?? [];
+    expect(entries.some((entry) => entry.startsWith('authenticated='))).toBe(true);
+    // A leading "=X/…" entry is the PUBLIC grant — it must be gone.
+    expect(entries.some((entry) => entry.startsWith('='))).toBe(false);
+    expect(entries.some((entry) => entry.startsWith('anon='))).toBe(false);
+  });
+
   it('returns role, active flag and last sign-in — and no credential column', async () => {
     const rows = await as(db, superAdmin, async (tx) =>
       (await tx.query<Record<string, unknown>>(`select * from public.super_admin_account_overview()`)).rows
@@ -366,5 +415,15 @@ describe('Super Admin account overview', () => {
     for (const forbidden of ['encrypted_password', 'password', 'refresh_token', 'token', 'recovery_token']) {
       expect(columns).not.toContain(forbidden);
     }
+
+    // Last sign-in is an honest read of auth.users, visible to the Super
+    // Admin (the only caller who can see it at all).
+    await db.query(`update auth.users set last_sign_in_at = now() where id = $1`, [superAdmin]);
+    const refreshed = await as(db, superAdmin, async (tx) =>
+      (await tx.query<{ user_id: string; last_sign_in_at: string | null }>(
+        `select user_id, last_sign_in_at from public.super_admin_account_overview()`
+      )).rows
+    );
+    expect(refreshed.find((row) => row.user_id === superAdmin)?.last_sign_in_at).not.toBeNull();
   });
 });

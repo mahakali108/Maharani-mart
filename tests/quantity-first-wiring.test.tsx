@@ -219,6 +219,13 @@ describe('the shared clock', () => {
   });
 
   it('returns a Date that agrees with the millisecond reading', () => {
+    // Two successive REAL-clock reads can straddle a millisecond boundary and
+    // legitimately differ by 1 ms (observed as a CI-only failure: expected
+    // …044, received …043). Pin Date.now so this asserts the actual contract —
+    // currentDate() derives from the same reading as currentEpochMs() —
+    // instead of racing the wall clock. afterEach() restores the spy.
+    const pinned = 1_700_000_000_123;
+    vi.spyOn(Date, 'now').mockReturnValue(pinned);
     expect(currentDate().getTime()).toBe(currentEpochMs());
   });
 });
