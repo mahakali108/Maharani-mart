@@ -43,7 +43,6 @@ import {
   as,
   createArea,
   createMigratedDb,
-  errorOf,
   type Db,
 } from './helpers/pg-harness';
 import { PGlite } from '@electric-sql/pglite';
