@@ -72,6 +72,9 @@ const LAUNCH_CHAIN = [
   // D-07: the Business Admin product-draft workflow — the draft table, its write
   // guard and the Super-Admin-only publish RPC.
   '0130_product_drafts.sql',
+  // Duplicate-role protection for direct Super Admin account creation: partial
+  // unique index — at most one business_admin / chartered_accountant profile.
+  '0131_single_privileged_account_role.sql',
 ];
 
 /** Objects the production page and the two PRs depend on. */

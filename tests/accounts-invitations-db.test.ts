@@ -64,6 +64,14 @@ async function authInsertError(fn: () => Promise<unknown>): Promise<string | nul
 
 beforeAll(async () => {
   db = await createMigratedDb();
+  // Fixture-only accommodation for 0131: these invitation-mechanics tests
+  // deliberately create several business_admin / chartered_accountant
+  // profiles across cases (consumption, revocation, re-invitation), which the
+  // production single-instance guarantee (uq_profiles_single_privileged_role)
+  // forbids. The guarantee itself is proven by
+  // tests/migration-0131-privileged-profiles-db.test.ts; dropping the index
+  // here changes no invitation rule, constraint or trigger under test.
+  await db.exec('drop index if exists uq_profiles_single_privileged_role');
   superAdmin = await createUser(db, 'super_admin', 'Ayush Kumar (test fixture)');
   plainAdmin = await createUser(db, 'admin', 'Plain admin (test fixture)');
   businessAdmin = await createUser(db, 'retailer', 'Ajay Kumar (test fixture)');

@@ -224,8 +224,11 @@ describe('Migration Validation — Production Baseline (0103) -> Upgrade (0104�
     // preparation-only reports.
     // 0130 adds the Business Admin product-draft workflow (D-07): the draft
     // table, its write guard and the Super-Admin-only publish RPC.
+    // 0131 adds duplicate-role protection for direct account creation: the
+    // partial unique index allowing at most one business_admin and one
+    // chartered_accountant profile.
     // Bumping this pin deliberately asserts the highest migration number.
-    expect(maxNum).toBe(130);
+    expect(maxNum).toBe(131);
 
     // Verify rollback scripts exist for schema/data migrations in 0104–0109
     // (0107 is a pure column-privilege security lockdown and intentionally omits a rollback)

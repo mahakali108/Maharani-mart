@@ -81,6 +81,13 @@ let actors: Actors;
 
 beforeAll(async () => {
   const db = await createMigratedDb();
+  // Fixture-only accommodation for 0131: this suite needs TWO Business Admin
+  // profiles to prove draft authorship isolation between BAs, which the
+  // production single-instance guarantee (uq_profiles_single_privileged_role)
+  // deliberately forbids. The guarantee itself is proven by
+  // tests/migration-0131-privileged-profiles-db.test.ts; dropping the index
+  // here changes no RLS policy, trigger or function under test.
+  await db.exec('drop index if exists uq_profiles_single_privileged_role');
   const superAdmin = await createUser(db, 'super_admin', 'Ayush (owner) fixture');
   const admin = await createUser(db, 'admin', 'Admin fixture');
   const businessAdmin = await makeRole(db, 'business_admin', 'Ajay (BA) fixture');

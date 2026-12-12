@@ -37,6 +37,13 @@ const count = async (who: string, table: string): Promise<number> =>
 
 beforeAll(async () => {
   db = await createMigratedDb();
+  // Fixture-only accommodation for 0131: the separation-of-duties cases below
+  // promote a second account into chartered_accountant / business_admin while
+  // the fixtures already hold one, which the production single-instance
+  // guarantee (uq_profiles_single_privileged_role) forbids. The guarantee
+  // itself is proven by tests/migration-0131-privileged-profiles-db.test.ts;
+  // dropping the index here changes no policy, guard or function under test.
+  await db.exec('drop index if exists uq_profiles_single_privileged_role');
   superAdmin = await createUser(db, 'super_admin', 'Owner fixture');
   plainAdmin = await createUser(db, 'admin', 'Admin fixture');
   businessAdmin = await makeRole(db, 'business_admin');

@@ -1,4 +1,4 @@
-# PR #156 — D-09 FINAL MIGRATION CHECKLIST (0123 → 0130)
+# PR #156 — D-09 FINAL MIGRATION CHECKLIST (0123 → 0131)
 
 **Status: PREPARED, NOT EXECUTED. No date selected. No production write of any
 kind has been made.** This checklist is the consolidated, engineering-verified
@@ -34,6 +34,7 @@ enforced by an in-file `MIGRATION ORDER VIOLATION` preflight where one exists.
 | 6 | `0128_business_admin_and_ca_roles.sql` | Adds enum labels `business_admin` / `chartered_accountant`, helpers, profile column guard, `ca_readonly_deny` RESTRICTIVE policies. |
 | 7 | `0129_account_invitations_and_ca_reporting.sql` | `account_invites` + invite RPCs + `super_admin_account_overview()` + CA report functions + audit triggers + invitation-consuming signup. |
 | 8 | `0130_product_drafts.sql` | Business Admin product-draft workflow (D-07): drafts table, RLS, INVOKER-rights write guard, submit/approve/publish RPCs. |
+| 9 | `0131_single_privileged_account_role.sql` | Duplicate-role protection for direct Super Admin account creation: partial unique index — at most one `business_admin` and one `chartered_accountant` profile. Additive index only. |
 
 ### Dependency graph (from the files' own preflights)
 
@@ -42,12 +43,14 @@ enforced by an in-file `MIGRATION ORDER VIOLATION` preflight where one exists.
 0062 (sellers) ─────────────────────────► 0126, 0127
 0105 (site content seed) ──► 0124
 0001 (profiles, user_role) ──► 0128 ──► 0129 ──► 0130
+0001 (profiles, user_role) ──► 0128 ────────────► 0131
 0086 (categories.compliance_scope) ──────────────► 0130
 ```
 
 **0125 must precede 0126/0127** (both pattern-match the checkout body that 0125
 rewrites). **0126 and 0127 must run in the same session** (0127 reverses 0126).
-**0128 before 0129 before 0130** (hard preflights).
+**0128 before 0129 before 0130** (hard preflights). **0128 before 0131**
+(hard preflight — the two role labels must exist).
 
 ### Per-migration detail
 
@@ -198,6 +201,22 @@ rewrites). **0126 and 0127 must run in the same session** (0127 reverses 0126).
 - **Post-verify:** anon cannot SELECT or approve drafts; `approve_product_draft`
   not executable by `anon`.
 
+#### 0131 — single-instance privileged roles (direct account creation)
+- **Objects:** partial unique index `uq_profiles_single_privileged_role` on
+  `profiles(role) where role in ('business_admin','chartered_accountant')` —
+  at most one Business Admin and one Chartered Accountant, enforced by the
+  database so a race cannot create a second privileged account.
+- **Dependencies:** 0128 (role labels) — in-file `MIGRATION ORDER VIOLATION`
+  preflight.
+- **Idempotent:** YES (`create unique index if not exists`); rehearsed with the
+  full chain on PG 17 and re-applied in `tests/migration-0131-privileged-profiles-db.test.ts`.
+- **Rollback:** `rollbacks/0131_….down.sql` drops only the index — no data,
+  no columns, `profiles.phone` UNIQUE untouched.
+- **Production data:** index build on an empty `profiles` table (0 rows) —
+  instantaneous, no rewrite of existing rows.
+- **Post-verify:** `uq_profiles_single_privileged_role` present in
+  `pg_indexes`; `profiles_phone_key` still present.
+
 ### 1a. `public.super_admin_account_overview()` — contract (0129)
 
 | Attribute | Value — verified in file and by executed tests |
@@ -238,8 +257,9 @@ rewrites). **0126 and 0127 must run in the same session** (0127 reverses 0126).
    sha256sum supabase/migrations/012[3-9]*.sql supabase/migrations/0130*.sql
    ```
 
-   must print exactly this table (recorded 2026-12-11 at PR #156 head
-   `5635269`); any mismatch means the working tree is not the reviewed code —
+   must print exactly this table (rows 0123–0130 recorded 2026-12-11 at PR #156
+   head `5635269`; row 0131 added 2026-12-12 with the direct-account-creation
+   work); any mismatch means the working tree is not the reviewed code —
    stop and re-review:
 
    | File | SHA-256 |
@@ -252,6 +272,7 @@ rewrites). **0126 and 0127 must run in the same session** (0127 reverses 0126).
    | `0128_business_admin_and_ca_roles.sql` | `a4ce4049794a98af2bdc19c9f001efa22c7e648c8c9cbda8d44192c27d855f79` |
    | `0129_account_invitations_and_ca_reporting.sql` | `969698ac93b09082f668c1eeb44da981a5b9d87f072322dbf534dfa7fcc65bfe` |
    | `0130_product_drafts.sql` | `3659695f9c7ee1f43cd2071dcb28007561ef706f5ac40afd38e79dc18ab83c99` |
+   | `0131_single_privileged_account_role.sql` | `fc1ca5ccddc37e9dbe33785aeef5499f96449b5e0f24a74bf7e9cc8ec94055cc` |
 
    PostgreSQL 17 compatibility is proven by the rehearsed full-chain replay
    (`scripts/pr155-pg17-rehearsal.mjs`, 21/21 on PG 17.5, schema fingerprint
@@ -264,7 +285,7 @@ rewrites). **0126 and 0127 must run in the same session** (0127 reverses 0126).
 |---|---|---|
 | 1 | Dump + verify (before the window) | 5–15 min |
 | 2 | Announce; freeze admin writes (maintenance banner) | ~1 min |
-| 3 | `supabase db push --include-all` (0123 → 0130) | 2–6 min DDL (`alter type add value` and new tables take brief ACCESS EXCLUSIVE locks) |
+| 3 | `supabase db push --include-all` (0123 → 0131) | 2–6 min DDL (`alter type add value` and new tables take brief ACCESS EXCLUSIVE locks) |
 | 4 | Post-checks (§5) | 2–3 min |
 | 5 | Unfreeze; announce | ~1 min |
 
@@ -275,7 +296,7 @@ lock queue forms — see stop conditions.
 
 - Any migration raises an error → stop. (0125 and 0126/0127 fail loudly by
   design when their preconditions are wrong — that is the system working.)
-- `MIGRATION ORDER VIOLATION` from 0126/0127/0128/0129/0130 → an earlier
+- `MIGRATION ORDER VIOLATION` from 0126/0127/0128/0129/0130/0131 → an earlier
   migration did not apply; stop.
 - A lock wait exceeds 5 minutes, or `pg_stat_activity` shows the push blocking
   live queries.
@@ -289,7 +310,7 @@ lock queue forms — see stop conditions.
 ```sql
 -- ledger
 select max(version), count(*) from supabase_migrations.schema_migrations;
---   expect: 0130 row present; 118 + 8 = 126 rows
+--   expect: 0131 row present; 118 + 9 = 127 rows
 
 -- 0128 roles
 select enum_range(null::public.user_role);
@@ -319,6 +340,12 @@ select has_function_privilege('anon',
   'public.approve_product_draft(uuid,text,numeric,numeric,text,numeric,jsonb)',
   'execute');                                                  -- false
 
+-- 0131 duplicate-role protection
+select indexname from pg_indexes
+ where schemaname='public' and tablename='profiles'
+   and indexname in ('uq_profiles_single_privileged_role', 'profiles_phone_key');
+--   expect BOTH rows present
+
 -- data unchanged
 select count(*) from auth.users;                               -- 0
 select count(*) from public.profiles;                          -- 0
@@ -335,7 +362,8 @@ shows the overview (no `not_deployed` panel), `/admin/products/drafts` loads,
    on PG 17 (`node scripts/pr155-pg17-rehearsal.mjs`), re-run the window from
    the top — the chain is idempotent except 0125 (§1), which is ledger-guarded.
 2. **Rollback path (only if the window must be undone before any account or
-   invitation exists):** 0130 → 0129 → 0128 rollbacks are rehearsed; 0126/0127
+   invitation exists):** 0131 → 0130 → 0129 → 0128 rollbacks are rehearsed;
+   0126/0127
    rollbacks **must not be used on live data**; 0125's rollback is a reviewed
    code change, not a reflex.
 3. **Real recovery:** restore the D-08 dump per

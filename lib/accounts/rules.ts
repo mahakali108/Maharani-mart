@@ -11,6 +11,52 @@
 export const INVITABLE_ROLES = ['business_admin', 'chartered_accountant'] as const;
 export type InvitableRole = (typeof INVITABLE_ROLES)[number];
 
+// ---------------------------------------------------------------------------
+// Direct Super Admin account creation (Staff Add screen) — owner requirement:
+// the owner types the password himself, no invitation email is sent, and the
+// two addresses are PINNED: they are never taken from client input.
+// ---------------------------------------------------------------------------
+
+/** The only two privileged account types the direct-creation flow accepts. */
+export type DirectCreateAccountType = InvitableRole;
+
+/** The account-type selector's values (Staff is handled by createStaffAction). */
+export const DIRECT_CREATE_ACCOUNT_TYPES = ['staff', 'business_admin', 'chartered_accountant'] as const;
+
+export const DIRECT_CREATE_ROLE_LABELS: Record<DirectCreateAccountType, string> = {
+  business_admin: 'AJAY GENERAL Business Admin',
+  chartered_accountant: 'Chartered Accountant (CA)',
+};
+
+export const DIRECT_CREATE_ACCOUNTS: Record<
+  DirectCreateAccountType,
+  { email: string; fullName: string; label: string | null }
+> = {
+  business_admin: {
+    email: 'maharaniownerb2b@gmail.com',
+    fullName: 'Ajay Kumar',
+    label: 'AJAY GENERAL',
+  },
+  chartered_accountant: {
+    email: 'maharanicab2b@gmail.com',
+    fullName: '',
+    label: null,
+  },
+};
+
+/**
+ * Internal placeholder written to `profiles.phone` for the two privileged
+ * accounts. `profiles.phone` is UNIQUE NOT NULL (0001) and that constraint is
+ * the retailer/staff phone-collision backstop, so it is deliberately NOT
+ * weakened: each privileged role gets its own distinct placeholder instead.
+ * No registration or staff form can ever submit these values — every phone
+ * input in the app is validated against a 10-digit Indian mobile pattern
+ * first — so they cannot collide with a real number or with each other.
+ */
+export function privilegedProfilePhone(role: DirectCreateAccountType): string {
+  return `__privileged_${role}__`;
+}
+
 export const INVITE_ROLE_LABELS: Record<InvitableRole, string> = {
   business_admin: 'AJAY GENERAL — Business Admin',
   chartered_accountant: 'Chartered Accountant (read-only)',
