@@ -75,6 +75,12 @@ const LAUNCH_CHAIN = [
   // Duplicate-role protection for direct Super Admin account creation: partial
   // unique index — at most one business_admin / chartered_accountant profile.
   '0131_single_privileged_account_role.sql',
+  // Reconciles the LIVE project's out-of-band state (single-seller signup,
+  // pack-only checkout guard, v2 EXECUTE) instead of replaying 0126.
+  '0132_reconcile_live_single_seller_state.sql',
+  // Invitation signup: the nonce-bound proof that replaces invited_at, which
+  // the Auth server writes only AFTER the insert that fires the trigger.
+  '0133_invite_nonce_signup_proof.sql',
 ];
 
 /** Objects the production page and the two PRs depend on. */

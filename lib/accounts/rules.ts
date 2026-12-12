@@ -282,3 +282,23 @@ export function validateReportPeriod(
  */
 export const CA_PREPARATION_DISCLAIMER =
   'Preparation data for Chartered Accountant review. It is NOT a filed GST return, NOT a GSTN submission, and NOT a statutory tax invoice. Section 52 TCS applicability remains pending written CA determination.';
+
+/**
+ * sha256 hex of the invitation nonce (0133).
+ *
+ * The nonce is 32 random bytes generated inside the server action; only this
+ * digest is ever written to the database, and the raw nonce travels only to the
+ * Auth Admin API as `user_metadata.account_invite_nonce`. `handle_new_user()`
+ * recomputes the digest at signup and refuses the invitation if it differs, so
+ * an address reservation alone can never mint a privileged profile.
+ *
+ * Pure and dependency-free (`node:crypto` is server-only and this module is
+ * imported by client components for the label maps), implemented with WebCrypto
+ * so it also runs under `vitest` without a Next.js runtime.
+ */
+export async function sha256Hex(value: string): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value));
+  return Array.from(new Uint8Array(digest))
+    .map((byte) => byte.toString(16).padStart(2, '0'))
+    .join('');
+}

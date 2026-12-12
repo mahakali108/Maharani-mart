@@ -1,5 +1,6 @@
 'use server';
 
+import { randomBytes } from 'node:crypto';
 import { revalidatePath } from 'next/cache';
 import { createClient, createServiceRoleClient } from '@/lib/supabase/server';
 import { requireSuperAdmin } from '@/lib/admin/control-center/guard';
@@ -7,6 +8,7 @@ import { recordSuperAdminAudit } from '@/lib/admin/super-admin-audit';
 import {
   assertNotSelfAccountAction,
   normalizeAccountReason,
+  sha256Hex,
   validateInviteInput,
 } from '@/lib/accounts/rules';
 
@@ -58,6 +60,15 @@ export async function createAccountInviteAction(
 
   const label = String(formData.get('label') ?? '').trim().slice(0, 120) || null;
 
+  // 0) The one-time nonce that PROVES this invitation at signup (0133).
+  //    32 random bytes, generated server-side, never stored in clear: only its
+  //    sha256 is written to account_invites.invite_nonce_hash, and the raw
+  //    value travels only to the Auth Admin API as user_metadata. It never
+  //    reaches the browser, a log, a URL or the audit trail. Without it the
+  //    signup trigger cannot tell an invited address from a stranger typing
+  //    somebody else's address — the Auth server is the caller in both cases.
+  const inviteNonce = randomBytes(32).toString('hex');
+
   // 1) Reserve the invitation in the database (Super Admin re-checked there).
   const supabase = await createClient();
   const { data: inviteId, error: inviteError } = await supabase.rpc(
@@ -67,6 +78,7 @@ export async function createAccountInviteAction(
       p_role: validated.role,
       p_expires_hours: validated.hours,
       p_label: label,
+      p_nonce_hash: await sha256Hex(inviteNonce),
     } as never
   );
   if (inviteError || !inviteId) {
@@ -88,7 +100,14 @@ export async function createAccountInviteAction(
     const { data: linkData, error: linkError } = await adminClient.auth.admin.generateLink({
       type: 'invite',
       email: validated.email,
-      options: { redirectTo: `${origin}/auth/callback?next=/login` },
+      // 0133: the ONLY proof the signup trigger accepts. generateLink writes it
+      // into the new auth row's user_metadata before the INSERT, so the trigger
+      // can verify it in the same statement — `invited_at` is written later and
+      // can never be used for this.
+      options: {
+        redirectTo: `${origin}/auth/callback?next=/login`,
+        data: { account_invite_nonce: inviteNonce },
+      },
     });
 
     if (linkError) {
