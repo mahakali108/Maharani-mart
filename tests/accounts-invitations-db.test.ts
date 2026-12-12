@@ -43,7 +43,15 @@ async function publicSignup(db: Db, email: string): Promise<string> {
   return id;
 }
 
-/** Creates an invitation AS the fixture Super Admin (the only permitted caller). */
+/**
+ * Creates an invitation AS the fixture Super Admin (the only permitted caller).
+ *
+ * The four-argument form is used deliberately: it is the LEGACY (nonce-less)
+ * invitation, which 0133 keeps working so an invitation reserved before the
+ * repair can still be consumed. The nonce-bound form — the one the server
+ * action now uses — is exercised end-to-end (wrong nonce, missing nonce,
+ * one-time hash clearing) by tests/invite-nonce-0133-db.test.ts.
+ */
 const createInvite = (email: string, role: string, hours = 72) =>
   as(db, superAdmin, (tx) =>
     tx.query<{ v: string }>(

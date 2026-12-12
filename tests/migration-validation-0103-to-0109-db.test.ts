@@ -227,8 +227,13 @@ describe('Migration Validation — Production Baseline (0103) -> Upgrade (0104�
     // 0131 adds duplicate-role protection for direct account creation: the
     // partial unique index allowing at most one business_admin and one
     // chartered_accountant profile.
+    // 0132 reconciles the LIVE project's divergences (single-seller signup and
+    // a pack-only checkout guard) without replaying 0126; 0133 replaces
+    // `invited_at` with a nonce-bound proof for invitations, because the Auth
+    // server sets invited_at in a LATER update than the INSERT that fires the
+    // signup trigger.
     // Bumping this pin deliberately asserts the highest migration number.
-    expect(maxNum).toBe(131);
+    expect(maxNum).toBe(133);
 
     // Verify rollback scripts exist for schema/data migrations in 0104–0109
     // (0107 is a pure column-privilege security lockdown and intentionally omits a rollback)
