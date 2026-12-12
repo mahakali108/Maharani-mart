@@ -7,6 +7,7 @@
  * tests/accounts-invitations-db.test.ts and tests/ca-authorization-db.test.ts,
  * which EXECUTE the migrations rather than reading them.
  */
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
   BUSINESS_ADMIN_ADMIN_PATHS,
@@ -246,6 +247,15 @@ describe('CA report definitions', () => {
     expect(CA_PREPARATION_DISCLAIMER).toContain('NOT a filed GST return');
     expect(CA_PREPARATION_DISCLAIMER).toContain('NOT a GSTN submission');
     expect(CA_PREPARATION_DISCLAIMER).toContain('TCS');
+  });
+
+  it('displays the required preparation-only line on the CA reports page', () => {
+    // The owner-facing contract (and docs/PR155_D10_ACCOUNT_VERIFICATION.md)
+    // promises the UI states this exact line on every CA report surface.
+    const page = readFileSync('app/ca/reports/page.tsx', 'utf8');
+    expect(page).toContain('Preparation data only — not filed returns.');
+    expect(page).toContain('{CA_PREPARATION_DISCLAIMER}');
+    expect(page).toContain('preparation_only');
   });
 
   it('bounds the report period', () => {

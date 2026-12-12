@@ -232,7 +232,31 @@ rewrites). **0126 and 0127 must run in the same session** (0127 reverses 0126).
    `b6da6ad` (PR #155 merge) — record whatever `main` is at window time.
 7. Nobody runs `supabase db push` by hand outside the window; CI does not
    deploy migrations.
-8. Owner authorisation for BOTH the date and the execution (§7) in writing.
+8. **File integrity — the exact bytes reviewed are the exact bytes applied:**
+
+   ```bash
+   sha256sum supabase/migrations/012[3-9]*.sql supabase/migrations/0130*.sql
+   ```
+
+   must print exactly this table (recorded 2026-12-11 at PR #156 head
+   `5635269`); any mismatch means the working tree is not the reviewed code —
+   stop and re-review:
+
+   | File | SHA-256 |
+   |---|---|
+   | `0123_require_business_identity_evidence.sql` | `5ddc7c98f88e8a33cb5a0d353766f61512cd5cf8fb01cf59cd73665f53111283` |
+   | `0124_correct_tax_policy_draft.sql` | `bba91e5f4b28f4999dab92ba94839a493dff4955bb36c2ba2025c354d7b36cad` |
+   | `0125_optional_coins_redemption.sql` | `3c2d8a661b587cfa4b36da77d160e0b57972a5fde07e69455b10dc4f2f02868d` |
+   | `0126_restore_multi_seller_marketplace.sql` | `e97a52e715c17d8a46c17484ef5cb4a63554d5ff32323d35527b5bacb9cbae6f` |
+   | `0127_single_seller_own_inventory.sql` | `afd0961d79e322d3a0bf96dcfdf042614002da3c83a331864eea6a5b26baec2b` |
+   | `0128_business_admin_and_ca_roles.sql` | `a4ce4049794a98af2bdc19c9f001efa22c7e648c8c9cbda8d44192c27d855f79` |
+   | `0129_account_invitations_and_ca_reporting.sql` | `969698ac93b09082f668c1eeb44da981a5b9d87f072322dbf534dfa7fcc65bfe` |
+   | `0130_product_drafts.sql` | `3659695f9c7ee1f43cd2071dcb28007561ef706f5ac40afd38e79dc18ab83c99` |
+
+   PostgreSQL 17 compatibility is proven by the rehearsed full-chain replay
+   (`scripts/pr155-pg17-rehearsal.mjs`, 21/21 on PG 17.5, schema fingerprint
+   `0f2b7220a90a93ab579697bd3b46e2f7`).
+9. Owner authorisation for BOTH the date and the execution (§7) in writing.
 
 ## 3. Expected downtime
 

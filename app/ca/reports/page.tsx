@@ -80,7 +80,8 @@ export default async function CaReportsPage({
       <div className="flex items-start gap-2 rounded-2xl border border-warning-200 bg-warning-50 px-4 py-3 text-xs leading-relaxed text-warning-900">
         <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
         <div>
-          <p className="font-semibold">{CA_PREPARATION_DISCLAIMER}</p>
+          <p className="font-semibold">Preparation data only — not filed returns.</p>
+          <p className="mt-1">{CA_PREPARATION_DISCLAIMER}</p>
           <p className="mt-1">
             Where the records cannot support a figure — CGST/SGST split, outward taxable value, ITC, supplier GST,
             invoice numbers, TCS — the report returns it as unavailable with the reason, rather than estimating it.
