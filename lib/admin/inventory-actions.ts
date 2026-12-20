@@ -4,6 +4,12 @@ import { z } from 'zod';
 import { revalidatePath } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
 import { requirePermission } from '@/lib/admin/guard';
+import { requireBusinessIdentity } from '@/lib/auth/business-identity';
+import { publicActionMessage } from '@/lib/business/action-errors';
+import { usesNeonBusinessData } from '@/lib/business/backend';
+import { adjustStockForActor } from '@/lib/business/inventory-operations';
+import { db, withTransaction } from '@/lib/db/client';
+import { requireWarehouseId as requireNeonWarehouseId } from '@/lib/db/repositories/warehouses';
 import { notifyLowStockIfNeeded } from '@/lib/inventory/alerts';
 import { requireWarehouseId } from '@/lib/warehouse/resolver';
 
@@ -24,6 +30,51 @@ function rpcErrorMessage(error: { message?: string } | null): string {
   const match = raw.match(/INSUFFICIENT_STOCK:\s*(.+)$/);
   if (match?.[1]) return match[1].trim();
   return raw;
+}
+
+/**
+ * The Neon implementation of the same adjustment.
+ *
+ * `requireBusinessIdentity()` re-verifies the Supabase session and then reads the
+ * role/status from `identity.accounts`; `adjustStockForActor()` authorizes
+ * `inventory.write`, applies the hourly limiter and writes the balance, ledger and
+ * audit rows together. Nothing from the form is trusted beyond the parsed values.
+ */
+async function adjustStockThroughNeon(input: {
+  productId: string;
+  quantity: number;
+  reason: string;
+  submittedWarehouseId: FormDataEntryValue | null;
+}): Promise<StockAdjustmentFormState> {
+  try {
+    const identity = await requireBusinessIdentity();
+    const warehouse = await requireNeonWarehouseId(
+      db,
+      typeof input.submittedWarehouseId === 'string' ? input.submittedWarehouseId : null
+    );
+    if (!warehouse.ok) return { error: warehouse.error };
+
+    await adjustStockForActor({
+      db,
+      transaction: withTransaction,
+      actor: identity,
+      request: {
+        productId: input.productId,
+        warehouseId: warehouse.warehouseId,
+        delta: input.quantity,
+        // Mirrors adjust_product_stock(), which records 'manual_correction'.
+        movementType: 'manual_correction',
+        referenceType: 'manual',
+        reason: input.reason.trim(),
+      },
+    });
+
+    await notifyLowStockIfNeeded([input.productId]);
+    revalidatePath('/admin/inventory');
+    return null;
+  } catch (error) {
+    return { error: publicActionMessage(error, { context: 'inventory.adjust' }) };
+  }
 }
 
 /**
@@ -49,6 +100,21 @@ export async function createStockAdjustmentAction(
     return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
   }
   const d = parsed.data;
+
+  // CUTOVER POINT (docs/neon/FINAL_REPORT.md § Ported paths). While
+  // BUSINESS_DATA_BACKEND is unset or 'supabase', the behaviour below is exactly
+  // what it was. Setting it to 'neon' routes this one write through Neon:
+  // identity + role are read from Neon (keyed by the verified Supabase user),
+  // the warehouse is resolved from Neon, the rate limit is applied and the
+  // balance/ledger/audit rows are written in one transaction.
+  if (usesNeonBusinessData()) {
+    return adjustStockThroughNeon({
+      productId: d.productId,
+      quantity: d.quantity,
+      reason: d.reason,
+      submittedWarehouseId: formData.get('warehouseId'),
+    });
+  }
 
   const supabase = (await createClient());
   // ONE active warehouse: the server resolves it. A stale/forged id posted by a

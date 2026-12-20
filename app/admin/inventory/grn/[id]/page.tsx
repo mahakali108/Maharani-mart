@@ -1,7 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { createClient } from '@/lib/supabase/server';
-import { throwIfReadFailed } from '@/lib/supabase/read-guard';
+import { loadGrnDetail } from '@/lib/inventory/loaders';
 import { requirePagePermission } from '@/lib/admin/guard';
 import { Card, CardHeader, CardTitle } from '@/components/ui/card';
 import { InventoryNav } from '@/components/admin/inventory-nav';
@@ -28,30 +27,14 @@ interface ReceiptMovement {
 export default async function GrnDetailPage({ params: paramsPromise }: { params: Promise<{ id: string }> }) {
   const params = await paramsPromise;
   await requirePagePermission('inventory.view');
-  const supabase = (await createClient());
+  // ONE loader: Neon or Supabase is chosen inside, and the Neon path authorizes
+  // inventory.read before it reads anything.
+  const loaded = await loadGrnDetail(params.id);
+  if (!loaded) notFound();
 
-  const [{ data: grnData, error: grnError }, { data: itemData }, { data: movementData }] = await Promise.all([
-    supabase.from('grns').select('*, warehouses ( name )').eq('id', params.id).maybeSingle(),
-    supabase
-      .from('grn_items')
-      .select('*, products ( name, sku_code )')
-      .eq('grn_id', params.id)
-      .order('created_at'),
-    supabase
-      .from('stock_movements')
-      .select('id, quantity, created_at, products ( name ), inventory_batches ( batch_number )')
-      .eq('reference_type', 'grn')
-      .eq('reference_id', params.id)
-      .order('seq'),
-  ]);
-
-  const grn = grnData as unknown as GrnDetailRow | null;
-  // A failed read is not a missing GRN.
-  throwIfReadFailed(grnError, 'Goods receipt');
-  if (!grn) notFound();
-
-  const items = (itemData ?? []) as unknown as GrnItemDetail[];
-  const movements = (movementData ?? []) as unknown as ReceiptMovement[];
+  const grn = loaded.grn as unknown as GrnDetailRow;
+  const items = loaded.items as unknown as GrnItemDetail[];
+  const movements = loaded.movements as unknown as ReceiptMovement[];
   const totalUnits = items.reduce((sum, i) => sum + i.received_quantity, 0);
 
   return (

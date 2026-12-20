@@ -296,6 +296,10 @@ const ADDITIONAL_SOURCES: Record<string, string[]> = {
   'app/retailer/notifications/page.tsx': ['components/retailer/notification-list.tsx'],
   'app/retailer/account/ledger/page.tsx': ['components/retailer/wallet-ledger-list.tsx'],
   'app/retailer/brands/[id]/page.tsx': ['lib/retailer/brand-detail.ts'],
+  // Inventory pages now delegate to the shared loader module, which is where the
+  // batch size and the cursor live (the page only renders what it returns).
+  'app/admin/inventory/batches/page.tsx': ['lib/inventory/loaders.ts'],
+  'app/admin/inventory/low-stock/page.tsx': ['lib/inventory/loaders.ts'],
 };
 
 /** The page plus the components and loader modules that back it. */

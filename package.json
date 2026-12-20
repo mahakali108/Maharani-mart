@@ -2,7 +2,7 @@
   "name": "maharani-traders",
   "version": "0.1.0",
   "private": true,
-  "description": "Maharani Traders — B2B wholesale PWA with configurable delivery PINs (initial district: Gaya, Bihar)",
+  "description": "Maharani Traders \u2014 B2B wholesale PWA with configurable delivery PINs (initial district: Gaya, Bihar)",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
@@ -13,11 +13,18 @@
     "android:build:debug": "cd android && ./gradlew assembleDebug",
     "android:build:release": "cd android && ./gradlew bundleRelease",
     "android:test": "cd android && ./gradlew testDebugUnitTest",
-    "android:lint": "cd android && ./gradlew lintDebug"
+    "android:lint": "cd android && ./gradlew lintDebug",
+    "db:schema": "node scripts/neon/schema.mjs",
+    "db:copy": "node scripts/neon/data.mjs",
+    "db:verify": "node scripts/neon/verify.mjs",
+    "db:inventory": "node scripts/neon/inventory.mjs",
+    "db:audit": "node scripts/neon/audit.mjs",
+    "db:secret-scan": "node scripts/neon/secret-scan.mjs"
   },
   "dependencies": {
     "@fontsource/poppins": "^5.3.0",
     "@libsql/client": "^0.17.4",
+    "@neondatabase/serverless": "^1.2.2",
     "@supabase/ssr": "^0.5.2",
     "@supabase/supabase-js": "^2.45.4",
     "@vercel/analytics": "^2.0.1",

@@ -44,6 +44,9 @@ const THROWING_LOADERS = [
   'loadAdminSections',
   'loadAdminNotes',
   'loadPageRevisions',
+  // Inventory GRN detail (Neon port): loadGrnDetail returns null ONLY when the GRN
+  // row is genuinely absent; a failed read propagates, so notFound() cannot mask it.
+  'loadGrnDetail',
 ];
 
 /**

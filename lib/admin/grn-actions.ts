@@ -4,6 +4,16 @@ import { z } from 'zod';
 import { revalidatePath } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
 import { requirePermission } from '@/lib/admin/guard';
+import { requireBusinessIdentity } from '@/lib/auth/business-identity';
+import { publicActionMessage } from '@/lib/business/action-errors';
+import { usesNeonBusinessData } from '@/lib/business/backend';
+import {
+  cancelGrnForActor,
+  confirmGrnForActor,
+  createGrnForActor,
+} from '@/lib/business/grn-operations';
+import { db, withTransaction } from '@/lib/db/client';
+import { requireWarehouseId as requireNeonWarehouseId } from '@/lib/db/repositories/warehouses';
 import { requireWarehouseId } from '@/lib/warehouse/resolver';
 
 export type GrnActionResult = { error?: string; success?: boolean; grnId?: string } | null;
@@ -77,6 +87,36 @@ export async function createGrnAction(
     }
   }
 
+  // CUTOVER POINT — Neon path (see docs/neon/FINAL_REPORT.md § Ported paths).
+  if (usesNeonBusinessData()) {
+    try {
+      const identity = await requireBusinessIdentity();
+      const neonWarehouse = await requireNeonWarehouseId(db, parsed.data.warehouseId || null);
+      if (!neonWarehouse.ok) return { error: neonWarehouse.error };
+      const created = await createGrnForActor({
+        db,
+        transaction: withTransaction,
+        actor: identity,
+        warehouseId: neonWarehouse.warehouseId,
+        supplierReference: parsed.data.supplierReference || null,
+        invoiceReference: parsed.data.invoiceReference || null,
+        notes: parsed.data.notes || null,
+        lines: lines.map((line) => ({
+          productId: line.productId,
+          batchNumber: line.batchNumber,
+          manufacturingDate: line.manufacturingDate || null,
+          expiryDate: line.expiryDate || null,
+          receivedQuantity: line.receivedQuantity,
+          unitCost: typeof line.unitCost === 'number' ? line.unitCost : null,
+        })),
+      });
+      revalidatePath('/admin/inventory/grn');
+      return { success: true, grnId: created.id };
+    } catch (error) {
+      return { error: publicActionMessage(error, { context: 'inventory.grn.create' }) };
+    }
+  }
+
   const supabase = (await createClient());
   // Receiving site: the single ACTIVE warehouse, resolved server-side.
   const warehouse = await requireWarehouseId(supabase, parsed.data.warehouseId || null);
@@ -125,6 +165,20 @@ export async function confirmGrnAction(grnId: string): Promise<GrnActionResult> 
   await requirePermission('inventory.manage');
   if (!z.string().uuid().safeParse(grnId).success) return { error: 'Invalid GRN.' };
 
+  if (usesNeonBusinessData()) {
+    try {
+      const identity = await requireBusinessIdentity();
+      await confirmGrnForActor({ db, transaction: withTransaction, actor: identity, grnId });
+      revalidatePath('/admin/inventory/grn');
+      revalidatePath(`/admin/inventory/grn/${grnId}`);
+      revalidatePath('/admin/inventory');
+      revalidatePath('/admin/inventory/batches');
+      return { success: true, grnId };
+    } catch (error) {
+      return { error: publicActionMessage(error, { context: 'inventory.grn.confirm' }) };
+    }
+  }
+
   const supabase = (await createClient());
   const { error } = await supabase.rpc('confirm_grn' as never, { p_grn_id: grnId } as never);
   if (error) {
@@ -142,6 +196,24 @@ export async function confirmGrnAction(grnId: string): Promise<GrnActionResult> 
 export async function cancelGrnAction(grnId: string, reason: string): Promise<GrnActionResult> {
   await requirePermission('inventory.manage');
   if (!z.string().uuid().safeParse(grnId).success) return { error: 'Invalid GRN.' };
+
+  if (usesNeonBusinessData()) {
+    try {
+      const identity = await requireBusinessIdentity();
+      const cancelled = await cancelGrnForActor({
+        db,
+        actor: identity,
+        grnId,
+        reason: reason?.trim() || null,
+      });
+      if (!cancelled) return { error: 'Only a draft GRN can be cancelled.' };
+      revalidatePath('/admin/inventory/grn');
+      revalidatePath(`/admin/inventory/grn/${grnId}`);
+      return { success: true, grnId };
+    } catch (error) {
+      return { error: publicActionMessage(error, { context: 'inventory.grn.cancel' }) };
+    }
+  }
 
   const supabase = (await createClient());
   const { error } = await supabase.rpc('cancel_grn' as never, {

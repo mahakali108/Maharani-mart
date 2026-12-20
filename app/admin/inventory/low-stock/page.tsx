@@ -1,16 +1,10 @@
 import Link from 'next/link';
 import { AlertTriangle, TrendingUp } from 'lucide-react';
-import { createClient } from '@/lib/supabase/server';
+import { loadLowStockPageData } from '@/lib/inventory/loaders';
 import { Card, CardHeader, CardTitle } from '@/components/ui/card';
 import { AdminEmptyState } from '@/components/admin/empty-state';
 import { InventoryNav } from '@/components/admin/inventory-nav';
-import type { ProductTotalsViewRow } from '@/types/inventory.types';
-
-interface FastMover {
-  product_id: string;
-  qty_sold: number;
-  revenue: number;
-}
+import type { LowStockItem } from '@/lib/inventory/loaders';
 
 export default async function LowStockPage({
   searchParams: searchParamsPromise,
@@ -18,39 +12,10 @@ export default async function LowStockPage({
   searchParams: Promise<{ product?: string }>;
 }) {
   const searchParams = await searchParamsPromise;
-  const supabase = (await createClient());
   const highlight = searchParams.product ?? '';
-
-  const [{ data: totalsData }, { data: moversData }] = await Promise.all([
-    supabase
-      .from('inventory_product_totals')
-      .select('*')
-      .in('stock_status', ['low_stock', 'out_of_stock'])
-      .order('available_quantity', { ascending: true })
-      .limit(200),
-    // mv_top_products is refreshed nightly (pg_cron) from real orders; empty
-    // until delivered orders exist. A materialized view cannot carry RLS, so
-    // direct SELECT is revoked (migration 0052) and it is read through the
-    // Admin-gated admin_top_products() function (ordered by qty_sold desc).
-    supabase.rpc('admin_top_products' as never, { p_limit: 10 } as never),
-  ]);
-
-  const totals = ((totalsData ?? []) as unknown as ProductTotalsViewRow[]).filter(
-    // Never-stocked catalog items are not "out of stock" — they were never in inventory.
-    (t) => t.warehouse_count !== null || t.reorder_level > 0
-  );
-  const outOfStock = totals.filter((t) => t.stock_status === 'out_of_stock');
-  const lowStock = totals.filter((t) => t.stock_status === 'low_stock');
-  const movers = (moversData ?? []) as unknown as FastMover[];
-
-  const { data: moverNames } = movers.length
-    ? await supabase
-        .from('products')
-        .select('id, name, sku_code')
-        .in('id', movers.map((m) => m.product_id))
-    : { data: [] };
-  const nameById = new Map(((moverNames ?? []) as { id: string; name: string; sku_code: string }[]).map((p) => [p.id, p]));
-
+  // ONE loader: it authorizes inventory.read on the Neon path and returns the same
+  // three buckets either way.
+  const { outOfStock, lowStock, movers } = await loadLowStockPageData();
   return (
     <div className="space-y-6">
       <div>
@@ -110,11 +75,10 @@ export default async function LowStockPage({
         ) : (
           <ul className="divide-y divide-ink-100">
             {movers.map((m) => {
-              const p = nameById.get(m.product_id);
               return (
                 <li key={m.product_id} className="flex min-w-0 flex-wrap items-center justify-between gap-2 px-5 py-2.5 text-sm">
                   <span className="min-w-0 break-words font-medium text-ink-900">
-                    {p?.name ?? 'Unknown product'} <span className="font-mono text-xs text-ink-400">{p?.sku_code}</span>
+                    {m.name} <span className="font-mono text-xs text-ink-400">{m.sku_code}</span>
                   </span>
                   <span className="text-ink-600">
                     {m.qty_sold} sold · ₹{Number(m.revenue).toLocaleString('en-IN', { maximumFractionDigits: 0 })}
@@ -137,7 +101,7 @@ export default async function LowStockPage({
   );
 }
 
-function Row({ t, highlight }: { t: ProductTotalsViewRow; highlight: string }) {
+function Row({ t, highlight }: { t: LowStockItem; highlight: string }) {
   const isHighlight = highlight === t.product_id;
   return (
     <li className={`flex min-w-0 flex-wrap items-center justify-between gap-2 px-5 py-2.5 text-sm ${isHighlight ? 'bg-primary-50' : ''}`}>
