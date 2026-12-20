@@ -4,6 +4,15 @@
 **Stack:** Next.js 14 (App Router) + Tailwind CSS + Supabase (Postgres, Auth, Storage, Edge Functions, Realtime) + Vercel
 **State:** Design reference, not a production-readiness claim for main's 0070/0071 or this PR's 0072/0073. The actual applied database history is unverified; 0073 seeds no delivery PINs. Public policies require operator/legal review. See `docs/UPGRADE_REVIEW.md`.
 
+
+> **Architecture note (2026-12-19):** the target architecture is being changed to
+> **Supabase = authentication and identity only**, **Neon PostgreSQL = all
+> business data**. This document describes the *current* Supabase-centric
+> implementation and remains accurate for the code that still runs on it. The
+> target design and its honest implementation status are in
+> [`docs/neon/NEON_ARCHITECTURE.md`](docs/neon/NEON_ARCHITECTURE.md) and
+> [`docs/neon/FINAL_REPORT.md`](docs/neon/FINAL_REPORT.md).
+
 ---
 
 ## 1. Design Principles

@@ -397,8 +397,15 @@ describe('P0-4 delivery OTP is not persisted in notification_logs', () => {
 // ---------------------------------------------------------------------------
 describe('P0-6 top-products revenue view', () => {
   it('the admin low-stock page uses admin_top_products() instead of the materialized view', () => {
+    // The RPC moved into the page's loader when the page gained a Neon branch, so
+    // the assertion follows the call. What matters is unchanged: revenue must come
+    // from the Admin-gated function, never a direct SELECT of the view (a
+    // materialized view cannot carry RLS, which is why 0052 revoked it).
+    const loader = read('lib/inventory/loaders.ts');
     const page = read('app/admin/inventory/low-stock/page.tsx');
-    expect(page).toContain("rpc('admin_top_products'");
+    expect(loader).toContain("rpc('admin_top_products'");
+    expect(loader).not.toMatch(/from\('mv_top_products'/);
     expect(page).not.toMatch(/from\('mv_top_products'/);
+    expect(page).not.toMatch(/rpc\('admin_top_products'/);
   });
 });

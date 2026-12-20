@@ -198,9 +198,13 @@ describe('warehouse surfaces', () => {
     expect(statusField).toContain('assigned automatically');
     expect(statusField).not.toContain('<select');
     // Every page that needs a warehouse asks the resolver, never a form field.
-    for (const path of ['app/admin/inventory/page.tsx', 'app/staff/inventory/page.tsx']) {
-      expect(read(path), path).toContain('resolveActiveWarehouse');
-    }
+    // The admin dashboard resolves it inside its data loader (which branches to
+    // Neon), so the page is checked for the loader and the resolver is checked
+    // where it is actually called.
+    expect(read('app/admin/inventory/page.tsx')).toContain('loadInventoryDashboardData');
+    expect(read('lib/inventory/loaders.ts')).toContain('resolveActiveWarehouse');
+    // The staff dashboard has no Neon loader yet, so it still calls it directly.
+    expect(read('app/staff/inventory/page.tsx')).toContain('resolveActiveWarehouse');
   });
 
   it('removes the pending-order warehouse selector but keeps legacy order operations', () => {

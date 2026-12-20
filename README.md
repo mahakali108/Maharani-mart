@@ -27,6 +27,39 @@ project**. Its dependency, RLS and rollback review is in
 Open-PR overlaps are tracked in
 [docs/OPEN_PR_CONFLICT_REPORT.md](docs/OPEN_PR_CONFLICT_REPORT.md).
 
+## Architecture: Supabase Auth + Neon PostgreSQL (in progress)
+
+The target architecture is **Supabase = authentication and user identity only**,
+**Neon PostgreSQL = all business/application data**, **Vercel = hosting and
+server-side execution**. This branch adds the Neon foundation — schema
+migrations, a server-only data layer, transactional repositories, an
+authorization matrix, a database-backed rate limiter and a resumable
+migration/verification utility — and is **PARTIAL**: most pages still read
+business tables from Supabase. `node scripts/neon/audit.mjs` counts them (909 at
+the time of writing) and `--check` exits non-zero while any remain.
+
+* [Architecture and honest status](docs/neon/NEON_ARCHITECTURE.md)
+* [Migration guide](docs/neon/MIGRATION_GUIDE.md) ·
+  [environment variables](docs/neon/ENVIRONMENT.md) ·
+  [media plan](docs/neon/MEDIA_PLAN.md)
+* [Security report](docs/neon/SECURITY_REPORT.md) ·
+  [testing report](docs/neon/TESTING_REPORT.md) ·
+  [final report and next steps](docs/neon/FINAL_REPORT.md)
+* [Migration progress](docs/neon/PROGRESS.md) — phase-by-phase status, blockers,
+  next task · [ported paths](docs/neon/PORTED_PATHS.md) — exactly which reads and
+  writes can already run on Neon
+* Generated inventory of every Supabase relation and where it belongs:
+  [docs/neon/SUPABASE_DATA_INVENTORY.md](docs/neon/SUPABASE_DATA_INVENTORY.md)
+
+```
+npm run db:schema -- --status     # Neon schema status (read-only)
+npm run db:copy                   # dry run of the business-data copy
+npm run db:verify                 # reconciliation report
+npm run db:inventory              # regenerate the Supabase → Neon plan report
+npm run db:audit                  # remaining Supabase business-data references
+npm run db:secret-scan            # credential scan of changed files
+```
+
 ## Stack
 
 - **Next.js 14** App Router (browser-installable PWA), Tailwind CSS, TypeScript and Zod

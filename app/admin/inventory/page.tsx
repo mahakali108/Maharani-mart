@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { Warehouse, AlertTriangle, Boxes, CalendarClock, PackageX, History } from 'lucide-react';
-import { createClient } from '@/lib/supabase/server';
+import { loadInventoryDashboardData } from '@/lib/inventory/loaders';
 import { Card, CardHeader, CardTitle } from '@/components/ui/card';
 import { AdminEmptyState } from '@/components/admin/empty-state';
 import { StockAdjustmentForm } from '@/components/admin/stock-adjustment-form';
@@ -8,7 +8,6 @@ import { StatusBadge } from '@/components/admin/status-badge';
 import { InventoryNav } from '@/components/admin/inventory-nav';
 import type { ProductTotalsViewRow, ExpiryReportViewRow } from '@/types/inventory.types';
 import { formatIndiaDateTime } from '@/lib/datetime/india';
-import { resolveActiveWarehouse } from '@/lib/warehouse/resolver';
 
 interface RecentMovement {
   id: string;
@@ -43,39 +42,18 @@ const MOVEMENT_LABEL: Record<string, string> = {
 };
 
 export default async function InventoryPage() {
-  const supabase = (await createClient());
+  // ONE loader, two possible sources; the Neon path authorizes inventory.read
+  // inside the loader. See lib/inventory/loaders.ts for the contract.
+  const loaded = await loadInventoryDashboardData();
 
-  const [
-    { data: totalsData },
-    { data: expiryData },
-    { data: movementData },
-    { data: grnData },
-    { data: productData },
-    warehouseResolution,
-    { data: warehouseCountData },
-  ] = await Promise.all([
-    supabase.from('inventory_product_totals').select('*'),
-    supabase.from('inventory_expiry_report').select('*'),
-    supabase
-      .from('stock_movements')
-      .select('id, movement_type, quantity, direction, created_at, products ( name ), warehouses ( name )')
-      .order('seq', { ascending: false })
-      .limit(10),
-    supabase
-      .from('grns')
-      .select('id, grn_number, status, created_at, warehouses ( name )')
-      .order('created_at', { ascending: false })
-      .limit(5),
-    supabase.from('products').select('id, name').eq('is_active', true).order('name'),
-    resolveActiveWarehouse(supabase),
-    supabase.from('inventory_stock').select('warehouse_id'),
-  ]);
-
-  const totals = (totalsData ?? []) as unknown as ProductTotalsViewRow[];
-  const expiry = (expiryData ?? []) as unknown as ExpiryReportViewRow[];
-  const movements = (movementData ?? []) as unknown as RecentMovement[];
-  const grns = (grnData ?? []) as unknown as RecentGrn[];
-  const products = (productData ?? []) as Option[];
+  const totals = loaded.totals as unknown as ProductTotalsViewRow[];
+  const expiry = loaded.expiry as unknown as ExpiryReportViewRow[];
+  const movements = loaded.movements as unknown as RecentMovement[];
+  const grns = loaded.grns as unknown as RecentGrn[];
+  const products = loaded.products as Option[];
+  const warehouseResolution = loaded.warehouse
+    ? { ok: true as const, warehouse: loaded.warehouse }
+    : { ok: false as const, message: loaded.warehouseError ?? 'Warehouse configuration error.' };
 
   const totalUnits = totals.reduce((sum, t) => sum + t.quantity_on_hand, 0);
   const totalValue = totals.reduce((sum, t) => sum + Number(t.estimated_value ?? 0), 0);
@@ -86,7 +64,7 @@ export default async function InventoryPage() {
   const outOfStock = totals.filter((t) => t.stock_status === 'out_of_stock' && t.warehouse_count !== null).length;
   const expiredBatches = expiry.filter((e) => e.expiry_status === 'expired');
   const criticalBatches = expiry.filter((e) => e.expiry_status === 'critical');
-  const warehousesWithStock = new Set(((warehouseCountData ?? []) as { warehouse_id: string }[]).map((w) => w.warehouse_id)).size;
+  const warehousesWithStock = loaded.warehousesWithStock;
 
   return (
     <div className="space-y-6">

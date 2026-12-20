@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { FileCheck2, Plus } from 'lucide-react';
-import { createClient } from '@/lib/supabase/server';
+import { loadGrnBatch } from '@/lib/inventory/loaders';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Select } from '@/components/ui/select';
@@ -16,56 +16,10 @@ import {
 } from '@/components/ui/infinite-scroll';
 import type { GrnRow } from '@/types/inventory.types';
 import { formatIndiaDateTime } from '@/lib/datetime/india';
-import {
-  applyCursor,
-  applyKeysetOrder,
-  keysetCursorFor,
-  readCursor,
-  toListBatch,
-  type KeysetColumn,
-} from '@/lib/infinite-scroll/keyset';
-import type { ListCursor } from '@/lib/infinite-scroll/cursor';
-
-/** Rows per batch. */
-const PAGE_SIZE = 25;
-
-/** Newest first, `id` breaking ties so batches never overlap. */
-const ORDER: KeysetColumn[] = [
-  { column: 'created_at', ascending: false },
-  { column: 'id', ascending: false },
-];
+import { readCursor } from '@/lib/infinite-scroll/keyset';
 
 interface GrnListRow extends GrnRow {
   warehouses: { name: string } | null;
-}
-
-type SupabaseClient = Awaited<ReturnType<typeof createClient>>;
-
-/**
- * One batch of GRNs. Line counts are resolved for the rows in THIS batch only
- * (the old page pulled every grn_items row in the database on every request).
- */
-async function loadGrnBatch(supabase: SupabaseClient, status: string, cursor: ListCursor | null) {
-  let query = supabase.from('grns').select('*, warehouses ( name )');
-  if (status) query = query.eq('status', status);
-
-  const { data } = await applyCursor(applyKeysetOrder(query, ORDER), cursor, ORDER, PAGE_SIZE);
-  const batch = toListBatch((data ?? []) as unknown as GrnListRow[], PAGE_SIZE, (row) =>
-    keysetCursorFor(row, ORDER)
-  );
-
-  const itemCounts = new Map<string, number>();
-  if (batch.items.length > 0) {
-    const { data: itemData } = await supabase
-      .from('grn_items')
-      .select('grn_id')
-      .in('grn_id', batch.items.map((grn) => grn.id));
-    for (const item of (itemData ?? []) as { grn_id: string }[]) {
-      itemCounts.set(item.grn_id, (itemCounts.get(item.grn_id) ?? 0) + 1);
-    }
-  }
-
-  return { items: batch.items, nextCursor: batch.nextCursor, itemCounts };
 }
 
 function renderGrnRows(rows: GrnListRow[], itemCounts: Map<string, number>) {
@@ -94,15 +48,22 @@ export default async function GrnListPage({
   searchParams: Promise<{ status?: string }>;
 }) {
   const searchParams = await searchParamsPromise;
-  const supabase = (await createClient());
   const status = searchParams.status ?? '';
 
-  const firstBatch = await loadGrnBatch(supabase, status, null);
+  const firstBatch = (await loadGrnBatch(status, null)) as unknown as {
+    items: GrnListRow[];
+    nextCursor: string | null;
+    itemCounts: Map<string, number>;
+  };
   const grns = firstBatch.items;
 
   async function loadMoreGrns(cursor: string | null): Promise<InfiniteScrollBatch> {
     'use server';
-    const batch = await loadGrnBatch((await createClient()), status, readCursor(cursor));
+    const batch = (await loadGrnBatch(status, readCursor(cursor))) as unknown as {
+      items: GrnListRow[];
+      nextCursor: string | null;
+      itemCounts: Map<string, number>;
+    };
     return { rows: renderGrnRows(batch.items, new Map(batch.itemCounts)), nextCursor: batch.nextCursor };
   }
 

@@ -1,11 +1,11 @@
 import { CalendarClock } from 'lucide-react';
-import { createClient } from '@/lib/supabase/server';
+import { loadExpiryPageData } from '@/lib/inventory/loaders';
 import { Card, CardHeader, CardTitle } from '@/components/ui/card';
 import { AdminEmptyState } from '@/components/admin/empty-state';
 import { InventoryNav } from '@/components/admin/inventory-nav';
 import { InventorySettingsForm } from '@/components/admin/inventory-settings-form';
 import { BatchLossForm } from '@/components/admin/batch-loss-form';
-import type { ExpiryReportViewRow, InventorySettingsRow } from '@/types/inventory.types';
+import type { ExpiryReportViewRow } from '@/types/inventory.types';
 
 const BUCKETS: { key: 'expired' | 'critical' | 'warning' | 'healthy'; label: string; marker: string; card: string }[] = [
   { key: 'expired', label: 'Expired', marker: 'bg-error-600', card: 'border-error-200 bg-error-50' },
@@ -20,24 +20,18 @@ export default async function InventoryExpiryPage({
   searchParams: Promise<{ bucket?: string; warehouse?: string }>;
 }) {
   const searchParams = await searchParamsPromise;
-  const supabase = (await createClient());
+  // Data comes from the configured backend (Neon once BUSINESS_DATA_BACKEND=neon);
+  // authorization for the Neon path happens inside the loader.
+  const { rows: allRows, settings, warehouses } = await loadExpiryPageData();
 
-  const [{ data: expiryData }, { data: settingsData }, { data: warehouseData }] = await Promise.all([
-    supabase.from('inventory_expiry_report').select('*').order('expiry_date', { ascending: true, nullsFirst: false }),
-    supabase.from('inventory_settings').select('*').maybeSingle(),
-    supabase.from('warehouses').select('id, name').eq('is_active', true).order('name'),
-  ]);
-
-  const settings = (settingsData ?? { expiry_critical_days: 7, expiry_warning_days: 30, low_stock_alert_cooldown_hours: 24 }) as unknown as InventorySettingsRow;
-  const warehouses = (warehouseData ?? []) as { id: string; name: string }[];
-  let rows = (expiryData ?? []) as unknown as ExpiryReportViewRow[];
+  let rows: ExpiryReportViewRow[] = allRows;
 
   const bucketFilter = searchParams.bucket ?? '';
   const warehouseFilter = searchParams.warehouse ?? '';
   if (bucketFilter) rows = rows.filter((r) => r.expiry_status === bucketFilter);
   if (warehouseFilter) rows = rows.filter((r) => r.warehouse_id === warehouseFilter);
 
-  const all = (expiryData ?? []) as unknown as ExpiryReportViewRow[];
+  const all = allRows;
   const counts = {
     expired: all.filter((r) => r.expiry_status === 'expired').length,
     critical: all.filter((r) => r.expiry_status === 'critical').length,

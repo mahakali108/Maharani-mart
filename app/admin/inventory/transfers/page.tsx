@@ -1,5 +1,5 @@
 import { ArrowLeftRight } from 'lucide-react';
-import { createClient } from '@/lib/supabase/server';
+import { loadTransfersPageData } from '@/lib/inventory/loaders';
 import { requirePagePermission } from '@/lib/admin/guard';
 import { Card, CardHeader, CardTitle } from '@/components/ui/card';
 import { AdminEmptyState } from '@/components/admin/empty-state';
@@ -18,40 +18,16 @@ interface TransferListRow extends StockTransferRow {
 
 export default async function TransfersPage() {
   await requirePagePermission('inventory.view');
-  const supabase = (await createClient());
-
-  const [{ data: transferData }, { data: warehouseData }, { data: batchData }] = await Promise.all([
-    supabase
-      .from('stock_transfers')
-      .select(
-        '*, source:warehouses!stock_transfers_source_warehouse_id_fkey ( name ), destination:warehouses!stock_transfers_destination_warehouse_id_fkey ( name ), stock_transfer_items ( id, quantity, inventory_batches ( batch_number, products ( name ) ) )'
-      )
-      .order('created_at', { ascending: false })
-      .limit(50),
-    supabase.from('warehouses').select('id, name').eq('is_active', true).order('name'),
-    supabase
-      .from('inventory_batches')
-      .select('id, batch_number, warehouse_id, expiry_date, current_quantity, reserved_quantity, products ( name )')
-      .gt('current_quantity', 0)
-      .order('batch_number'),
-  ]);
-
-  const transfers = (transferData ?? []) as unknown as TransferListRow[];
-  const warehouses = (warehouseData ?? []) as { id: string; name: string }[];
-  const batches = ((batchData ?? []) as unknown as {
-    id: string;
-    batch_number: string;
-    warehouse_id: string;
-    expiry_date: string | null;
-    current_quantity: number;
-    reserved_quantity: number;
-    products: { name: string } | null;
-  }[]).map<BatchOption>((b) => ({
+  // Loader decides the source; on the Neon path it also authorizes inventory.read.
+  const loaded = await loadTransfersPageData();
+  const transfers = loaded.transfers as unknown as TransferListRow[];
+  const warehouses = loaded.warehouses;
+  const batches = loaded.batches.map<BatchOption>((b) => ({
     id: b.id,
     batch_number: b.batch_number,
-    product_name: b.products?.name ?? 'Unknown product',
+    product_name: b.product_name,
     warehouse_id: b.warehouse_id,
-    available: b.current_quantity - b.reserved_quantity,
+    available: b.available,
     expiry_date: b.expiry_date,
   }));
 

@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { History } from 'lucide-react';
-import { createClient } from '@/lib/supabase/server';
+import { loadMovementBatch, loadWarehouseOptions, type MovementFilters } from '@/lib/inventory/loaders';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
@@ -14,27 +14,8 @@ import {
   InfiniteScrollTableSkeleton,
   type InfiniteScrollBatch,
 } from '@/components/ui/infinite-scroll';
-import { formatIndiaDateTime, indiaDayEndIso, indiaDayStartIso } from '@/lib/datetime/india';
-import {
-  applyCursor,
-  applyKeysetOrder,
-  keysetCursorFor,
-  readCursor,
-  toListBatch,
-  type KeysetColumn,
-} from '@/lib/infinite-scroll/keyset';
-import type { ListCursor } from '@/lib/infinite-scroll/cursor';
-
-/** Rows per batch. */
-const PAGE_SIZE = 30;
-
-/**
- * `seq` is a monotonic NOT NULL sequence with its own `seq desc` index
- * (0017_inventory_batches_fefo_grn.sql), so it is a textbook keyset column:
- * "rows with a smaller seq" is exact, unique and index-only, and a movement
- * written while the user scrolls can never shift the rows already on screen.
- */
-const ORDER: KeysetColumn[] = [{ column: 'seq', ascending: false }];
+import { formatIndiaDateTime } from '@/lib/datetime/india';
+import { readCursor } from '@/lib/infinite-scroll/keyset';
 
 const MOVEMENT_STYLES: Record<string, string> = {
   inward: 'bg-mint-50 text-mint-700',
@@ -78,57 +59,6 @@ interface MovementRow {
 }
 
 
-interface MovementFilters {
-  warehouse: string;
-  type: string;
-  q: string;
-  from: string;
-  to: string;
-}
-
-type SupabaseClient = Awaited<ReturnType<typeof createClient>>;
-
-/**
- * One batch of stock movements.
- *
- * The product-name search stays a bounded two-step lookup because PostgREST
- * cannot filter an embedded relation from the parent query — unchanged from
- * before, just narrowed to the ids that can match.
- */
-async function loadMovementBatch(
-  supabase: SupabaseClient,
-  filters: MovementFilters,
-  cursor: ListCursor | null
-) {
-  let query = supabase
-    .from('stock_movements')
-    .select(
-      'id, movement_type, quantity, direction, reason, reference_type, previous_quantity, new_quantity, created_at, seq, products ( name, sku_code ), warehouses ( name ), inventory_batches ( batch_number ), profiles ( full_name )'
-    );
-
-  if (filters.warehouse) query = query.eq('warehouse_id', filters.warehouse);
-  if (filters.type) query = query.eq('movement_type', filters.type);
-  // Date filters are Asia/Kolkata calendar days; convert to UTC instants.
-  if (filters.from) query = query.gte('created_at', indiaDayStartIso(filters.from)!);
-  if (filters.to) query = query.lte('created_at', indiaDayEndIso(filters.to)!);
-
-  let productIds: string[] | null = null;
-  if (filters.q) {
-    const { data: matches } = await supabase
-      .from('products')
-      .select('id')
-      .or(`name.ilike.%${filters.q}%,sku_code.ilike.%${filters.q}%`)
-      .limit(500);
-    productIds = ((matches ?? []) as { id: string }[]).map((p) => p.id);
-    if (productIds.length === 0) productIds = ['00000000-0000-0000-0000-000000000000'];
-  }
-  if (productIds) query = query.in('product_id', productIds);
-
-  const { data } = await applyCursor(applyKeysetOrder(query, ORDER), cursor, ORDER, PAGE_SIZE);
-  const rows = (data ?? []) as unknown as MovementRow[];
-  return toListBatch(rows, PAGE_SIZE, (row) => keysetCursorFor(row, ORDER));
-}
-
 function renderMovementRows(rows: MovementRow[]) {
   return rows.map((m) => (
     <tr key={m.id}>
@@ -165,7 +95,6 @@ export default async function InventoryMovementsPage({
   searchParams: Promise<{ warehouse?: string; type?: string; q?: string; from?: string; to?: string }>;
 }) {
   const searchParams = await searchParamsPromise;
-  const supabase = (await createClient());
 
   const filters: MovementFilters = {
     warehouse: searchParams.warehouse ?? '',
@@ -175,16 +104,16 @@ export default async function InventoryMovementsPage({
     to: searchParams.to ?? '',
   };
 
-  const [firstBatch, { data: warehouseData }] = await Promise.all([
-    loadMovementBatch(supabase, filters, null),
-    supabase.from('warehouses').select('id, name').order('name'),
+  const [firstBatch, warehouseData] = await Promise.all([
+    loadMovementBatch(filters, null),
+    loadWarehouseOptions(),
   ]);
   const movements = firstBatch.items;
 
   /** Server Action for batches 2..n. Filters ride along encrypted. */
   async function loadMoreMovements(cursor: string | null): Promise<InfiniteScrollBatch> {
     'use server';
-    const batch = await loadMovementBatch((await createClient()), filters, readCursor(cursor));
+    const batch = await loadMovementBatch(filters, readCursor(cursor));
     return { rows: renderMovementRows(batch.items), nextCursor: batch.nextCursor };
   }
 

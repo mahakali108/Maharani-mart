@@ -1,0 +1,1851 @@
+{
+  "_meta": {
+    "description": "Supabase → Neon table classification and copy plan. Derived from the merged migration chain (supabase/migrations, 129 files) executed against PostgreSQL and reviewed table by table. Regenerate the human-readable inventory with `node scripts/neon/inventory.mjs`; this file is the source of truth and is validated by tests/neon-migration-utility.test.ts.",
+    "architecture": "Supabase = authentication/identity only. Neon = all business data.",
+    "classificationLegend": {
+      "A": "Supabase identity-only (stays in Supabase)",
+      "B": "Neon business data",
+      "C": "External service",
+      "D": "Unclear / retired / deferred — requires investigation before migration"
+    },
+    "counts": {
+      "A": 7,
+      "D": 27,
+      "B": 110,
+      "C": 3
+    },
+    "copyableTables": 34
+  },
+  "tables": [
+    {
+      "name": "account_invites",
+      "kind": "table",
+      "classification": "A",
+      "target": null,
+      "primaryKey": [
+        "id"
+      ],
+      "copyEnabled": false,
+      "copyOrder": null,
+      "notes": "Identity/authorization lifecycle. Stays in Supabase."
+    },
+    {
+      "name": "ad_program_settings",
+      "kind": "table",
+      "classification": "D",
+      "target": null,
+      "primaryKey": [
+        "id"
+      ],
+      "copyEnabled": false,
+      "copyOrder": null,
+      "notes": "Retired/deferred: either marketplace-era data (migrations 0110/0127/0128) or external-service metrics. Requires an owner decision before any migration."
+    },
+    {
+      "name": "ai_audit_logs",
+      "kind": "table",
+      "classification": "B",
+      "target": "business.ai_audit_logs",
+      "primaryKey": [
+        "id"
+      ],
+      "copyEnabled": false,
+      "copyOrder": null,
+      "notes": "Business data. Neon is its target home.",
+      "deferredReason": "Neon counterpart not implemented in phase 1; see docs/neon/MIGRATION_GUIDE.md"
+    },
+    {
+      "name": "ai_business_memory",
+      "kind": "table",
+      "classification": "B",
+      "target": "business.ai_business_memory",
+      "primaryKey": [
+        "id"
+      ],
+      "copyEnabled": false,
+      "copyOrder": null,
+      "notes": "Business data. Neon is its target home.",
+      "deferredReason": "Neon counterpart not implemented in phase 1; see docs/neon/MIGRATION_GUIDE.md"
+    },
+    {
+      "name": "ai_cleanup_runs",
+      "kind": "table",
+      "classification": "B",
+      "target": "business.ai_cleanup_runs",
+      "primaryKey": [
+        "id"
+      ],
+      "copyEnabled": false,
+      "copyOrder": null,
+      "notes": "Business data. Neon is its target home.",
+      "deferredReason": "Neon counterpart not implemented in phase 1; see docs/neon/MIGRATION_GUIDE.md"
+    },
+    {
+      "name": "ai_confirmed_actions",
+      "kind": "table",
+      "classification": "B",
+      "target": "business.ai_confirmed_actions",
+      "primaryKey": [
+        "nonce"
+      ],
+      "copyEnabled": false,
+      "copyOrder": null,
+      "notes": "Business data. Neon is its target home.",
+      "deferredReason": "Neon counterpart not implemented in phase 1; see docs/neon/MIGRATION_GUIDE.md"
+    },
+    {
+      "name": "ai_demand_forecasts",
+      "kind": "table",
+      "classification": "B",
+      "target": "business.ai_demand_forecasts",
+      "primaryKey": [
+        "id"
+      ],
+      "copyEnabled": false,
+      "copyOrder": null,
+      "notes": "Business data. Neon is its target home.",
+      "deferredReason": "Neon counterpart not implemented in phase 1; see docs/neon/MIGRATION_GUIDE.md"
+    },
+    {
+      "name": "ai_predictions",
+      "kind": "table",
+      "classification": "B",
+      "target": "business.ai_predictions",
+      "primaryKey": [
+        "id"
+      ],
+      "copyEnabled": false,
+      "copyOrder": null,
+      "notes": "Business data. Neon is its target home.",
+      "deferredReason": "Neon counterpart not implemented in phase 1; see docs/neon/MIGRATION_GUIDE.md"
+    },
+    {
+      "name": "ai_product_demand_daily",
+      "kind": "view",
+      "classification": "B",
+      "target": "business.ai_product_demand_daily",
+      "primaryKey": [],
+      "copyEnabled": false,
+      "copyOrder": null,
+      "notes": "Business data. Neon is its target home.",
+      "deferredReason": "Neon counterpart not implemented in phase 1; see docs/neon/MIGRATION_GUIDE.md"
+    },
+    {
+      "name": "ai_rate_limit_windows",
+      "kind": "table",
+      "classification": "B",
+      "target": "business.ai_rate_limit_windows",
+      "primaryKey": [
+        "user_id",
+        "bucket"
+      ],
+      "copyEnabled": false,
+      "copyOrder": null,
+      "notes": "Business data. Neon is its target home.",
+      "deferredReason": "Neon counterpart not implemented in phase 1; see docs/neon/MIGRATION_GUIDE.md"
+    },
+    {
+      "name": "ai_retention_rules",
+      "kind": "table",
+      "classification": "B",
+      "target": "business.ai_retention_rules",
+      "primaryKey": [
+        "target_key"
+      ],
+      "copyEnabled": false,
+      "copyOrder": null,
+      "notes": "Business data. Neon is its target home.",
+      "deferredReason": "Neon counterpart not implemented in phase 1; see docs/neon/MIGRATION_GUIDE.md"
+    },
+    {
+      "name": "app_release_events",
+      "kind": "table",
+      "classification": "C",
+      "target": null,
+      "primaryKey": [
+        "id"
+      ],
+      "copyEnabled": false,
+      "copyOrder": null,
+      "notes": "App-distribution artifact/event data served by an external host. Not business data."
+    },
+    {
+      "name": "app_release_uploads",
+      "kind": "table",
+      "classification": "C",
+      "target": null,
+      "primaryKey": [
+        "id"
+      ],
+      "copyEnabled": false,
+      "copyOrder": null,
+      "notes": "App-distribution artifact/event data served by an external host. Not business data."
+    },
+    {
+      "name": "app_releases",
+      "kind": "table",
+      "classification": "C",
+      "target": null,
+      "primaryKey": [
+        "id"
+      ],
+      "copyEnabled": false,
+      "copyOrder": null,
+      "notes": "App-distribution artifact/event data served by an external host. Not business data."
+    },
+    {
+      "name": "areas",
+      "kind": "table",
+      "classification": "B",
+      "target": "business.areas",
+      "primaryKey": [
+        "id"
+      ],
+      "copyEnabled": true,
+      "copyOrder": 2,
+      "notes": "Business data. Neon is its target home."
+    },
+    {
+      "name": "attendance",
+      "kind": "table",
+      "classification": "B",
+      "target": "business.attendance",
+      "primaryKey": [
+        "id"
+      ],
+      "copyEnabled": false,
+      "copyOrder": null,
+      "notes": "Business data. Neon is its target home.",
+      "deferredReason": "Neon counterpart not implemented in phase 1; see docs/neon/MIGRATION_GUIDE.md"
+    },
+    {
+      "name": "audit_logs",
+      "kind": "table",
+      "classification": "B",
+      "target": "business.audit_logs",
+      "primaryKey": [
+        "id"
+      ],
+      "copyEnabled": true,
+      "copyOrder": 26,
+      "notes": "Business data. Neon is its target home. Append-only in Neon (UPDATE/DELETE are rejected by trigger)."
+    },
+    {
+      "name": "banner_admin_notes",
+      "kind": "table",
+      "classification": "B",
+      "target": "business.banner_admin_notes",
+      "primaryKey": [
+        "banner_id"
+      ],
+      "copyEnabled": false,
+      "copyOrder": null,
+      "notes": "Business data. Neon is its target home.",
+      "deferredReason": "Neon counterpart not implemented in phase 1; see docs/neon/MIGRATION_GUIDE.md"
+    },
+    {
+      "name": "banner_events",
+      "kind": "table",
+      "classification": "B",
+      "target": "business.banner_events",
+      "primaryKey": [
+        "id"
+      ],
+      "copyEnabled": false,
+      "copyOrder": null,
+      "notes": "Business data. Neon is its target home.",
+      "deferredReason": "Neon counterpart not implemented in phase 1; see docs/neon/MIGRATION_GUIDE.md"
+    },
+    {
+      "name": "banners",
+      "kind": "table",
+      "classification": "B",
+      "target": "business.banners",
+      "primaryKey": [
+        "id"
+      ],
+      "copyEnabled": false,
+      "copyOrder": null,
+      "notes": "Business data. Neon is its target home.",
+      "deferredReason": "Neon counterpart not implemented in phase 1; see docs/neon/MIGRATION_GUIDE.md"
+    },
+    {
+      "name": "brands",
+      "kind": "table",
+      "classification": "B",
+      "target": "business.brands",
+      "primaryKey": [
+        "id"
+      ],
+      "copyEnabled": true,
+      "copyOrder": 4,
+      "notes": "Business data. Neon is its target home."
+    },
+    {
+      "name": "cart_items",
+      "kind": "table",
+      "classification": "B",
+      "target": "business.cart_items",
+      "primaryKey": [
+        "id"
+      ],
+      "copyEnabled": false,
+      "copyOrder": null,
+      "notes": "Business data. Neon is its target home.",
+      "deferredReason": "Neon counterpart not implemented in phase 1; see docs/neon/MIGRATION_GUIDE.md"
+    },
+    {
+      "name": "catalog_compliance_review_report",
+      "kind": "view",
+      "classification": "B",
+      "target": "business.catalog_compliance_review_report",
+      "primaryKey": [],
+      "copyEnabled": false,
+      "copyOrder": null,
+      "notes": "Database view: rebuilt in Neon when the underlying tables are ported, never copied row-by-row.",
+      "deferredReason": "Neon counterpart not implemented in phase 1; see docs/neon/MIGRATION_GUIDE.md"
+    },
+    {
+      "name": "catalog_product_sales",
+      "kind": "view",
+      "classification": "B",
+      "target": "business.catalog_product_sales",
+      "primaryKey": [],
+      "copyEnabled": false,
+      "copyOrder": null,
+      "notes": "Database view: rebuilt in Neon when the underlying tables are ported, never copied row-by-row.",
+      "deferredReason": "Neon counterpart not implemented in phase 1; see docs/neon/MIGRATION_GUIDE.md"
+    },
+    {
+      "name": "categories",
+      "kind": "table",
+      "classification": "B",
+      "target": "business.categories",
+      "primaryKey": [
+        "id"
+      ],
+      "copyEnabled": true,
+      "copyOrder": 5,
+      "notes": "Business data. Neon is its target home."
+    },
+    {
+      "name": "cleanup_runs",
+      "kind": "table",
+      "classification": "B",
+      "target": "business.cleanup_runs",
+      "primaryKey": [
+        "id"
+      ],
+      "copyEnabled": false,
+      "copyOrder": null,
+      "notes": "Business data. Neon is its target home.",
+      "deferredReason": "Neon counterpart not implemented in phase 1; see docs/neon/MIGRATION_GUIDE.md"
+    },
+    {
+      "name": "collection_allocations",
+      "kind": "table",
+      "classification": "B",
+      "target": "business.collection_allocations",
+      "primaryKey": [
+        "id"
+      ],
+      "copyEnabled": false,
+      "copyOrder": null,
+      "notes": "Business data. Neon is its target home.",
+      "deferredReason": "Neon counterpart not implemented in phase 1; see docs/neon/MIGRATION_GUIDE.md"
+    },
+    {
+      "name": "coupon_redemptions",
+      "kind": "table",
+      "classification": "B",
+      "target": "business.coupon_redemptions",
+      "primaryKey": [
+        "id"
+      ],
+      "copyEnabled": false,
+      "copyOrder": null,
+      "notes": "Business data. Neon is its target home.",
+      "deferredReason": "Neon counterpart not implemented in phase 1; see docs/neon/MIGRATION_GUIDE.md"
+    },
+    {
+      "name": "coupons",
+      "kind": "table",
+      "classification": "B",
+      "target": "business.coupons",
+      "primaryKey": [
+        "id"
+      ],
+      "copyEnabled": false,
+      "copyOrder": null,
+      "notes": "Business data. Neon is its target home.",
+      "deferredReason": "Neon counterpart not implemented in phase 1; see docs/neon/MIGRATION_GUIDE.md"
+    },
+    {
+      "name": "data_retention_rules",
+      "kind": "table",
+      "classification": "B",
+      "target": "business.data_retention_rules",
+      "primaryKey": [
+        "target_key"
+      ],
+      "copyEnabled": false,
+      "copyOrder": null,
+      "notes": "Business data. Neon is its target home.",
+      "deferredReason": "Neon counterpart not implemented in phase 1; see docs/neon/MIGRATION_GUIDE.md"
+    },
+    {
+      "name": "delivery_completion_requests",
+      "kind": "table",
+      "classification": "B",
+      "target": "business.delivery_completion_requests",
+      "primaryKey": [
+        "id"
+      ],
+      "copyEnabled": false,
+      "copyOrder": null,
+      "notes": "Business data. Neon is its target home.",
+      "deferredReason": "Neon counterpart not implemented in phase 1; see docs/neon/MIGRATION_GUIDE.md"
+    },
+    {
+      "name": "delivery_service_areas",
+      "kind": "table",
+      "classification": "B",
+      "target": "business.delivery_service_areas",
+      "primaryKey": [
+        "id"
+      ],
+      "copyEnabled": false,
+      "copyOrder": null,
+      "notes": "Business data. Neon is its target home.",
+      "deferredReason": "Neon counterpart not implemented in phase 1; see docs/neon/MIGRATION_GUIDE.md"
+    },
+    {
+      "name": "follow_ups",
+      "kind": "table",
+      "classification": "B",
+      "target": "business.follow_ups",
+      "primaryKey": [
+        "id"
+      ],
+      "copyEnabled": false,
+      "copyOrder": null,
+      "notes": "Business data. Neon is its target home.",
+      "deferredReason": "Neon counterpart not implemented in phase 1; see docs/neon/MIGRATION_GUIDE.md"
+    },
+    {
+      "name": "grn_items",
+      "kind": "table",
+      "classification": "B",
+      "target": "business.grn_items",
+      "primaryKey": [
+        "id"
+      ],
+      "copyEnabled": true,
+      "copyOrder": 17,
+      "notes": "Business data. Neon is its target home."
+    },
+    {
+      "name": "grns",
+      "kind": "table",
+      "classification": "B",
+      "target": "business.grns",
+      "primaryKey": [
+        "id"
+      ],
+      "copyEnabled": true,
+      "copyOrder": 15,
+      "notes": "Business data. Neon is its target home."
+    },
+    {
+      "name": "inventory_area_totals",
+      "kind": "view",
+      "classification": "B",
+      "target": "business.inventory_area_totals",
+      "primaryKey": [],
+      "copyEnabled": false,
+      "copyOrder": null,
+      "notes": "Database view: rebuilt in Neon when the underlying tables are ported, never copied row-by-row.",
+      "deferredReason": "Neon counterpart not implemented in phase 1; see docs/neon/MIGRATION_GUIDE.md"
+    },
+    {
+      "name": "inventory_batches",
+      "kind": "table",
+      "classification": "B",
+      "target": "business.inventory_batches",
+      "primaryKey": [
+        "id"
+      ],
+      "copyEnabled": true,
+      "copyOrder": 16,
+      "notes": "Business data. Neon is its target home."
+    },
+    {
+      "name": "inventory_expiry_report",
+      "kind": "view",
+      "classification": "B",
+      "target": "business.inventory_expiry_report",
+      "primaryKey": [],
+      "copyEnabled": false,
+      "copyOrder": null,
+      "notes": "Database view: rebuilt in Neon when the underlying tables are ported, never copied row-by-row.",
+      "deferredReason": "Neon counterpart not implemented in phase 1; see docs/neon/MIGRATION_GUIDE.md"
+    },
+    {
+      "name": "inventory_product_totals",
+      "kind": "view",
+      "classification": "B",
+      "target": "business.inventory_product_totals",
+      "primaryKey": [],
+      "copyEnabled": false,
+      "copyOrder": null,
+      "notes": "Database view: rebuilt in Neon when the underlying tables are ported, never copied row-by-row.",
+      "deferredReason": "Neon counterpart not implemented in phase 1; see docs/neon/MIGRATION_GUIDE.md"
+    },
+    {
+      "name": "inventory_settings",
+      "kind": "table",
+      "classification": "B",
+      "target": "business.inventory_settings",
+      "primaryKey": [
+        "id"
+      ],
+      "copyEnabled": true,
+      "copyOrder": 27,
+      "notes": "Business data. Neon is its target home. Single-row operational thresholds (`business.inventory_settings`, pinned by a check constraint)."
+    },
+    {
+      "name": "inventory_stock",
+      "kind": "table",
+      "classification": "B",
+      "target": "business.inventory_stock",
+      "primaryKey": [
+        "id"
+      ],
+      "copyEnabled": true,
+      "copyOrder": 18,
+      "notes": "Business data. Neon is its target home."
+    },
+    {
+      "name": "legal_document_acceptances",
+      "kind": "table",
+      "classification": "B",
+      "target": "business.legal_document_acceptances",
+      "primaryKey": [
+        "id"
+      ],
+      "copyEnabled": false,
+      "copyOrder": null,
+      "notes": "Business data. Neon is its target home.",
+      "deferredReason": "Neon counterpart not implemented in phase 1; see docs/neon/MIGRATION_GUIDE.md"
+    },
+    {
+      "name": "legal_document_current_versions",
+      "kind": "table",
+      "classification": "B",
+      "target": "business.legal_document_current_versions",
+      "primaryKey": [
+        "document_key"
+      ],
+      "copyEnabled": false,
+      "copyOrder": null,
+      "notes": "Business data. Neon is its target home.",
+      "deferredReason": "Neon counterpart not implemented in phase 1; see docs/neon/MIGRATION_GUIDE.md"
+    },
+    {
+      "name": "loyalty_ledger",
+      "kind": "table",
+      "classification": "B",
+      "target": "business.loyalty_ledger",
+      "primaryKey": [
+        "id"
+      ],
+      "copyEnabled": false,
+      "copyOrder": null,
+      "notes": "Business data. Neon is its target home.",
+      "deferredReason": "Neon counterpart not implemented in phase 1; see docs/neon/MIGRATION_GUIDE.md"
+    },
+    {
+      "name": "marketplace_launch_approvals",
+      "kind": "table",
+      "classification": "D",
+      "target": null,
+      "primaryKey": [
+        "id"
+      ],
+      "copyEnabled": false,
+      "copyOrder": null,
+      "notes": "Retired/deferred: either marketplace-era data (migrations 0110/0127/0128) or external-service metrics. Requires an owner decision before any migration."
+    },
+    {
+      "name": "membership_plans",
+      "kind": "table",
+      "classification": "D",
+      "target": null,
+      "primaryKey": [
+        "id"
+      ],
+      "copyEnabled": false,
+      "copyOrder": null,
+      "notes": "Retired/deferred: either marketplace-era data (migrations 0110/0127/0128) or external-service metrics. Requires an owner decision before any migration."
+    },
+    {
+      "name": "membership_program_settings",
+      "kind": "table",
+      "classification": "D",
+      "target": null,
+      "primaryKey": [
+        "id"
+      ],
+      "copyEnabled": false,
+      "copyOrder": null,
+      "notes": "Retired/deferred: either marketplace-era data (migrations 0110/0127/0128) or external-service metrics. Requires an owner decision before any migration."
+    },
+    {
+      "name": "membership_upgrade_requests",
+      "kind": "table",
+      "classification": "D",
+      "target": null,
+      "primaryKey": [
+        "id"
+      ],
+      "copyEnabled": false,
+      "copyOrder": null,
+      "notes": "Retired/deferred: either marketplace-era data (migrations 0110/0127/0128) or external-service metrics. Requires an owner decision before any migration."
+    },
+    {
+      "name": "mv_top_products",
+      "kind": "matview",
+      "classification": "B",
+      "target": "business.mv_top_products",
+      "primaryKey": [],
+      "copyEnabled": false,
+      "copyOrder": null,
+      "notes": "Database view: rebuilt in Neon when the underlying tables are ported, never copied row-by-row.",
+      "deferredReason": "Neon counterpart not implemented in phase 1; see docs/neon/MIGRATION_GUIDE.md"
+    },
+    {
+      "name": "notification_logs",
+      "kind": "table",
+      "classification": "B",
+      "target": "business.notification_logs",
+      "primaryKey": [
+        "id"
+      ],
+      "copyEnabled": true,
+      "copyOrder": 34,
+      "notes": "Business data. Neon is its target home. Delivery attempts per channel. Payloads are redacted before insert; no provider secret is stored."
+    },
+    {
+      "name": "notifications",
+      "kind": "table",
+      "classification": "B",
+      "target": "business.notifications",
+      "primaryKey": [
+        "id"
+      ],
+      "copyEnabled": true,
+      "copyOrder": 33,
+      "notes": "Business data. Neon is its target home. In-app inbox; also the low-stock alert dedupe window, so it must live where the stock movement is recorded."
+    },
+    {
+      "name": "offer_price_floors",
+      "kind": "table",
+      "classification": "D",
+      "target": null,
+      "primaryKey": [
+        "id"
+      ],
+      "copyEnabled": false,
+      "copyOrder": null,
+      "notes": "Retired/deferred: either marketplace-era data (migrations 0110/0127/0128) or external-service metrics. Requires an owner decision before any migration."
+    },
+    {
+      "name": "order_deliveries",
+      "kind": "table",
+      "classification": "B",
+      "target": "business.order_deliveries",
+      "primaryKey": [
+        "id"
+      ],
+      "copyEnabled": false,
+      "copyOrder": null,
+      "notes": "Business data. Neon is its target home.",
+      "deferredReason": "Neon counterpart not implemented in phase 1; see docs/neon/MIGRATION_GUIDE.md"
+    },
+    {
+      "name": "order_delivery_items",
+      "kind": "table",
+      "classification": "B",
+      "target": "business.order_delivery_items",
+      "primaryKey": [
+        "id"
+      ],
+      "copyEnabled": false,
+      "copyOrder": null,
+      "notes": "Business data. Neon is its target home.",
+      "deferredReason": "Neon counterpart not implemented in phase 1; see docs/neon/MIGRATION_GUIDE.md"
+    },
+    {
+      "name": "order_item_legacy_stock_returns",
+      "kind": "table",
+      "classification": "D",
+      "target": null,
+      "primaryKey": [
+        "order_item_id"
+      ],
+      "copyEnabled": false,
+      "copyOrder": null,
+      "notes": "Retired/deferred: either marketplace-era data (migrations 0110/0127/0128) or external-service metrics. Requires an owner decision before any migration."
+    },
+    {
+      "name": "order_items",
+      "kind": "table",
+      "classification": "B",
+      "target": "business.order_items",
+      "primaryKey": [
+        "id"
+      ],
+      "copyEnabled": true,
+      "copyOrder": 20,
+      "notes": "Business data. Neon is its target home."
+    },
+    {
+      "name": "order_payment_confirmations",
+      "kind": "table",
+      "classification": "B",
+      "target": "business.order_payment_confirmations",
+      "primaryKey": [
+        "id"
+      ],
+      "copyEnabled": false,
+      "copyOrder": null,
+      "notes": "Business data. Neon is its target home.",
+      "deferredReason": "Neon counterpart not implemented in phase 1; see docs/neon/MIGRATION_GUIDE.md"
+    },
+    {
+      "name": "order_status_history",
+      "kind": "table",
+      "classification": "B",
+      "target": "business.order_status_history",
+      "primaryKey": [
+        "id"
+      ],
+      "copyEnabled": true,
+      "copyOrder": 21,
+      "notes": "Business data. Neon is its target home."
+    },
+    {
+      "name": "order_stock_allocations",
+      "kind": "table",
+      "classification": "B",
+      "target": "business.order_stock_allocations",
+      "primaryKey": [
+        "id"
+      ],
+      "copyEnabled": true,
+      "copyOrder": 22,
+      "notes": "Business data. Neon is its target home."
+    },
+    {
+      "name": "orders",
+      "kind": "table",
+      "classification": "B",
+      "target": "business.orders",
+      "primaryKey": [
+        "id"
+      ],
+      "copyEnabled": true,
+      "copyOrder": 19,
+      "notes": "Business data. Neon is its target home. Money copied as NUMERIC; totals are re-verified by scripts/neon/verify.mjs."
+    },
+    {
+      "name": "payment_collections",
+      "kind": "table",
+      "classification": "B",
+      "target": "business.payment_collections",
+      "primaryKey": [
+        "id"
+      ],
+      "copyEnabled": true,
+      "copyOrder": 24,
+      "notes": "Business data. Neon is its target home. Money is copied as bigint paise. The unique (order_id, reference_number) index is the duplicate-payment guard."
+    },
+    {
+      "name": "platform_features",
+      "kind": "table",
+      "classification": "B",
+      "target": "business.platform_features",
+      "primaryKey": [
+        "id"
+      ],
+      "copyEnabled": false,
+      "copyOrder": null,
+      "notes": "Business data. Neon is its target home.",
+      "deferredReason": "Neon counterpart not implemented in phase 1; see docs/neon/MIGRATION_GUIDE.md"
+    },
+    {
+      "name": "platform_settings",
+      "kind": "table",
+      "classification": "B",
+      "target": "business.platform_settings",
+      "primaryKey": [
+        "id"
+      ],
+      "copyEnabled": true,
+      "copyOrder": 25,
+      "notes": "Business data. Neon is its target home. Business configuration only — credentials stay in environment variables."
+    },
+    {
+      "name": "price_lists",
+      "kind": "table",
+      "classification": "B",
+      "target": "business.price_lists",
+      "primaryKey": [
+        "id"
+      ],
+      "copyEnabled": true,
+      "copyOrder": 29,
+      "notes": "Business data. Neon is its target home. Scoped, dated price overrides (`business.price_lists`); scheme rows must be copied before price lists that reference them."
+    },
+    {
+      "name": "product_compliance_evidence",
+      "kind": "table",
+      "classification": "B",
+      "target": "business.product_compliance_evidence",
+      "primaryKey": [
+        "id"
+      ],
+      "copyEnabled": false,
+      "copyOrder": null,
+      "notes": "Business data. Neon is its target home.",
+      "deferredReason": "Neon counterpart not implemented in phase 1; see docs/neon/MIGRATION_GUIDE.md"
+    },
+    {
+      "name": "product_compliance_review_audit",
+      "kind": "table",
+      "classification": "B",
+      "target": "business.product_compliance_review_audit",
+      "primaryKey": [
+        "id"
+      ],
+      "copyEnabled": false,
+      "copyOrder": null,
+      "notes": "Business data. Neon is its target home.",
+      "deferredReason": "Neon counterpart not implemented in phase 1; see docs/neon/MIGRATION_GUIDE.md"
+    },
+    {
+      "name": "product_compliance_reviews",
+      "kind": "table",
+      "classification": "B",
+      "target": "business.product_compliance_reviews",
+      "primaryKey": [
+        "id"
+      ],
+      "copyEnabled": false,
+      "copyOrder": null,
+      "notes": "Business data. Neon is its target home.",
+      "deferredReason": "Neon counterpart not implemented in phase 1; see docs/neon/MIGRATION_GUIDE.md"
+    },
+    {
+      "name": "product_drafts",
+      "kind": "table",
+      "classification": "B",
+      "target": "business.product_drafts",
+      "primaryKey": [
+        "id"
+      ],
+      "copyEnabled": false,
+      "copyOrder": null,
+      "notes": "Business data. Neon is its target home.",
+      "deferredReason": "Neon counterpart not implemented in phase 1; see docs/neon/MIGRATION_GUIDE.md"
+    },
+    {
+      "name": "product_images",
+      "kind": "table",
+      "classification": "B",
+      "target": "business.product_images",
+      "primaryKey": [
+        "id"
+      ],
+      "copyEnabled": true,
+      "copyOrder": 8,
+      "notes": "Business data. Neon is its target home."
+    },
+    {
+      "name": "product_moderation_history",
+      "kind": "table",
+      "classification": "B",
+      "target": "business.product_moderation_history",
+      "primaryKey": [
+        "id"
+      ],
+      "copyEnabled": false,
+      "copyOrder": null,
+      "notes": "Business data. Neon is its target home.",
+      "deferredReason": "Neon counterpart not implemented in phase 1; see docs/neon/MIGRATION_GUIDE.md"
+    },
+    {
+      "name": "product_pack_images",
+      "kind": "table",
+      "classification": "B",
+      "target": "business.product_pack_images",
+      "primaryKey": [
+        "id"
+      ],
+      "copyEnabled": true,
+      "copyOrder": 9,
+      "notes": "Business data. Neon is its target home."
+    },
+    {
+      "name": "product_packs",
+      "kind": "table",
+      "classification": "B",
+      "target": "business.product_packs",
+      "primaryKey": [
+        "id"
+      ],
+      "copyEnabled": true,
+      "copyOrder": 7,
+      "notes": "Business data. Neon is its target home."
+    },
+    {
+      "name": "product_pricing_tiers",
+      "kind": "table",
+      "classification": "B",
+      "target": "business.product_pricing_tiers",
+      "primaryKey": [
+        "id"
+      ],
+      "copyEnabled": true,
+      "copyOrder": 10,
+      "notes": "Business data. Neon is its target home."
+    },
+    {
+      "name": "product_tier_prices",
+      "kind": "table",
+      "classification": "B",
+      "target": "business.product_tier_prices",
+      "primaryKey": [
+        "id"
+      ],
+      "copyEnabled": true,
+      "copyOrder": 30,
+      "notes": "Business data. Neon is its target home. Per-pack category prices; unique per (pack, retailer_category)."
+    },
+    {
+      "name": "product_wholesale_limits",
+      "kind": "table",
+      "classification": "D",
+      "target": null,
+      "primaryKey": [
+        "pack_id"
+      ],
+      "copyEnabled": false,
+      "copyOrder": null,
+      "notes": "Retired/deferred: either marketplace-era data (migrations 0110/0127/0128) or external-service metrics. Requires an owner decision before any migration."
+    },
+    {
+      "name": "products",
+      "kind": "table",
+      "classification": "B",
+      "target": "business.products",
+      "primaryKey": [
+        "id"
+      ],
+      "copyEnabled": true,
+      "copyOrder": 6,
+      "notes": "Business data. Neon is its target home."
+    },
+    {
+      "name": "profiles",
+      "kind": "table",
+      "classification": "A",
+      "target": "identity.accounts",
+      "primaryKey": [
+        "id"
+      ],
+      "copyEnabled": true,
+      "copyOrder": 1,
+      "notes": "Identity/authorization lifecycle. Stays in Supabase. Authorization projection only: role/status/name/phone. NO password, hash or provider token is copied."
+    },
+    {
+      "name": "quantity_offer_labels",
+      "kind": "table",
+      "classification": "D",
+      "target": null,
+      "primaryKey": [
+        "id"
+      ],
+      "copyEnabled": false,
+      "copyOrder": null,
+      "notes": "Retired/deferred: either marketplace-era data (migrations 0110/0127/0128) or external-service metrics. Requires an owner decision before any migration."
+    },
+    {
+      "name": "retailer_account_requests",
+      "kind": "table",
+      "classification": "B",
+      "target": "business.retailer_account_requests",
+      "primaryKey": [
+        "id"
+      ],
+      "copyEnabled": false,
+      "copyOrder": null,
+      "notes": "Business data. Neon is its target home.",
+      "deferredReason": "Neon counterpart not implemented in phase 1; see docs/neon/MIGRATION_GUIDE.md"
+    },
+    {
+      "name": "retailer_activation_ledger",
+      "kind": "table",
+      "classification": "B",
+      "target": "business.retailer_activation_ledger",
+      "primaryKey": [
+        "profile_id"
+      ],
+      "copyEnabled": false,
+      "copyOrder": null,
+      "notes": "Business data. Neon is its target home.",
+      "deferredReason": "Neon counterpart not implemented in phase 1; see docs/neon/MIGRATION_GUIDE.md"
+    },
+    {
+      "name": "retailer_active_coupons",
+      "kind": "table",
+      "classification": "B",
+      "target": "business.retailer_active_coupons",
+      "primaryKey": [
+        "id"
+      ],
+      "copyEnabled": false,
+      "copyOrder": null,
+      "notes": "Business data. Neon is its target home.",
+      "deferredReason": "Neon counterpart not implemented in phase 1; see docs/neon/MIGRATION_GUIDE.md"
+    },
+    {
+      "name": "retailer_addresses",
+      "kind": "table",
+      "classification": "B",
+      "target": "business.retailer_addresses",
+      "primaryKey": [
+        "id"
+      ],
+      "copyEnabled": true,
+      "copyOrder": 13,
+      "notes": "Business data. Neon is its target home."
+    },
+    {
+      "name": "retailer_applications",
+      "kind": "table",
+      "classification": "B",
+      "target": "business.retailer_applications",
+      "primaryKey": [
+        "id"
+      ],
+      "copyEnabled": false,
+      "copyOrder": null,
+      "notes": "Business data. Neon is its target home.",
+      "deferredReason": "Neon counterpart not implemented in phase 1; see docs/neon/MIGRATION_GUIDE.md"
+    },
+    {
+      "name": "retailer_approval_events",
+      "kind": "table",
+      "classification": "B",
+      "target": "business.retailer_approval_events",
+      "primaryKey": [
+        "id"
+      ],
+      "copyEnabled": false,
+      "copyOrder": null,
+      "notes": "Business data. Neon is its target home.",
+      "deferredReason": "Neon counterpart not implemented in phase 1; see docs/neon/MIGRATION_GUIDE.md"
+    },
+    {
+      "name": "retailer_approval_settings",
+      "kind": "table",
+      "classification": "B",
+      "target": "business.retailer_approval_settings",
+      "primaryKey": [
+        "id"
+      ],
+      "copyEnabled": false,
+      "copyOrder": null,
+      "notes": "Business data. Neon is its target home.",
+      "deferredReason": "Neon counterpart not implemented in phase 1; see docs/neon/MIGRATION_GUIDE.md"
+    },
+    {
+      "name": "retailer_credit_accounts",
+      "kind": "table",
+      "classification": "B",
+      "target": "business.retailer_credit_accounts",
+      "primaryKey": [
+        "id"
+      ],
+      "copyEnabled": true,
+      "copyOrder": 14,
+      "notes": "Business data. Neon is its target home."
+    },
+    {
+      "name": "retailer_documents",
+      "kind": "table",
+      "classification": "B",
+      "target": "business.retailer_documents",
+      "primaryKey": [
+        "id"
+      ],
+      "copyEnabled": false,
+      "copyOrder": null,
+      "notes": "Business data. Neon is its target home.",
+      "deferredReason": "Neon counterpart not implemented in phase 1; see docs/neon/MIGRATION_GUIDE.md"
+    },
+    {
+      "name": "retailer_favorites",
+      "kind": "table",
+      "classification": "B",
+      "target": "business.retailer_favorites",
+      "primaryKey": [
+        "id"
+      ],
+      "copyEnabled": false,
+      "copyOrder": null,
+      "notes": "Business data. Neon is its target home.",
+      "deferredReason": "Neon counterpart not implemented in phase 1; see docs/neon/MIGRATION_GUIDE.md"
+    },
+    {
+      "name": "retailer_insights",
+      "kind": "table",
+      "classification": "B",
+      "target": "business.retailer_insights",
+      "primaryKey": [
+        "retailer_id"
+      ],
+      "copyEnabled": false,
+      "copyOrder": null,
+      "notes": "Database view: rebuilt in Neon when the underlying tables are ported, never copied row-by-row.",
+      "deferredReason": "Neon counterpart not implemented in phase 1; see docs/neon/MIGRATION_GUIDE.md"
+    },
+    {
+      "name": "retailer_memberships",
+      "kind": "table",
+      "classification": "D",
+      "target": null,
+      "primaryKey": [
+        "id"
+      ],
+      "copyEnabled": false,
+      "copyOrder": null,
+      "notes": "Retired/deferred: either marketplace-era data (migrations 0110/0127/0128) or external-service metrics. Requires an owner decision before any migration."
+    },
+    {
+      "name": "retailer_notification_prefs",
+      "kind": "table",
+      "classification": "B",
+      "target": "business.retailer_notification_prefs",
+      "primaryKey": [
+        "retailer_id"
+      ],
+      "copyEnabled": false,
+      "copyOrder": null,
+      "notes": "Business data. Neon is its target home.",
+      "deferredReason": "Neon counterpart not implemented in phase 1; see docs/neon/MIGRATION_GUIDE.md"
+    },
+    {
+      "name": "retailer_product_issues",
+      "kind": "table",
+      "classification": "B",
+      "target": "business.retailer_product_issues",
+      "primaryKey": [
+        "id"
+      ],
+      "copyEnabled": false,
+      "copyOrder": null,
+      "notes": "Business data. Neon is its target home.",
+      "deferredReason": "Neon counterpart not implemented in phase 1; see docs/neon/MIGRATION_GUIDE.md"
+    },
+    {
+      "name": "retailer_saved_cart_items",
+      "kind": "table",
+      "classification": "B",
+      "target": "business.retailer_saved_cart_items",
+      "primaryKey": [
+        "id"
+      ],
+      "copyEnabled": false,
+      "copyOrder": null,
+      "notes": "Business data. Neon is its target home.",
+      "deferredReason": "Neon counterpart not implemented in phase 1; see docs/neon/MIGRATION_GUIDE.md"
+    },
+    {
+      "name": "retailer_saved_carts",
+      "kind": "table",
+      "classification": "B",
+      "target": "business.retailer_saved_carts",
+      "primaryKey": [
+        "id"
+      ],
+      "copyEnabled": false,
+      "copyOrder": null,
+      "notes": "Business data. Neon is its target home.",
+      "deferredReason": "Neon counterpart not implemented in phase 1; see docs/neon/MIGRATION_GUIDE.md"
+    },
+    {
+      "name": "retailer_stock_alerts",
+      "kind": "table",
+      "classification": "B",
+      "target": "business.retailer_stock_alerts",
+      "primaryKey": [
+        "retailer_id",
+        "pack_id"
+      ],
+      "copyEnabled": false,
+      "copyOrder": null,
+      "notes": "Business data. Neon is its target home.",
+      "deferredReason": "Neon counterpart not implemented in phase 1; see docs/neon/MIGRATION_GUIDE.md"
+    },
+    {
+      "name": "retailer_wallet_ledger",
+      "kind": "table",
+      "classification": "B",
+      "target": "business.retailer_wallet_ledger",
+      "primaryKey": [
+        "id"
+      ],
+      "copyEnabled": false,
+      "copyOrder": null,
+      "notes": "Business data. Neon is its target home.",
+      "deferredReason": "Neon counterpart not implemented in phase 1; see docs/neon/MIGRATION_GUIDE.md"
+    },
+    {
+      "name": "retailers",
+      "kind": "table",
+      "classification": "B",
+      "target": "business.retailers",
+      "primaryKey": [
+        "id"
+      ],
+      "copyEnabled": true,
+      "copyOrder": 12,
+      "notes": "Business data. Neon is its target home."
+    },
+    {
+      "name": "return_request_events",
+      "kind": "table",
+      "classification": "B",
+      "target": "business.return_request_events",
+      "primaryKey": [
+        "id"
+      ],
+      "copyEnabled": false,
+      "copyOrder": null,
+      "notes": "Business data. Neon is its target home.",
+      "deferredReason": "Neon counterpart not implemented in phase 1; see docs/neon/MIGRATION_GUIDE.md"
+    },
+    {
+      "name": "return_requests",
+      "kind": "table",
+      "classification": "B",
+      "target": "business.return_requests",
+      "primaryKey": [
+        "id"
+      ],
+      "copyEnabled": false,
+      "copyOrder": null,
+      "notes": "Business data. Neon is its target home.",
+      "deferredReason": "Neon counterpart not implemented in phase 1; see docs/neon/MIGRATION_GUIDE.md"
+    },
+    {
+      "name": "route_customers",
+      "kind": "table",
+      "classification": "B",
+      "target": "business.route_customers",
+      "primaryKey": [
+        "id"
+      ],
+      "copyEnabled": false,
+      "copyOrder": null,
+      "notes": "Business data. Neon is its target home.",
+      "deferredReason": "Neon counterpart not implemented in phase 1; see docs/neon/MIGRATION_GUIDE.md"
+    },
+    {
+      "name": "routes",
+      "kind": "table",
+      "classification": "B",
+      "target": "business.routes",
+      "primaryKey": [
+        "id"
+      ],
+      "copyEnabled": false,
+      "copyOrder": null,
+      "notes": "Business data. Neon is its target home.",
+      "deferredReason": "Neon counterpart not implemented in phase 1; see docs/neon/MIGRATION_GUIDE.md"
+    },
+    {
+      "name": "schemes",
+      "kind": "table",
+      "classification": "B",
+      "target": "business.schemes",
+      "primaryKey": [
+        "id"
+      ],
+      "copyEnabled": true,
+      "copyOrder": 28,
+      "notes": "Business data. Neon is its target home. Promotions refer to recorded dates and prices only; no tax rate is derived here."
+    },
+    {
+      "name": "seller_account_invites",
+      "kind": "table",
+      "classification": "D",
+      "target": null,
+      "primaryKey": [
+        "id"
+      ],
+      "copyEnabled": false,
+      "copyOrder": null,
+      "notes": "Retired/deferred: either marketplace-era data (migrations 0110/0127/0128) or external-service metrics. Requires an owner decision before any migration."
+    },
+    {
+      "name": "seller_ad_campaign_audit",
+      "kind": "table",
+      "classification": "D",
+      "target": null,
+      "primaryKey": [
+        "id"
+      ],
+      "copyEnabled": false,
+      "copyOrder": null,
+      "notes": "Retired/deferred: either marketplace-era data (migrations 0110/0127/0128) or external-service metrics. Requires an owner decision before any migration."
+    },
+    {
+      "name": "seller_ad_campaigns",
+      "kind": "table",
+      "classification": "D",
+      "target": null,
+      "primaryKey": [
+        "id"
+      ],
+      "copyEnabled": false,
+      "copyOrder": null,
+      "notes": "Retired/deferred: either marketplace-era data (migrations 0110/0127/0128) or external-service metrics. Requires an owner decision before any migration."
+    },
+    {
+      "name": "seller_compliance_evidence",
+      "kind": "table",
+      "classification": "D",
+      "target": null,
+      "primaryKey": [
+        "id"
+      ],
+      "copyEnabled": false,
+      "copyOrder": null,
+      "notes": "Retired/deferred: either marketplace-era data (migrations 0110/0127/0128) or external-service metrics. Requires an owner decision before any migration."
+    },
+    {
+      "name": "seller_compliance_review_audit",
+      "kind": "table",
+      "classification": "D",
+      "target": null,
+      "primaryKey": [
+        "id"
+      ],
+      "copyEnabled": false,
+      "copyOrder": null,
+      "notes": "Retired/deferred: either marketplace-era data (migrations 0110/0127/0128) or external-service metrics. Requires an owner decision before any migration."
+    },
+    {
+      "name": "seller_compliance_reviews",
+      "kind": "table",
+      "classification": "D",
+      "target": null,
+      "primaryKey": [
+        "id"
+      ],
+      "copyEnabled": false,
+      "copyOrder": null,
+      "notes": "Retired/deferred: either marketplace-era data (migrations 0110/0127/0128) or external-service metrics. Requires an owner decision before any migration."
+    },
+    {
+      "name": "seller_ledger",
+      "kind": "table",
+      "classification": "D",
+      "target": null,
+      "primaryKey": [
+        "id"
+      ],
+      "copyEnabled": false,
+      "copyOrder": null,
+      "notes": "Retired/deferred: either marketplace-era data (migrations 0110/0127/0128) or external-service metrics. Requires an owner decision before any migration."
+    },
+    {
+      "name": "seller_members",
+      "kind": "table",
+      "classification": "D",
+      "target": null,
+      "primaryKey": [
+        "id"
+      ],
+      "copyEnabled": false,
+      "copyOrder": null,
+      "notes": "Retired/deferred: either marketplace-era data (migrations 0110/0127/0128) or external-service metrics. Requires an owner decision before any migration."
+    },
+    {
+      "name": "seller_offer_price_history",
+      "kind": "table",
+      "classification": "D",
+      "target": null,
+      "primaryKey": [
+        "id"
+      ],
+      "copyEnabled": false,
+      "copyOrder": null,
+      "notes": "Retired/deferred: either marketplace-era data (migrations 0110/0127/0128) or external-service metrics. Requires an owner decision before any migration."
+    },
+    {
+      "name": "seller_offer_tiers",
+      "kind": "table",
+      "classification": "D",
+      "target": null,
+      "primaryKey": [
+        "id"
+      ],
+      "copyEnabled": false,
+      "copyOrder": null,
+      "notes": "Retired/deferred: either marketplace-era data (migrations 0110/0127/0128) or external-service metrics. Requires an owner decision before any migration."
+    },
+    {
+      "name": "seller_offers",
+      "kind": "table",
+      "classification": "D",
+      "target": null,
+      "primaryKey": [
+        "id"
+      ],
+      "copyEnabled": false,
+      "copyOrder": null,
+      "notes": "Retired/deferred: either marketplace-era data (migrations 0110/0127/0128) or external-service metrics. Requires an owner decision before any migration."
+    },
+    {
+      "name": "seller_payouts",
+      "kind": "table",
+      "classification": "D",
+      "target": null,
+      "primaryKey": [
+        "id"
+      ],
+      "copyEnabled": false,
+      "copyOrder": null,
+      "notes": "Retired/deferred: either marketplace-era data (migrations 0110/0127/0128) or external-service metrics. Requires an owner decision before any migration."
+    },
+    {
+      "name": "seller_pricing_permissions",
+      "kind": "table",
+      "classification": "D",
+      "target": null,
+      "primaryKey": [
+        "seller_id"
+      ],
+      "copyEnabled": false,
+      "copyOrder": null,
+      "notes": "Retired/deferred: either marketplace-era data (migrations 0110/0127/0128) or external-service metrics. Requires an owner decision before any migration."
+    },
+    {
+      "name": "seller_shipments",
+      "kind": "table",
+      "classification": "D",
+      "target": null,
+      "primaryKey": [
+        "id"
+      ],
+      "copyEnabled": false,
+      "copyOrder": null,
+      "notes": "Retired/deferred: either marketplace-era data (migrations 0110/0127/0128) or external-service metrics. Requires an owner decision before any migration."
+    },
+    {
+      "name": "sellers",
+      "kind": "table",
+      "classification": "D",
+      "target": null,
+      "primaryKey": [
+        "id"
+      ],
+      "copyEnabled": false,
+      "copyOrder": null,
+      "notes": "Retired/deferred: either marketplace-era data (migrations 0110/0127/0128) or external-service metrics. Requires an owner decision before any migration."
+    },
+    {
+      "name": "site_page_admin_notes",
+      "kind": "table",
+      "classification": "B",
+      "target": "business.site_page_admin_notes",
+      "primaryKey": [
+        "page_id"
+      ],
+      "copyEnabled": false,
+      "copyOrder": null,
+      "notes": "Business data. Neon is its target home.",
+      "deferredReason": "Neon counterpart not implemented in phase 1; see docs/neon/MIGRATION_GUIDE.md"
+    },
+    {
+      "name": "site_page_revisions",
+      "kind": "table",
+      "classification": "B",
+      "target": "business.site_page_revisions",
+      "primaryKey": [
+        "id"
+      ],
+      "copyEnabled": false,
+      "copyOrder": null,
+      "notes": "Business data. Neon is its target home.",
+      "deferredReason": "Neon counterpart not implemented in phase 1; see docs/neon/MIGRATION_GUIDE.md"
+    },
+    {
+      "name": "site_page_sections",
+      "kind": "table",
+      "classification": "B",
+      "target": "business.site_page_sections",
+      "primaryKey": [
+        "id"
+      ],
+      "copyEnabled": false,
+      "copyOrder": null,
+      "notes": "Business data. Neon is its target home.",
+      "deferredReason": "Neon counterpart not implemented in phase 1; see docs/neon/MIGRATION_GUIDE.md"
+    },
+    {
+      "name": "site_pages",
+      "kind": "table",
+      "classification": "B",
+      "target": "business.site_pages",
+      "primaryKey": [
+        "id"
+      ],
+      "copyEnabled": false,
+      "copyOrder": null,
+      "notes": "Business data. Neon is its target home.",
+      "deferredReason": "Neon counterpart not implemented in phase 1; see docs/neon/MIGRATION_GUIDE.md"
+    },
+    {
+      "name": "staff_account_invites",
+      "kind": "table",
+      "classification": "A",
+      "target": null,
+      "primaryKey": [
+        "email"
+      ],
+      "copyEnabled": false,
+      "copyOrder": null,
+      "notes": "Identity/authorization lifecycle. Stays in Supabase."
+    },
+    {
+      "name": "staff_assignments",
+      "kind": "table",
+      "classification": "B",
+      "target": "business.staff_assignments",
+      "primaryKey": [
+        "id"
+      ],
+      "copyEnabled": false,
+      "copyOrder": null,
+      "notes": "Business data. Neon is its target home.",
+      "deferredReason": "Neon counterpart not implemented in phase 1; see docs/neon/MIGRATION_GUIDE.md"
+    },
+    {
+      "name": "staff_commissions",
+      "kind": "table",
+      "classification": "B",
+      "target": "business.staff_commissions",
+      "primaryKey": [
+        "id"
+      ],
+      "copyEnabled": false,
+      "copyOrder": null,
+      "notes": "Business data. Neon is its target home.",
+      "deferredReason": "Neon counterpart not implemented in phase 1; see docs/neon/MIGRATION_GUIDE.md"
+    },
+    {
+      "name": "staff_targets",
+      "kind": "table",
+      "classification": "B",
+      "target": "business.staff_targets",
+      "primaryKey": [
+        "id"
+      ],
+      "copyEnabled": false,
+      "copyOrder": null,
+      "notes": "Business data. Neon is its target home.",
+      "deferredReason": "Neon counterpart not implemented in phase 1; see docs/neon/MIGRATION_GUIDE.md"
+    },
+    {
+      "name": "stock_movements",
+      "kind": "table",
+      "classification": "B",
+      "target": "business.stock_movements",
+      "primaryKey": [
+        "id"
+      ],
+      "copyEnabled": true,
+      "copyOrder": 23,
+      "notes": "Business data. Neon is its target home. Append-only ledger. `seq` is DB-generated on insert; source ids are preserved."
+    },
+    {
+      "name": "stock_transfer_items",
+      "kind": "table",
+      "classification": "B",
+      "target": "business.stock_transfer_items",
+      "primaryKey": [
+        "id"
+      ],
+      "copyEnabled": true,
+      "copyOrder": 32,
+      "notes": "Business data. Neon is its target home. Line items of a transfer; copied after the parent transfer."
+    },
+    {
+      "name": "stock_transfers",
+      "kind": "table",
+      "classification": "B",
+      "target": "business.stock_transfers",
+      "primaryKey": [
+        "id"
+      ],
+      "copyEnabled": true,
+      "copyOrder": 31,
+      "notes": "Business data. Neon is its target home. Warehouse-to-warehouse moves; integrity enforced by `business.stock_transfers` checks plus the transactional repository."
+    },
+    {
+      "name": "storefront_appearance_settings",
+      "kind": "table",
+      "classification": "B",
+      "target": "business.storefront_appearance_settings",
+      "primaryKey": [
+        "id"
+      ],
+      "copyEnabled": false,
+      "copyOrder": null,
+      "notes": "Business data. Neon is its target home.",
+      "deferredReason": "Neon counterpart not implemented in phase 1; see docs/neon/MIGRATION_GUIDE.md"
+    },
+    {
+      "name": "storefront_brand_versions",
+      "kind": "table",
+      "classification": "B",
+      "target": "business.storefront_brand_versions",
+      "primaryKey": [
+        "id"
+      ],
+      "copyEnabled": false,
+      "copyOrder": null,
+      "notes": "Business data. Neon is its target home.",
+      "deferredReason": "Neon counterpart not implemented in phase 1; see docs/neon/MIGRATION_GUIDE.md"
+    },
+    {
+      "name": "storefront_home_sections",
+      "kind": "table",
+      "classification": "B",
+      "target": "business.storefront_home_sections",
+      "primaryKey": [
+        "id"
+      ],
+      "copyEnabled": false,
+      "copyOrder": null,
+      "notes": "Business data. Neon is its target home.",
+      "deferredReason": "Neon counterpart not implemented in phase 1; see docs/neon/MIGRATION_GUIDE.md"
+    },
+    {
+      "name": "storefront_ui_translations",
+      "kind": "table",
+      "classification": "B",
+      "target": "business.storefront_ui_translations",
+      "primaryKey": [
+        "id"
+      ],
+      "copyEnabled": false,
+      "copyOrder": null,
+      "notes": "Business data. Neon is its target home.",
+      "deferredReason": "Neon counterpart not implemented in phase 1; see docs/neon/MIGRATION_GUIDE.md"
+    },
+    {
+      "name": "sub_orders",
+      "kind": "table",
+      "classification": "D",
+      "target": null,
+      "primaryKey": [
+        "id"
+      ],
+      "copyEnabled": false,
+      "copyOrder": null,
+      "notes": "Retired/deferred: either marketplace-era data (migrations 0110/0127/0128) or external-service metrics. Requires an owner decision before any migration."
+    },
+    {
+      "name": "super_admin_audit_logs",
+      "kind": "table",
+      "classification": "B",
+      "target": "business.super_admin_audit_logs",
+      "primaryKey": [
+        "id"
+      ],
+      "copyEnabled": false,
+      "copyOrder": null,
+      "notes": "Business data. Neon is its target home.",
+      "deferredReason": "Neon counterpart not implemented in phase 1; see docs/neon/MIGRATION_GUIDE.md"
+    },
+    {
+      "name": "super_admin_bootstrap_allowlist",
+      "kind": "table",
+      "classification": "A",
+      "target": null,
+      "primaryKey": [
+        "id"
+      ],
+      "copyEnabled": false,
+      "copyOrder": null,
+      "notes": "Identity/authorization lifecycle. Stays in Supabase."
+    },
+    {
+      "name": "super_admin_bootstrap_events",
+      "kind": "table",
+      "classification": "A",
+      "target": null,
+      "primaryKey": [
+        "id"
+      ],
+      "copyEnabled": false,
+      "copyOrder": null,
+      "notes": "Identity/authorization lifecycle. Stays in Supabase."
+    },
+    {
+      "name": "supplier_application_rate_limits",
+      "kind": "table",
+      "classification": "B",
+      "target": "business.supplier_application_rate_limits",
+      "primaryKey": [
+        "key_hash",
+        "bucket"
+      ],
+      "copyEnabled": false,
+      "copyOrder": null,
+      "notes": "Business data. Neon is its target home.",
+      "deferredReason": "Neon counterpart not implemented in phase 1; see docs/neon/MIGRATION_GUIDE.md"
+    },
+    {
+      "name": "supplier_documents",
+      "kind": "table",
+      "classification": "B",
+      "target": "business.supplier_documents",
+      "primaryKey": [
+        "id"
+      ],
+      "copyEnabled": false,
+      "copyOrder": null,
+      "notes": "Business data. Neon is its target home.",
+      "deferredReason": "Neon counterpart not implemented in phase 1; see docs/neon/MIGRATION_GUIDE.md"
+    },
+    {
+      "name": "suppliers",
+      "kind": "table",
+      "classification": "B",
+      "target": "business.suppliers",
+      "primaryKey": [
+        "id"
+      ],
+      "copyEnabled": true,
+      "copyOrder": 11,
+      "notes": "Business data. Neon is its target home."
+    },
+    {
+      "name": "support_ticket_messages",
+      "kind": "table",
+      "classification": "B",
+      "target": "business.support_ticket_messages",
+      "primaryKey": [
+        "id"
+      ],
+      "copyEnabled": false,
+      "copyOrder": null,
+      "notes": "Business data. Neon is its target home.",
+      "deferredReason": "Neon counterpart not implemented in phase 1; see docs/neon/MIGRATION_GUIDE.md"
+    },
+    {
+      "name": "support_tickets",
+      "kind": "table",
+      "classification": "B",
+      "target": "business.support_tickets",
+      "primaryKey": [
+        "id"
+      ],
+      "copyEnabled": false,
+      "copyOrder": null,
+      "notes": "Business data. Neon is its target home.",
+      "deferredReason": "Neon counterpart not implemented in phase 1; see docs/neon/MIGRATION_GUIDE.md"
+    },
+    {
+      "name": "system_usage_snapshots",
+      "kind": "table",
+      "classification": "D",
+      "target": null,
+      "primaryKey": [
+        "id"
+      ],
+      "copyEnabled": false,
+      "copyOrder": null,
+      "notes": "Retired/deferred: either marketplace-era data (migrations 0110/0127/0128) or external-service metrics. Requires an owner decision before any migration."
+    },
+    {
+      "name": "user_access_periods",
+      "kind": "table",
+      "classification": "A",
+      "target": null,
+      "primaryKey": [
+        "id"
+      ],
+      "copyEnabled": false,
+      "copyOrder": null,
+      "notes": "Identity/authorization lifecycle. Stays in Supabase."
+    },
+    {
+      "name": "user_feature_overrides",
+      "kind": "table",
+      "classification": "A",
+      "target": null,
+      "primaryKey": [
+        "id"
+      ],
+      "copyEnabled": false,
+      "copyOrder": null,
+      "notes": "Identity/authorization lifecycle. Stays in Supabase."
+    },
+    {
+      "name": "visits",
+      "kind": "table",
+      "classification": "B",
+      "target": "business.visits",
+      "primaryKey": [
+        "id"
+      ],
+      "copyEnabled": false,
+      "copyOrder": null,
+      "notes": "Business data. Neon is its target home.",
+      "deferredReason": "Neon counterpart not implemented in phase 1; see docs/neon/MIGRATION_GUIDE.md"
+    },
+    {
+      "name": "warehouses",
+      "kind": "table",
+      "classification": "B",
+      "target": "business.warehouses",
+      "primaryKey": [
+        "id"
+      ],
+      "copyEnabled": true,
+      "copyOrder": 3,
+      "notes": "Business data. Neon is its target home."
+    },
+    {
+      "name": "wholesale_pricing_rules",
+      "kind": "table",
+      "classification": "B",
+      "target": "business.wholesale_pricing_rules",
+      "primaryKey": [
+        "id"
+      ],
+      "copyEnabled": false,
+      "copyOrder": null,
+      "notes": "Business data. Neon is its target home.",
+      "deferredReason": "Neon counterpart not implemented in phase 1; see docs/neon/MIGRATION_GUIDE.md"
+    }
+  ]
+}
